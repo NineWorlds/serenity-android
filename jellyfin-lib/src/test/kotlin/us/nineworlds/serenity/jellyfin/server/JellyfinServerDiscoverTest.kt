@@ -12,6 +12,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
@@ -39,21 +40,31 @@ class JellyfinServerDiscoverTest {
 
     @After
     fun tearDown() {
-        fakeServer.stop()
+        if (::fakeServer.isInitialized) {
+            fakeServer.stop()
+        }
     }
 
     @Test
     fun `discover any known servers`() = runTest {
         fakeServer.start()
         fakeServer.awaitReady()
-        turbineScope {
-            val servers = ServerChannel.serverEvents.distinctUntilChanged().testIn(backgroundScope)
-            serverDiscovery.findServers()
+        try {
+            turbineScope {
+                val servers = ServerChannel.serverEvents
+                    .filter { it.serverName == "Jellyfin - Jellyfin Server" }
+                    .distinctUntilChanged()
+                    .testIn(backgroundScope)
 
-            val serverItem = servers.awaitItem()
+                serverDiscovery.findServers()
 
-            assertThat(serverItem.serverName).isEqualTo("Jellyfin - Jellyfin Server")
-            servers.cancelAndIgnoreRemainingEvents()
+                val serverItem = servers.awaitItem()
+
+                assertThat(serverItem.serverName).isEqualTo("Jellyfin - Jellyfin Server")
+                servers.cancelAndIgnoreRemainingEvents()
+            }
+        } finally {
+            fakeServer.stop()
         }
     }
 }
@@ -74,7 +85,8 @@ class FakeJellyfinServer {
                 while (isActive) {
                     val buf = ByteArray(256)
                     val packet = DatagramPacket(buf, buf.size)
-                    socket?.receive(packet) ?: break
+                    val s = socket ?: break
+                    s.receive(packet)
 
                     val response =
                         """
@@ -92,7 +104,7 @@ class FakeJellyfinServer {
                             packet.address,
                             packet.port
                         )
-                    socket?.send(responsePacket)
+                    s.send(responsePacket)
                 }
             } catch (e: SocketException) {
                 Timber.d("FakeJellyfinServer socket closed, server stopping.")
@@ -101,7 +113,12 @@ class FakeJellyfinServer {
                     Timber.e(e, "FakeJellyfinServer error")
                 }
             } finally {
-                socket?.close()
+                try {
+                    socket?.close()
+                } catch (e: Exception) {
+                    // ignore
+                }
+                socket = null
             }
         }
     }
@@ -111,7 +128,13 @@ class FakeJellyfinServer {
     }
 
     fun stop() {
-        socket?.close()
-        scope.cancel()
+        try {
+            socket?.close()
+        } catch (e: Exception) {
+            // ignore
+        } finally {
+            socket = null
+            scope.cancel()
+        }
     }
 }

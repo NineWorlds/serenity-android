@@ -34,7 +34,13 @@ class JellyfinAPIClientTest {
 
     @After
     fun tearDown() {
-        mockWebServer.shutdown()
+        if (::mockWebServer.isInitialized) {
+            try {
+                mockWebServer.shutdown()
+            } catch (e: Exception) {
+                // ignore
+            }
+        }
     }
 
     private fun enqueueResponse(fileName: String) {
