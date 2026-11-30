@@ -14,7 +14,8 @@ variables:
 before_script:
   - export ANDROID_HOME="${ANDROID_HOME:-/home/gitlab-runner/Android/Sdk}"
   - export ANDROID_SDK_ROOT="$ANDROID_HOME"
-  - mkdir -p "$ANDROID_HOME"
+  - mkdir -p "$ANDROID_HOME/licenses"
+  - printf "89330172875f108642f70172e2d1d7bc42a049dc\nd56f5187479451eabf01fb78af6dfcb131a6481e\n24333f8a637187ea4d1869e750366c4090e041da\n84125d81b40d9c6576135123d2b23ee43f9a2623\n" > "$ANDROID_HOME/licenses/android-sdk-license"
   - echo "sdk.dir=$ANDROID_HOME" > local.properties
 
 # This job runs on Merge Requests (PRs) and on the default branch after merge
