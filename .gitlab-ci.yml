@@ -7,6 +7,16 @@ stages:
   # - deploy
   # - release
 
+variables:
+  ANDROID_HOME: "/home/gitlab-runner/Android/Sdk"
+  ANDROID_SDK_ROOT: "/home/gitlab-runner/Android/Sdk"
+
+before_script:
+  - export ANDROID_HOME="${ANDROID_HOME:-/home/gitlab-runner/Android/Sdk}"
+  - export ANDROID_SDK_ROOT="$ANDROID_HOME"
+  - mkdir -p "$ANDROID_HOME"
+  - echo "sdk.dir=$ANDROID_HOME" > local.properties
+
 # This job runs on Merge Requests (PRs) and on the default branch after merge
 build:
   stage: build
