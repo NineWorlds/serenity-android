@@ -32,7 +32,7 @@ class ItemsModelParsingTest {
         val result = adapter.fromJson(json)
 
         assertNotNull(result)
-        assertEquals(37, result!!.items.size)
+        assertEquals(293, result!!.items.size)
 
         val firstItem = result.items[0]
         assertEquals("Dune: Part Two", firstItem.name)

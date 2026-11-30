@@ -1,0 +1,29 @@
+{
+  "Items": [
+    {
+      "Name": "Movies",
+      "ServerId": "9db55b26aba245c1ad621fce931b3058",
+      "Id": "3",
+      "IsFolder": true,
+      "Type": "CollectionFolder",
+      "CollectionType": "movies"
+    },
+    {
+      "Name": "TV shows",
+      "ServerId": "9db55b26aba245c1ad621fce931b3058",
+      "Id": "5",
+      "IsFolder": true,
+      "Type": "CollectionFolder",
+      "CollectionType": "tvshows"
+    },
+    {
+      "Name": "Music",
+      "ServerId": "9db55b26aba245c1ad621fce931b3058",
+      "Id": "7",
+      "IsFolder": true,
+      "Type": "CollectionFolder",
+      "CollectionType": "music"
+    }
+  ],
+  "TotalRecordCount": 3
+}

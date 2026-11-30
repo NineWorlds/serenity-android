@@ -10,8 +10,7 @@ android {
         buildConfig = true
     }
     defaultConfig {
-        minSdkVersion(libs.versions.minSdkVersion.get())
-        targetSdkVersion(libs.versions.targetSdkVersion.get())
+        minSdk = libs.versions.minSdkVersion.get().toInt()
     }
 
     compileSdk =

@@ -5,11 +5,13 @@ import assertk.assertThat
 import assertk.assertions.hasSize
 import assertk.assertions.isNotEmpty
 import assertk.assertions.isNotNull
+import okhttp3.mockwebserver.MockResponse
+import okhttp3.mockwebserver.MockWebServer
+import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowLog
 import us.nineworlds.serenity.common.rest.Types
 import us.nineworlds.serenity.jellyfin.server.model.AuthenticationResult
@@ -17,17 +19,34 @@ import us.nineworlds.serenity.jellyfin.server.model.AuthenticationResult
 @RunWith(RobolectricTestRunner::class)
 class JellyfinAPIClientTest {
     private lateinit var client: JellyfinAPIClient
+    private lateinit var mockWebServer: MockWebServer
 
     @Before
     fun setUp() {
         ShadowLog.stream = System.out
 
+        mockWebServer = MockWebServer()
+        mockWebServer.start()
+
         client = JellyfinAPIClient(context = ApplicationProvider.getApplicationContext())
-        client.updateBaseUrl("http://192.168.68.95:8096/emby/")
+        client.updateBaseUrl(mockWebServer.url("/emby/").toString())
+    }
+
+    @After
+    fun tearDown() {
+        mockWebServer.shutdown()
+    }
+
+    private fun enqueueResponse(fileName: String) {
+        val inputStream = javaClass.classLoader?.getResourceAsStream("mock-data/$fileName")
+            ?: throw IllegalArgumentException("Mock file $fileName not found")
+        val json = inputStream.bufferedReader().use { it.readText() }
+        mockWebServer.enqueue(MockResponse().setResponseCode(200).setBody(json))
     }
 
     @Test
     fun retrieveAllPublicUsers() {
+        enqueueResponse("emby_Users_Public.json")
         val result = client.fetchAllPublicUsers()
         assertThat(result).hasSize(2)
     }
@@ -45,6 +64,7 @@ class JellyfinAPIClientTest {
     @Test fun testCurrentUsersViews() {
         authenticate()
 
+        enqueueResponse("emby_Users_a99be67f778f4ebd82d22ae04153520e_Views.json")
         val result = client.currentUserViews()
         assertThat(result.items).isNotEmpty()
     }
@@ -52,8 +72,11 @@ class JellyfinAPIClientTest {
     @Test fun availableFiltersForCurrentUser() {
         authenticate()
 
+        enqueueResponse("emby_Users_a99be67f778f4ebd82d22ae04153520e_Views.json")
         val currentViews = client.currentUserViews()
         val id = currentViews.items[1].id
+
+        enqueueResponse("emby_Genres.json")
         val result = client.filters(itemId = id)
         assertThat(result).isNotNull()
     }
@@ -61,6 +84,7 @@ class JellyfinAPIClientTest {
     @Test fun generateMainMenuForCurrentUser() {
         authenticate()
 
+        enqueueResponse("emby_Users_a99be67f778f4ebd82d22ae04153520e_Views.json")
         val result = client.retrieveRootData()
         assertThat(result).isNotNull()
         assertThat(result.directories).isNotEmpty()
@@ -69,10 +93,11 @@ class JellyfinAPIClientTest {
     @Test fun createCategoriesForParentId() {
         authenticate()
 
+        enqueueResponse("emby_Users_a99be67f778f4ebd82d22ae04153520e_Views.json")
         val result = client.retrieveItemByCategories()
         val parentId = result.directories[1].key
-        val type = result.directories[1].type
 
+        enqueueResponse("emby_Genres.json")
         val categories = client.retrieveCategoriesById(parentId)
 
         assertThat(categories.directories).isNotEmpty()
@@ -81,9 +106,11 @@ class JellyfinAPIClientTest {
     @Test fun fetchAllMovies() {
         authenticate()
 
+        enqueueResponse("emby_Users_a99be67f778f4ebd82d22ae04153520e_Views.json")
         val result = client.retrieveItemByCategories()
         val parentId = result.directories[2].key
 
+        enqueueResponse("emby_Users_a99be67f778f4ebd82d22ae04153520e_Items.json")
         val movies = client.retrieveItemByIdCategory(parentId, "all", Types.EPISODE)
 
         assertThat(movies.videos).isNotEmpty()
@@ -92,19 +119,23 @@ class JellyfinAPIClientTest {
     @Test fun fetchAllLatestMovies() {
         authenticate()
 
+        enqueueResponse("emby_Users_a99be67f778f4ebd82d22ae04153520e_Views.json")
         val result = client.retrieveRootData()
 
         val key = result.directories[0].key
 
+        enqueueResponse("emby_Users_a99be67f778f4ebd82d22ae04153520e_Items.json")
         val itemResult = client.retrieveItemByIdCategory(key, "recentlyAdded", Types.MOVIES)
 
         assertThat(itemResult.videos).isNotEmpty()
     }
 
     private fun authenticate(): AuthenticationResult {
+        enqueueResponse("emby_Users_Public.json")
         val users = client.fetchAllPublicUsers()
         val user = users[0]
 
+        enqueueResponse("emby_Users_AuthenticateByName.json")
         return client.authenticate(user.name!!, "")
     }
 }

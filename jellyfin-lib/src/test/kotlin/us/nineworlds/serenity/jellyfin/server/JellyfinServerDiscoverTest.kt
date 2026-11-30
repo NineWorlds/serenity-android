@@ -66,7 +66,10 @@ class FakeJellyfinServer {
     fun start() {
         scope.launch {
             try {
-                socket = DatagramSocket(7359)
+                socket = DatagramSocket(null).apply {
+                    reuseAddress = true
+                    bind(java.net.InetSocketAddress(7359))
+                }
                 ready.complete(Unit)
                 while (isActive) {
                     val buf = ByteArray(256)

@@ -14,8 +14,7 @@ android {
         buildConfig = true
     }
     defaultConfig {
-        minSdkVersion(libs.versions.minSdkVersion.get())
-        targetSdkVersion(libs.versions.targetSdkVersion.get())
+        minSdk = libs.versions.minSdkVersion.get().toInt()
     }
 
     compileSdk =
@@ -101,4 +100,5 @@ dependencies {
     testImplementation(libs.toothpick.testing)
     kspTest(libs.toothpick.ksp.compiler)
     testImplementation(libs.turbine)
+    testImplementation(libs.okhttp.mockwebserver)
 }

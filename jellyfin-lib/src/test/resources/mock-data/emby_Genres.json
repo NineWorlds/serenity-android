@@ -1,0 +1,17 @@
+{
+  "Items": [
+    {
+      "Name": "Action",
+      "ServerId": "9db55b26aba245c1ad621fce931b3058",
+      "Id": "343",
+      "Type": "Genre"
+    },
+    {
+      "Name": "Adventure",
+      "ServerId": "9db55b26aba245c1ad621fce931b3058",
+      "Id": "344",
+      "Type": "Genre"
+    }
+  ],
+  "TotalRecordCount": 2
+}

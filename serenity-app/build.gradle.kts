@@ -67,7 +67,8 @@ android {
     buildTypes {
         getByName("debug") {
             isMinifyEnabled = false
-            isTestCoverageEnabled = false
+            enableUnitTestCoverage = false
+            enableAndroidTestCoverage = false
         }
         getByName("release") {
             if (project.hasProperty("keystore")) {

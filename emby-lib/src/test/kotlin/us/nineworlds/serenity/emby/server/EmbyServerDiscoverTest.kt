@@ -3,8 +3,19 @@ package us.nineworlds.serenity.emby.server
 import app.cash.turbine.turbineScope
 import assertk.assertThat
 import assertk.assertions.isEqualTo
+import java.net.DatagramPacket
+import java.net.DatagramSocket
+import java.net.SocketException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
+import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -16,16 +27,25 @@ import us.nineworlds.serenity.common.channels.ServerChannel
 @RunWith(RobolectricTestRunner::class)
 class EmbyServerDiscoverTest {
     private lateinit var serverDiscovery: EmbyServerDiscover
+    private lateinit var fakeServer: FakeEmbyServer
 
     @Before
     fun setUp() {
         Timber.plant(Timber.DebugTree())
         ShadowLog.stream = System.out
         serverDiscovery = EmbyServerDiscover()
+        fakeServer = FakeEmbyServer()
+    }
+
+    @After
+    fun tearDown() {
+        fakeServer.stop()
     }
 
     @Test
     fun `discover any known servers`() = runTest {
+        fakeServer.start()
+        fakeServer.awaitReady()
         turbineScope {
             val servers = ServerChannel.serverEvents.distinctUntilChanged().testIn(
                 backgroundScope
@@ -35,5 +55,63 @@ class EmbyServerDiscoverTest {
             assertThat(serverItem.serverName).isEqualTo("Emby - Emby Server")
             servers.cancelAndIgnoreRemainingEvents()
         }
+    }
+}
+
+class FakeEmbyServer {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private var socket: DatagramSocket? = null
+    private val ready = CompletableDeferred<Unit>()
+
+    fun start() {
+        scope.launch {
+            try {
+                socket = DatagramSocket(null).apply {
+                    reuseAddress = true
+                    bind(java.net.InetSocketAddress(7359))
+                }
+                ready.complete(Unit)
+                while (isActive) {
+                    val buf = ByteArray(256)
+                    val packet = DatagramPacket(buf, buf.size)
+                    socket?.receive(packet) ?: break
+
+                    val response =
+                        """
+                        {
+                           "Address": "http://127.0.0.1:8096",
+                           "Id": "someid",
+                           "Name": "Emby Server"
+                        }
+                        """.trimIndent()
+
+                    val responsePacket =
+                        DatagramPacket(
+                            response.toByteArray(),
+                            response.length,
+                            packet.address,
+                            packet.port
+                        )
+                    socket?.send(responsePacket)
+                }
+            } catch (e: SocketException) {
+                Timber.d("FakeEmbyServer socket closed, server stopping.")
+            } catch (e: Exception) {
+                if (isActive) {
+                    Timber.e(e, "FakeEmbyServer error")
+                }
+            } finally {
+                socket?.close()
+            }
+        }
+    }
+
+    suspend fun awaitReady() {
+        ready.await()
+    }
+
+    fun stop() {
+        socket?.close()
+        scope.cancel()
     }
 }

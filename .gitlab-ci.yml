@@ -1,0 +1,114 @@
+# The Docker image that will be used to build your app
+# image: eclipse-temurin:21-jdk
+
+stages:
+  - build
+  # - publish
+  # - deploy
+  # - release
+
+# This job runs on Merge Requests (PRs) and on the default branch after merge
+build:
+  stage: build
+  tags:
+    - book-runner
+  # variables:
+  #   CODECOV_TOKEN: $CODECOV_TOKEN # Ensure this is added in GitLab project settings
+  script:
+    # 1. Build project and run unit tests
+    - ./gradlew clean assembleDebug testDebugUnitTest jacocoTestReport --no-build-cache
+    # 2. Download and run the Codecov CLI tool (commented out)
+    # - |
+    #   if [ "$CI_COMMIT_REF_NAME" == "$CI_DEFAULT_BRANCH" ]; then
+    #     curl -Os https://cli.codecov.io/latest/linux/codecov
+    #     chmod +x codecov
+    #     ./codecov upload-process --fail-on-error --git-service gitlab --slug "nineworlds1/book"
+    #   fi
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_REF_NAME == $CI_DEFAULT_BRANCH'
+    - if: '$CI_COMMIT_TAG'          # release builds must compile + test first
+    - when: manual
+      allow_failure: true
+
+  artifacts:
+    reports:
+      coverage_report:
+        coverage_format: jacoco
+        path: "**/build/reports/jacoco/**/jacocoTestReport.xml"
+
+lint-check:
+  stage: build
+  tags:
+    - book-runner
+  script:
+    - ./gradlew spotlessCheck lintDebug --no-daemon
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      allow_failure: true
+
+# create-pages:
+#   stage: deploy
+#   tags:
+#     - book-runner
+#   script:
+#     - ./gradlew clean buildDocSite
+#   pages:
+#     # The folder that contains the files to be exposed at the Page URL
+#     publish: documentation/build/dist
+#   rules:
+#     # This ensures that only pushes to the default branch will trigger
+#     # a pages deploy
+#     - if: $CI_COMMIT_REF_NAME == $CI_DEFAULT_BRANCH
+
+# Publish job — on tag pipelines only
+# publish:
+#   stage: publish
+#   tags:
+#     - book-runner
+#   script:
+#     - ./gradlew publishAllPublicationsToGitLabRepository --no-build-cache
+#   rules:
+#     - if: '$CI_COMMIT_TAG =~ /^v?[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9.]+)?$/'
+
+# publish-maven-central:
+#   stage: publish
+#   tags:
+#     - book-runner
+#   script:
+#     - ./gradlew publishToMavenCentral -PpublishToMavenCentral=true --no-build-cache
+#   rules:
+#     - if: '$CI_COMMIT_TAG =~ /^v?[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9.]+)?$/'
+#       when: manual
+
+# Release job — creates a GitLab release when a tag is pushed.
+# release:
+#   stage: release
+#   image: registry.gitlab.com/gitlab-org/release-cli:latest
+#   tags:
+#     - book-runner
+#   script:
+#     - >-
+#       ./gradlew -q properties | grep '^version:' | grep -qx "version: ${CI_COMMIT_TAG#v}" \
+#         || (echo "Tag $CI_COMMIT_TAG does not match build version" && exit 1)
+#     - ./gradlew :jvm:cli:installDist
+#     - tar -czf book-${CI_COMMIT_TAG}.tar.gz -C jvm/cli/build/install cli
+#     - 'curl --fail --silent --show-error --header "JOB-TOKEN: $CI_JOB_TOKEN" --upload-file
+#        book-${CI_COMMIT_TAG}.tar.gz
+#        "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/book/${CI_COMMIT_TAG}/book-${CI_COMMIT_TAG}.tar.gz"'
+#     - echo "Creating release for $CI_COMMIT_TAG"
+#   rules:
+#     - if: '$CI_COMMIT_TAG =~ /^v?[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9.]+)?$/'
+#   release:
+#     tag_name: '$CI_COMMIT_TAG'
+#     description: 'Release $CI_COMMIT_TAG — see CHANGELOG.md for details.'
+#     assets:
+#       links:
+#         - name: 'Documentation site'
+#           url: 'https://kingargyle.gitlab.io/book'
+#         - name: 'CLI distribution'
+#           url: '${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/book/${CI_COMMIT_TAG}/book-${CI_COMMIT_TAG}.tar.gz'
+#         - name: 'book-cli fat jar'
+#           url: 'https://gitlab.com/kingargyle/book/-/packages/maven/us.nineworlds.book-book-jvm-cli'
+#         - name: 'Maven packages'
+#           url: 'https://gitlab.com/kingargyle/book/-/packages'

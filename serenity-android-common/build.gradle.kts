@@ -14,8 +14,7 @@ android {
             .toInt()
 
     defaultConfig {
-        minSdkVersion(libs.versions.minSdkVersion.get())
-        targetSdkVersion(libs.versions.targetSdkVersion.get())
+        minSdk = libs.versions.minSdkVersion.get().toInt()
     }
 
     compileOptions {
@@ -36,7 +35,7 @@ android {
 
         getByName("release") {
             isMinifyEnabled = false
-            proguardFiles(getDefaultProguardFile("proguard-android.txt"), "proguard-rules.pro")
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
 }
