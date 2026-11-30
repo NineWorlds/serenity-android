@@ -14,9 +14,20 @@ variables:
 before_script:
   - export ANDROID_HOME="${ANDROID_HOME:-/home/gitlab-runner/Android/Sdk}"
   - export ANDROID_SDK_ROOT="$ANDROID_HOME"
-  - mkdir -p "$ANDROID_HOME/licenses"
-  - printf "89330172875f108642f70172e2d1d7bc42a049dc\nd56f5187479451eabf01fb78af6dfcb131a6481e\n24333f8a637187ea4d1869e750366c4090e041da\n84125d81b40d9c6576135123d2b23ee43f9a2623\n" > "$ANDROID_HOME/licenses/android-sdk-license"
+  - mkdir -p "$ANDROID_HOME"
   - echo "sdk.dir=$ANDROID_HOME" > local.properties
+  - |
+    if [ ! -f "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" ]; then
+      echo "Installing Android Command Line Tools..."
+      mkdir -p "$ANDROID_HOME/cmdline-tools"
+      curl -sS https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -o /tmp/cmdline-tools.zip
+      unzip -q /tmp/cmdline-tools.zip -d "$ANDROID_HOME/cmdline-tools"
+      rm -rf "$ANDROID_HOME/cmdline-tools/latest"
+      mv "$ANDROID_HOME/cmdline-tools/cmdline-tools" "$ANDROID_HOME/cmdline-tools/latest"
+      rm -f /tmp/cmdline-tools.zip
+    fi
+  - yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$ANDROID_HOME" --licenses > /dev/null 2>&1 || true
+  - "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$ANDROID_HOME" "platforms;android-35" "build-tools;36.0.0"
 
 # This job runs on Merge Requests (PRs) and on the default branch after merge
 build:
