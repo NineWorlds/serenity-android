@@ -20,8 +20,7 @@ default:
     - mkdir -p "$ANDROID_HOME/cmdline-tools"
     - 'if [ ! -f "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" ]; then curl -sS https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -o /tmp/cmdline-tools.zip && unzip -q /tmp/cmdline-tools.zip -d "$ANDROID_HOME/cmdline-tools" && rm -rf "$ANDROID_HOME/cmdline-tools/latest" && mv "$ANDROID_HOME/cmdline-tools/cmdline-tools" "$ANDROID_HOME/cmdline-tools/latest" && rm -f /tmp/cmdline-tools.zip; fi'
     - yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$ANDROID_HOME" --licenses > /dev/null 2>&1 || true
-    - "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$ANDROID_HOME" "platforms;android-35" "build-tools;36.0.0"
-
+    - '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$ANDROID_HOME" "platforms;android-35" "build-tools;36.0.0"'
 # This job runs on Merge Requests (PRs) and on the default branch after merge
 build:
   stage: build
