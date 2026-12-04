@@ -1,10 +1,5 @@
-import org.jetbrains.kotlin.gradle.dsl.JvmTarget
-import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
-
 plugins {
     id("com.android.library")
-    kotlin("android")
-    kotlin("kapt")
     id("com.google.devtools.ksp")
 }
 
@@ -34,8 +29,12 @@ android {
     }
 
     sourceSets {
-        getByName("main").java.srcDirs("src/main/kotlin", "src/main/java")
-        getByName("test").java.srcDirs("src/test/kotlin")
+        getByName("main") {
+            kotlin.directories += listOf("src/main/kotlin", "src/main/java")
+        }
+        getByName("test") {
+            kotlin.directories += "src/test/kotlin"
+        }
     }
 
     buildTypes {

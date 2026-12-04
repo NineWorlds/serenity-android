@@ -2,11 +2,11 @@ plugins {
     id("project-report")
     id("com.google.devtools.ksp")
     id("com.android.application")
-    id("kotlin-android")
-    id("kotlin-kapt")
+    alias(libs.plugins.builtInKotlin)
+    alias(libs.plugins.legacyKapt)
     id("kotlin-allopen")
     id("com.google.firebase.crashlytics")
-    id("com.google.gms.google-services") version "4.4.4"
+    alias(libs.plugins.google.services)
 }
 
 apply(from = "../jacoco.gradle")
@@ -43,8 +43,12 @@ android {
     }
 
     sourceSets {
-        getByName("main").java.srcDirs("src/main/kotlin", "src/main/java")
-        getByName("test").java.srcDirs("src/test/kotlin", "src/test/java")
+        getByName("main") {
+            kotlin.directories += listOf("src/main/kotlin", "src/main/java")
+        }
+        getByName("test") {
+            kotlin.directories += listOf("src/test/kotlin", "src/test/java")
+        }
     }
 
     if (project.hasProperty("keystore")) {

@@ -1,15 +1,20 @@
 plugins {
     id("com.android.test")
-    id("kotlin-android")
 }
 
 android {
     namespace = "us.nineworlds.serenity.baselineprofile"
-    compileSdk = 35
+    compileSdk =
+        libs.versions.targetSdkVersion
+            .get()
+            .toInt()
 
     defaultConfig {
         minSdk = 25
-        targetSdk = 35
+        targetSdk =
+            libs.versions.targetSdkVersion
+                .get()
+                .toInt()
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         // Increase the delay before killing the process to allow profiles to flush

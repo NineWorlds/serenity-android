@@ -1,7 +1,5 @@
 plugins {
     id("com.android.library")
-    kotlin("android")
-    kotlin("kapt")
     id("com.google.devtools.ksp")
 }
 
@@ -23,8 +21,12 @@ android {
     }
 
     sourceSets {
-        getByName("main").java.srcDirs("src/main/kotlin")
-        getByName("test").java.srcDirs("src/test/kotlin")
+        getByName("main") {
+            kotlin.directories += "src/main/kotlin"
+        }
+        getByName("test") {
+            kotlin.directories += "src/test/kotlin"
+        }
     }
 
     buildTypes {

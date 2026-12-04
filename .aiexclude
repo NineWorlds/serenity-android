@@ -17,7 +17,7 @@ captures/
 # Prevents AI from reading or accidentally suggesting edits to secrets
 .env
 local.properties
-gradle.properties
+#gradle.properties
 google-services.json
 key.properties
 *.jks
