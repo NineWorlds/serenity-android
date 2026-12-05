@@ -1,0 +1,50 @@
+@startuml
+autonumber
+skinparam backgroundColor #FFFFFF
+
+title Serenity Android - MVI StateFlow Data Flow Sequence
+
+actor User as "User / D-Pad"
+participant View as "VideoDetailsScreen\n(Compose UI)"
+participant VM as "DetailsViewModel\n(Android ViewModel)"
+participant Presenter as "DetailsPresenterImpl\n(Pure Kotlin)"
+participant Delegate as "StateDelegate\n(StateFlow & Channel)"
+participant UseCase as "FetchMovieDetailsUseCase\n(Domain)"
+participant Repo as "MediaRepository\n(Data Layer)"
+
+== 1. Initial State & Intent Trigger ==
+User -> View : D-Pad Center Press ("Play Movie")
+View -> VM : processIntent(Intent.PlayClicked)
+VM -> Presenter : handleIntent(Intent.PlayClicked, viewModelScope)
+
+== 2. Async Execution & State Update ==
+Presenter -> Delegate : updateState { it.copy(isLoading = true) }
+Delegate --> Presenter : StateFlow updated
+Presenter --> VM : exposes state (val state = presenter.state)
+VM --> View : emits via collectAsStateWithLifecycle()\n(Recomposes to show ProgressIndicator)
+
+== 3. UseCase & Data Fetching ==
+Presenter -> UseCase : invoke(itemId) [suspend]
+UseCase -> Repo : fetchMovieDetails(itemId) [Dispatchers.IO]
+Repo --> UseCase : returns MovieData
+UseCase --> Presenter : returns Domain Model
+
+== 4. State Reduction & Recomposition ==
+alt Success Case
+    Presenter -> Delegate : updateState { it.copy(isLoading = false, movie = data) }
+    Delegate --> Presenter : StateFlow updated
+    Presenter --> VM : exposes state
+    VM --> View : emits updated StateFlow\n(Recomposes to render Movie Details)
+else Navigation Side-Effect
+    Presenter -> Delegate : emitEffect(Effect.NavigateToPlayer(videoId))
+    Delegate --> Presenter : Channel Flow emitted
+    Presenter --> VM : exposes effect (val effect = presenter.effect)
+    VM --> View : emits Side-Effect\n(Triggers LaunchedEffect navigation)
+else Error Case
+    Presenter -> Delegate : updateState { it.copy(isLoading = false, error = msg) }
+    Delegate --> Presenter : StateFlow updated
+    Presenter --> VM : exposes state
+    VM --> View : emits Error StateFlow\n(Recomposes to show Error Banner)
+end
+
+@enduml

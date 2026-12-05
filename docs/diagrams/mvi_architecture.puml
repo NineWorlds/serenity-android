@@ -1,0 +1,101 @@
+@startuml
+skinparam componentStyle uml2
+skinparam packageStyle rectangle
+skinparam backgroundColor #FFFFFF
+skinparam handwritten false
+
+title Serenity Android - Pure-Core Pragmatic MVI Architecture
+
+package "Outer Boundary: UI & Android Framework" {
+    class VideoDetailsScreen <<Composable>> {
+        + render(state: State)
+        + onIntent(intent: Intent)
+    }
+
+    class DetailsViewModel <<ViewModel>> {
+        + presenter: DetailsContract.Presenter
+        + state: StateFlow<State>
+        + effect: Flow<Effect>
+        + processIntent(intent: Intent)
+    }
+
+    class DetailsViewModelFactory <<Toothpick Factory>> {
+        + presenterProvider: Provider<DetailsContract.Presenter>
+        + create(): DetailsViewModel
+    }
+}
+
+package "Toothpick DI Layer" {
+    class DetailsModule <<Toothpick Module>> {
+        + bind(Presenter): DetailsPresenterImpl
+        + bind(UseCase): FetchMovieDetailsUseCaseImpl
+    }
+}
+
+package "serenity-common: MVI Core Interfaces" {
+    interface MviViewState
+    interface MviIntent
+    interface MviEffect
+
+    interface MviPresenter<I, VS, E> {
+        + state: StateFlow<VS>
+        + effect: Flow<E>
+        + processIntent(intent: I)
+    }
+
+    interface StateDelegate<VS, E> {
+        + state: StateFlow<VS>
+        + effect: Flow<E>
+        + currentState: VS
+        + updateState(transform)
+        + emitEffect(effect)
+    }
+}
+
+package "Inner Core: Pure Kotlin Feature Presentation" {
+    interface DetailsContract {
+        + State : MviViewState
+        + Intent : MviIntent
+        + Effect : MviEffect
+    }
+
+    interface "DetailsContract.Presenter" as DetailsPresenter {
+        + handleIntent(intent, scope)
+    }
+
+    class DetailsPresenterImpl <<Pure Kotlin>> {
+        - fetchUseCase: FetchMovieDetailsUseCase
+        - stateDelegate: StateDelegate<State, Effect>
+        + handleIntent(intent, scope)
+    }
+
+    class StateDelegateImpl <<Pure Kotlin Helper>> {
+        - _state: MutableStateFlow
+        - _effect: Channel
+    }
+}
+
+package "Domain Layer" {
+    interface FetchMovieDetailsUseCase {
+        + invoke(id): MovieDetails
+    }
+
+    class FetchMovieDetailsUseCaseImpl {
+        - repository: MediaRepository
+    }
+}
+
+' Relationships
+VideoDetailsScreen --> DetailsViewModel : observes state & dispatches intents
+DetailsViewModel --> DetailsPresenter : depends ONLY on Interface
+DetailsViewModelFactory --> DetailsPresenter : injects Provider<DetailsPresenter>
+DetailsModule ..> DetailsPresenterImpl : binds to DetailsPresenter
+DetailsModule ..> FetchMovieDetailsUseCaseImpl : binds to FetchMovieDetailsUseCase
+
+DetailsPresenter --|> MviPresenter
+DetailsPresenterImpl ..|> DetailsPresenter
+DetailsPresenterImpl --> StateDelegate : composes via "by stateDelegate"
+DetailsPresenterImpl --> FetchMovieDetailsUseCase : depends ONLY on UseCase Interface
+StateDelegateImpl ..|> StateDelegate
+
+@enduml
