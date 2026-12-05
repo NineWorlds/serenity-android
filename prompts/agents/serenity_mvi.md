@@ -10,7 +10,9 @@ Serenity Android uses a **Pure-Core Pragmatic Unidirectional Data Flow (UDF / MV
 
 ## PlantUML Architecture & Sequence Diagrams
 Agents and developers should consult the PlantUML diagrams in `docs/diagrams/`:
-- **Architecture Diagram:** [mvi_architecture.puml](file:///home/kingargyle/OpenSource/serenity-android/docs/diagrams/mvi_architecture.puml)
+- **Feature Package Structure:** [feature_package_structure.puml](file:///home/kingargyle/OpenSource/serenity-android/docs/diagrams/feature_package_structure.puml)
+- **Component & Interface Diagram:** [mvi_components.puml](file:///home/kingargyle/OpenSource/serenity-android/docs/diagrams/mvi_components.puml)
+- **Class Architecture Diagram:** [mvi_architecture.puml](file:///home/kingargyle/OpenSource/serenity-android/docs/diagrams/mvi_architecture.puml)
 - **StateFlow Sequence Diagram:** [mvi_stateflow_sequence.puml](file:///home/kingargyle/OpenSource/serenity-android/docs/diagrams/mvi_stateflow_sequence.puml)
 
 ---

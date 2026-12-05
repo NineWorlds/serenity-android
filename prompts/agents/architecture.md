@@ -9,8 +9,9 @@ New feature development and presenter refactorings MUST follow the **Pure-Core P
 - **Composition over Inheritance:** DO NOT create abstract base presenter or base ViewModel classes. Presenters compose `StateDelegate`.
 - **Streamlined `(I, VS, E)` Types:** Use `MviIntent` (`I`), `@Immutable MviViewState` (`VS`), and `MviEffect` (`E`). Avoid `PartialState` unless multi-stream reduction requires it.
 - **Pure Kotlin Core:** Presenters MUST contain zero `android.*` or `androidx.*` dependencies.
+- **Package Architecture (Feature-First):** All Compose + MVI screens MUST be organized into self-contained feature packages under `us.nineworlds.serenity.ui.features.<feature_name>` containing the feature Contract, PresenterImpl, ViewModel, Toothpick Module, and Compose Screen.
 - **Toothpick DI Integration:** Interface-to-implementation bindings are declared in Toothpick `Module()` classes.
-- **Detailed Reference:** See [serenity_mvi.md](file:///home/kingargyle/OpenSource/serenity-android/prompts/agents/serenity_mvi.md) for full implementation patterns and code standards.
+- **Detailed Reference:** See [serenity_mvi.md](file:///home/kingargyle/OpenSource/serenity-android/prompts/agents/serenity_mvi.md), [mvi_components.puml](file:///home/kingargyle/OpenSource/serenity-android/docs/diagrams/mvi_components.puml), and [feature_package_structure.puml](file:///home/kingargyle/OpenSource/serenity-android/docs/diagrams/feature_package_structure.puml) for package layout, interface boundaries, and implementation patterns.
 
 ## Module Boundaries
 - **`:serenity-app`**: UI (Compose Screens, Activities, Fragments), ViewModels, Presenters, and Glue logic.

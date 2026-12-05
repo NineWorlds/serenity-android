@@ -14,6 +14,38 @@ This document details the architectural exploration and migration strategy for t
 
 ---
 
+## State Management & Moxy MVP Migration Strategy
+
+### Decision: Vertical-Slice Concurrent Migration (Migrate Moxy MVP -> MVI + Compose AT THE SAME TIME per screen)
+
+**Verdict:** **DO IT AT THE SAME TIME (Screen-by-Screen Vertical Slices).**
+
+#### Why Concurrent Migration is Mandatory:
+1. **Moxy & Compose Imperative/Declarative Mismatch:** Moxy is built around imperative view-proxy interfaces (`MvpView`, `@StateStrategyType`, manual `attachView`/`detachView`). Jetpack Compose is declarative and state-driven (`StateFlow`). Bridging Moxy to Compose requires writing ugly, temporary adapter layers that would immediately be thrown away.
+2. **Eliminates Double Refactoring:** Sequential migration (Moxy MVP $\rightarrow$ Compose with Moxy $\rightarrow$ MVI) requires refactoring every screen **twice**. Concurrent vertical-slice migration refactors each screen **once**.
+3. **Clean Toothpick Scope Swap:** When a screen is migrated (e.g., `DetailsScreen`), Toothpick module bindings are cleanly swapped from legacy Moxy presenters to the new `DetailsContract.Presenter` interface in one PR.
+4. **Isolated Risk:** Unmigrated screens continue running on legacy Moxy MVP safely, while newly migrated screens run on pure MVI + Compose.
+
+### Target Package Architecture: Feature-First (`ui/features/<feature_name>`)
+
+To eliminate package-by-layer fragmentation (`fragments/`, `ui/activity/`, `injection/modules/`), all Compose + MVI screens migrate into self-contained feature packages under **`us.nineworlds.serenity.ui.features`**:
+
+```
+us.nineworlds.serenity.ui/
+  ├── theme/                           (SerenityTvTheme, Colors, Typography)
+  ├── components/                      (Shared App-Wide Composables: PosterCard, StatusOverlay)
+  └── features/                        (Feature-First Vertical Slices)
+      ├── details/                     (DetailsContract, DetailsPresenterImpl, DetailsViewModel, DetailsModule, VideoDetailsScreen)
+      ├── search/                      (SearchContract, SearchPresenterImpl, SearchViewModel, SearchModule, SearchScreen)
+      ├── settings/                    (SettingsContract, SettingsPresenterImpl, SettingsViewModel, SettingsModule, TvSettingsScreen)
+      ├── browse/                      (ImmersiveBrowseScreen)
+      └── playback/                    (PlaybackScreen)
+```
+
+* **PlantUML Package Diagram:** [feature_package_structure.puml](file:///home/kingargyle/OpenSource/serenity-android/docs/diagrams/feature_package_structure.puml)
+
+---
+
 ## Migration Framework & Skill Selection
 
 Two complementary skills guide the transition:
