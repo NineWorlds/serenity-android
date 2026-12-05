@@ -26,6 +26,28 @@ This document details the architectural exploration and migration strategy for t
 3. **Clean Toothpick Scope Swap:** When a screen is migrated (e.g., `DetailsScreen`), Toothpick module bindings are cleanly swapped from legacy Moxy presenters to the new `DetailsContract.Presenter` interface in one PR.
 4. **Isolated Risk:** Unmigrated screens continue running on legacy Moxy MVP safely, while newly migrated screens run on pure MVI + Compose.
 
+### Architecture Reference Specifications & Diagrams
+
+All migrated screens MUST follow the **Pure-Core Pragmatic UDF / MVI Architecture Reference** specified in [prompts/agents/serenity_mvi.md](file:///home/kingargyle/OpenSource/serenity-android/prompts/agents/serenity_mvi.md).
+
+#### Reference Diagrams:
+* **Feature Package Structure:** [feature_package_structure.puml](file:///home/kingargyle/OpenSource/serenity-android/docs/diagrams/feature_package_structure.puml)
+* **MVI Component & Interface Diagram:** [mvi_components.puml](file:///home/kingargyle/OpenSource/serenity-android/docs/diagrams/mvi_components.puml)
+* **Class Architecture Diagram:** [mvi_architecture.puml](file:///home/kingargyle/OpenSource/serenity-android/docs/diagrams/mvi_architecture.puml)
+* **StateFlow Sequence Diagram:** [mvi_stateflow_sequence.puml](file:///home/kingargyle/OpenSource/serenity-android/docs/diagrams/mvi_stateflow_sequence.puml)
+
+#### Core Architectural Patterns & Golden Rules:
+1. **Pure-Core Presenter Layer (Zero Android Imports):** Presentation and state logic reside in a pure Kotlin Presenter (`<Feature>PresenterImpl`) implementing `<Feature>Contract.Presenter`. Presenters MUST NOT import `android.*` or `androidx.*` packages.
+2. **Strict Interface Contracts:** ViewModels and Views depend ONLY on Presenter interfaces (`<Feature>Contract.Presenter`), never on concrete Presenter or ViewModel implementation logic directly.
+3. **Streamlined `(I, VS, E)` Types:** Feature contracts define `@Immutable data class State(...) : MviViewState`, `sealed interface Intent : MviIntent`, `sealed interface Effect : MviEffect`, and `interface Presenter : MviPresenter<Intent, State, Effect>`.
+4. **StateDelegate Composition:** Presenter implementations compose `StateDelegate<VS, E>` using Kotlin's delegation pattern (`by stateDelegate`), eliminating fragile abstract base presenter classes.
+5. **Framework ViewModel Host:** Android `ViewModel` classes serve strictly as thin framework adapters holding `val presenter: <Feature>Contract.Presenter` (programmed to interface) to survive activity lifecycle rotations.
+6. **Toothpick DI Bindings:** Toothpick modules (`<Feature>Module`) bind Presenter interfaces to concrete implementations (e.g., `bind(ServerSelectionContract.Presenter::class.java).to(ServerSelectionPresenterImpl::class.java)`).
+7. **Lifecycle-Aware `MviScreen` Wrapper:** Composable views render state and consume single-fire side effects (`Flow<Effect>`) using the reusable `MviScreen` wrapper.
+8. **Structured Coroutine Exception Safety:** DO NOT use standard `runCatching` inside coroutines. Always preserve cancellation by explicitly catching and re-throwing `CancellationException` (`try { ... } catch (e: CancellationException) { throw e } catch (e: Exception) { ... }`).
+9. **Dependency Inversion & Domain Isolation (DIP):** Presenter core MUST NOT import low-level SDKs (`FirebaseAnalytics`, `android.content.Intent`, `SharedPreferences`, `Handler`). All analytics, preferences, and discovery operations must be abstracted behind pure Kotlin domain interfaces (`AnalyticsTracker`, `PreferencesRepository`, `ServerRepository`).
+10. **Elimination of Legacy Activity Result & Anti-Patterns:** Purge `onActivityResult`, `startActivityForResult`, `Handler.postDelayed`, `recreate()`, and hardcoded magic constants (`5000L`, `2000`, `"8096"`, `"32400"`). Use modern Activity Result APIs or reactive domain flows (`StateFlow`).
+
 ### Target Package Architecture: Feature-First (`ui/features/<feature_name>`)
 
 To eliminate package-by-layer fragmentation (`fragments/`, `ui/activity/`, `injection/modules/`), all Compose + MVI screens migrate into self-contained feature packages under **`us.nineworlds.serenity.ui.features`**:
@@ -39,7 +61,8 @@ us.nineworlds.serenity.ui/
       ├── search/                      (SearchContract, SearchPresenterImpl, SearchViewModel, SearchModule, SearchScreen)
       ├── settings/                    (SettingsContract, SettingsPresenterImpl, SettingsViewModel, SettingsModule, TvSettingsScreen)
       ├── browse/                      (ImmersiveBrowseScreen)
-      └── playback/                    (PlaybackScreen)
+      ├── playback/                    (PlaybackScreen)
+      └── serverselection/             (ServerSelectionContract, ServerSelectionPresenterImpl, ServerSelectionViewModel, ServerSelectionModule, ServerSelectionScreen)
 ```
 
 * **PlantUML Package Diagram:** [feature_package_structure.puml](file:///home/kingargyle/OpenSource/serenity-android/docs/diagrams/feature_package_structure.puml)
@@ -54,6 +77,75 @@ Two complementary skills guide the transition:
 |---|---|---|
 | **`@leanback-to-compose-tv-migration`** | Screens inheriting from Leanback Support Fragments (`DetailsSupportFragment`, `SearchSupportFragment`, `LeanbackSettingsFragment`, `RowsSupportFragment`) or major 10-foot TV workflows requiring `androidx.tv.material3.*`, D-pad focus routing (`FocusRequester`, `focusRestorer`), and Media3 TV playback (`PlayerSurface`). | Catalog Browse, Details Screen, Search, TV Settings, Video Playback, User Login, Server Selection. |
 | **`@migrate-xml-views-to-jetpack-compose`** | Individual XML layout files, custom compound View subclasses, dialogs, overlays, and sub-view components migrated incrementally step-by-step using Compose interoperability (`ComposeView`). | Custom View subclasses (`StatusOverlayFrameLayout`, `PosterIndicatorView`, `TextClock`), dialogs (`dialog_password_input.xml`, `about.xml`), overscan setup, and popup overlays. |
+
+---
+
+## Mandatory Quality Gate: Generalized Migration & Architecture Specification Checklist
+
+Before any screen migration specification, PR, or implementation slice is considered complete, the implementation MUST undergo a **Critical Code Review** using the `@code-reviewer` persona—evaluated against **Kent Beck's 4 Rules of Simple Design**, **Clean Architecture (DIP)**, **Kotlin/Coroutines Best Practices**, **Serenity MVI Architecture**, and **Compose TV 10-Foot Ergonomics**.
+
+This checklist serves as the authoritative specification input for creating migration plans, feature specifications, and guiding AI agents (`@leanback-to-compose-tv-migration`, `@migrate-xml-views-to-jetpack-compose`, `@code-reviewer`, `@tdd`) across all screen conversions.
+
+### 1. Kent Beck's 4 Rules of Simple Design:
+* **Rule 1: Passes All Tests (Testability First)**
+  * Presenter logic must be 100% covered by fast, pure Kotlin JUnit unit tests running in milliseconds on the JVM (zero Robolectric or Android OS dependencies required).
+  * StateFlow updates (`state`), intent processing, and single-fire side effects (`effect`) must be fully verified using `kotlinx.coroutines.test.runTest`.
+* **Rule 2: Reveals Intent (Expressive Domain Modeling)**
+  * Strongly typed domain entities, sealed interfaces, and value classes replace raw strings, untyped maps, or magic constants (e.g., hardcoded delays, ports, request codes).
+  * Component, class, function, and state names must explicitly describe business domain intent without technical boilerplate or legacy prefixes (`Moxy`, `Leanback`, `Fragment`, `LB`).
+* **Rule 3: No Duplication (DRY & Single Source of Truth)**
+  * Single source of truth for business rules, state transformations, and UI state mapping.
+  * Shared UI elements (e.g. focus cards, posters, indicators, overscan containers) must be extracted into reusable composables under `us.nineworlds.serenity.ui.components`.
+* **Rule 4: Minimal Elements (YAGNI & Clean Purge)**
+  * Migrated XML layout files, menu XMLs, legacy View presenters, array adapters, `Handler`s, `recreate()` calls, and `onActivityResult` callbacks MUST be completely deleted.
+  * No speculative abstractions, dead code paths, or unused helper functions ("You Aren't Gonna Need It").
+
+### 2. Clean Architecture & Dependency Inversion (DIP):
+* **Pure Kotlin Presenter Core**
+  * Presenter implementations (`<Feature>PresenterImpl`) MUST NOT import `android.*` or `androidx.*` packages. All UI and framework concerns stay in the outer boundary.
+* **Strict Interface Contracts**
+  * Views, ViewModels, and Presenters MUST program strictly to feature contracts (`<Feature>Contract.Presenter`), never to concrete implementation classes.
+* **Domain & Framework Isolation**
+  * Low-level framework SDKs (Firebase Analytics, SharedPreferences, ExoPlayer, Android System Services) MUST be isolated behind pure Kotlin domain interfaces (`AnalyticsTracker`, `PreferencesRepository`, `MediaRepository`, etc.).
+* **Toothpick DI Scope Binding**
+  * Every feature presenter interface is bound to its concrete implementation in a Toothpick `<Feature>Module` class (`bind(FeatureContract.Presenter::class.java).to(FeaturePresenterImpl::class.java)`).
+
+### 3. Kotlin & Structured Coroutines Best Practices:
+* **Structured Coroutine Exception Safety**
+  * Standard `runCatching` inside coroutine scopes is strictly banned. All async blocks MUST explicitly preserve coroutine cancellation by catching and re-throwing `CancellationException` (`try { ... } catch (e: CancellationException) { throw e } catch (e: Exception) { ... }`).
+* **Explicit Coroutine Scopes & Context**
+  * Coroutine jobs inside Presenters must execute within the passed `CoroutineScope` or `viewModelScope`.
+  * Heavy IO or database operations must explicitly run on `Dispatchers.IO`.
+* **Atomic State Updates**
+  * State Flow updates must be atomic via `updateState { currentState -> currentState.copy(...) }`.
+
+### 4. Serenity MVI Presentation Model & Lifecycle:
+* **Streamlined `(I, VS, E)` Contracts**
+  * Feature contracts MUST define `@Immutable data class State(...) : MviViewState`, `sealed interface Intent : MviIntent`, `sealed interface Effect : MviEffect`, and `interface Presenter : MviPresenter<Intent, State, Effect>`.
+* **StateDelegate Composition**
+  * Presenters compose state and effect management via `StateDelegate<VS, E>` (`StateDelegateImpl`) using Kotlin delegation (`by stateDelegate`).
+* **No Side-Effects in `init {}`**
+  * Presenter `init {}` blocks MUST NOT trigger network or database calls. All initial data loads must be triggered explicitly via `processIntent(Intent.Load)`.
+* **Lifecycle-Aware Host & Screen Wrapper**
+  * Views observe state and handle effects via the reusable `MviScreen` wrapper, ensuring side-effects stop emitting when the view is stopped (`repeatOnLifecycle(Lifecycle.State.STARTED)`).
+
+### 5. Jetpack Compose for TV (10-Foot UI Ergonomics):
+* **Primary Design System Standard**
+  * 10-foot TV screens MUST use **`androidx.tv.material3.*`** primitives (`androidx.tv.material3.Surface`, `Button`, `CompactCard`, `ClassicCard`, `ListItem`).
+* **Initial D-Pad Focus**
+  * Assign initial focus explicitly to the primary interactive element using `FocusRequester` + `LaunchedEffect(stateKey)` upon entering a screen or loading content.
+* **Focus Memory (`Modifier.focusRestorer`)**
+  * Attach `Modifier.focusRestorer()` to category rows (`LazyRow`) to remember and restore the last focused item when navigating vertically across catalog lists.
+* **Overscan Padding & Reading Width**
+  * Apply root horizontal overscan padding (`padding(horizontal = 48.dp, vertical = 24.dp)` or `32.dp`) to prevent screen clipping on TV displays, and constrain text columns using `Modifier.widthIn(max = 600.dp)`.
+* **IME & Back-Key Interception**
+  * Input fields (`OutlinedTextField`) wrapped in a TV `Surface` MUST attach `Modifier.onPreviewKeyEvent` to intercept `Key.Back` and `Key.Escape` on `KeyUp`, allowing users to dismiss virtual keyboard focus without navigating away from the screen.
+
+### 6. Mandatory Remediation & Verification Protocol:
+If a review identifies ANY violation of the checklist:
+1. The migrating agent/developer **MUST NOT mark the task complete**.
+2. All identified defects must be remediated immediately.
+3. The review checklist must be re-executed until 100% compliance is verified.
 
 ---
 
@@ -113,7 +205,18 @@ These components represent full TV screens or direct Leanback Support Fragment s
 #### 7. Server Selection
 * **Classes:** `ServerSelectionActivity.kt`
 * **Current Implementation:** Server list view (`activity_server_selection.xml`, `item_server_select_emby.xml`, `item_server_select_plex.xml`).
-* **Compose TV Target:** TV `ServerSelectionScreen` featuring `CompactCard` server tiles with initial D-pad focus on the active/preferred server.
+* **Compose TV Target:** Migrated into package `us.nineworlds.serenity.ui.features.serverselection` using Serenity's Pure-Core MVI architecture ([serenity_mvi.md](file:///home/kingargyle/OpenSource/serenity-android/prompts/agents/serenity_mvi.md)) guided by Kent Beck's Simple Design rules and Clean Architecture:
+  * **`ServerSelectionContract`**: Defines `@Immutable data class State(...) : MviViewState` (including `CheckingPreferred`, `Loading`, `ServerList`), `sealed interface Intent : MviIntent`, `sealed interface Effect : MviEffect`, and `interface Presenter : MviPresenter<Intent, State, Effect>`.
+  * **`ServerSelectionPresenterImpl`**: Pure Kotlin presenter implementing `ServerSelectionContract.Presenter` and composing `StateDelegate<State, Effect>` (zero `android.*` / `androidx.*` dependencies):
+    * **Pre-requisite Auto-Routing Guard**: Handles initial `serverIPPreference` check inside presenter before UI rendering, emitting immediate `Effect.NavigateToLogin` or `Effect.NavigateToMainTV` to prevent screen flicker.
+    * **Structured Coroutine Exception Handling**: Wraps async discovery in `try { ... } catch (e: CancellationException) { throw e } catch (e: Exception) { ... }` to preserve coroutine cancellation.
+    * **Zero Direct SDK Dependencies**: Interacts strictly with `GetServersUseCase`, `SelectServerUseCase`, `ServerRepository`, and `AnalyticsTracker` interfaces (no direct `FirebaseAnalytics`, `SharedPreferences`, or `Handler.postDelayed`).
+  * **`ServerSelectionViewModel`**: Thin framework adapter (`ViewModel`) holding `val presenter: ServerSelectionContract.Presenter` (programmed to interface).
+  * **`ServerSelectionModule`**: Toothpick module binding `ServerSelectionContract.Presenter` to `ServerSelectionPresenterImpl`.
+  * **`ServerSelectionScreen`**: TV Compose UI rendered via `MviScreen` wrapper:
+    * **D-Pad Focus & TV Surface**: Uses `FocusRequester` + `LaunchedEffect` to request initial D-pad focus on the active/preferred server tile, TV overscan padding (`padding(horizontal = 48.dp, vertical = 24.dp)`), and TV Material 3 `Button` / `CompactCard` for server choices.
+  * **Purge Legacy Anti-Patterns**: Remove `activity_server_selection.xml`, `button_server_manual.xml`, `button_server_refresh.xml`, `item_server_select_emby.xml`, `item_server_select_plex.xml`, `Handler.postDelayed(5000L)`, `onActivityResult`, `recreate()`, and magic numbers (`2000`, `"8096"`, `"32400"`).
+  * **Kent Beck Testability Standard**: Pure JUnit unit tests (`ServerSelectionPresenterTest`) covering initial auto-redirect, server discovery success/failure, and server selection without Robolectric or Android context.
 
 ---
 

@@ -1,0 +1,72 @@
+@startuml
+skinparam packageStyle rectangle
+skinparam backgroundColor #FFFFFF
+
+title Serenity Android - Feature-First (Vertical Slice) Package Architecture
+
+package "us.nineworlds.serenity" {
+
+    package "ui.theme" {
+        class SerenityTvTheme <<Composable>>
+        class Color
+        class Typography
+    }
+
+    package "ui.components (Shared App-Wide)" {
+        class PosterCard <<Composable>>
+        class StatusOverlay <<Composable>>
+        class TvClock <<Composable>>
+    }
+
+    package "ui.features" {
+
+        package "details" {
+            interface DetailsContract
+            class DetailsPresenterImpl
+            class DetailsViewModel
+            class DetailsModule <<Toothpick Module>>
+            class VideoDetailsScreen <<Composable>>
+        }
+
+        package "search" {
+            interface SearchContract
+            class SearchPresenterImpl
+            class SearchViewModel
+            class SearchModule <<Toothpick Module>>
+            class SearchScreen <<Composable>>
+        }
+
+        package "settings" {
+            interface SettingsContract
+            class SettingsPresenterImpl
+            class SettingsViewModel
+            class SettingsModule <<Toothpick Module>>
+            class TvSettingsScreen <<Composable>>
+        }
+
+        package "browse" {
+            class ImmersiveBrowseScreen <<Composable>>
+        }
+
+        package "playback" {
+            class PlaybackScreen <<Composable>>
+        }
+    }
+}
+
+package "serenity-common (Pure Kotlin Subproject)" {
+    package "us.nineworlds.serenity.common.mvi" {
+        interface MviViewState
+        interface MviIntent
+        interface MviEffect
+        interface MviPresenter
+        interface StateDelegate
+    }
+}
+
+' Dependency relationships
+"ui.features" ..> "us.nineworlds.serenity.common.mvi" : implements MVI interfaces
+"ui.features" ..> "ui.theme" : uses Design System
+"ui.features" ..> "ui.components (Shared App-Wide)" : composes Shared UI
+
+@enduml

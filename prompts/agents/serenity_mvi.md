@@ -60,6 +60,7 @@ Agents and developers should consult the PlantUML diagrams in `docs/diagrams/`:
 4. **Pure Kotlin Core:** Presenter implementations MUST NOT import `android.*` or `androidx.*` packages.
 5. **No Side-Effects in `init`:** Never trigger network calls or async work inside `init {}` blocks. Trigger initial loads explicitly via `processIntent(Intent.Load)`.
 6. **Toothpick DI Bindings:** All interfaces are bound to implementations in Toothpick `Module()` classes.
+7. **Safe Coroutine Exception Handling:** DO NOT use standard `runCatching` inside coroutine scopes, as it catches and swallows `CancellationException`, breaking structured concurrency. Use `try { ... } catch (e: CancellationException) { throw e } catch (e: Exception) { ... }`.
 
 ---
 
@@ -178,6 +179,7 @@ object DetailsContract {
 ```kotlin
 package us.nineworlds.serenity.ui.activity.leanback.details
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import us.nineworlds.serenity.common.mvi.StateDelegate
@@ -206,12 +208,13 @@ class DetailsPresenterImpl @Inject constructor(
         updateState { it.copy(isLoading = true, errorMessage = null) }
         
         scope.launch {
-            runCatching {
-                fetchMovieDetailsUseCase(itemId)
-            }.onSuccess { movie ->
+            try {
+                val movie = fetchMovieDetailsUseCase(itemId)
                 updateState { it.copy(isLoading = false, movie = movie) }
-            }.onFailure { error ->
-                updateState { it.copy(isLoading = false, errorMessage = error.message) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                updateState { it.copy(isLoading = false, errorMessage = e.message) }
             }
         }
     }

@@ -1,0 +1,54 @@
+@startuml
+skinparam componentStyle uml2
+skinparam backgroundColor #FFFFFF
+
+title Serenity Android - MVI Component & Interface Diagram
+
+package "UI Boundary" {
+    [VideoDetailsScreen\n(Compose UI)] as View
+    [DetailsViewModel\n(Android ViewModel)] as ViewModel
+}
+
+package "Presentation Component" {
+    [DetailsPresenterImpl\n(Pure Kotlin)] as Presenter
+    [StateDelegateImpl\n(Pure Kotlin)] as StateDelegateComp
+}
+
+package "Domain Subsystem" {
+    [FetchMovieDetailsUseCaseImpl] as UseCase
+}
+
+package "Data & Infrastructure Subsystem" {
+    [MediaRepositoryImpl] as Repo
+    [SerenityClient\n(Emby/Jellyfin API)] as ApiClient
+}
+
+' Provided & Required Interfaces (Clean Architecture Boundaries)
+interface "DetailsContract.Presenter" as PresenterIf
+interface "StateDelegate" as StateDelegateIf
+interface "FetchMovieDetailsUseCase" as UseCaseIf
+interface "MediaRepository" as RepoIf
+
+' Provided Interfaces (Balls)
+Presenter -up- PresenterIf
+StateDelegateComp -up- StateDelegateIf
+UseCase -up- UseCaseIf
+Repo -up- RepoIf
+
+' Required Interfaces (Sockets)
+ViewModel -( PresenterIf : depends on
+Presenter -( StateDelegateIf : composes
+Presenter -( UseCaseIf : depends on
+UseCase -( RepoIf : depends on
+Repo --> ApiClient : network calls
+
+View --> ViewModel : observes StateFlow\n& dispatches Intents
+
+note top of PresenterIf
+  Clean Architecture DIP Rule:
+  ViewModels & Presenters depend
+  ONLY on Interfaces. Toothpick DI
+  binds implementations.
+end note
+
+@enduml
