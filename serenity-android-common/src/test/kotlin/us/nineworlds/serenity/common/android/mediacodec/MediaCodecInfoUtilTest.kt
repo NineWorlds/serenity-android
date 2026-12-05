@@ -88,7 +88,7 @@ class MediaCodecInfoUtilTest {
         every {
             codecInfo.getCapabilitiesForType(
                 "audio/mp4a-latm"
-            ).audioCapabilities.maxInputChannelCount
+            )?.audioCapabilities?.maxInputChannelCount
         } returns 6
 
         every { anyConstructed<MediaCodecList>().codecInfos } returns arrayOf(codecInfo)

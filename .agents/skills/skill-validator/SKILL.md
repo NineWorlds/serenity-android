@@ -27,11 +27,11 @@ As a strict validator, I assume every skill is in violation until proven otherwi
 ### 2. Structural & Reference Integrity
 - **Mandatory**: `tmp_SKILL.md` present.
 - **Assets/References**: 
-  - `assets/` MUST ONLY contain operational files (templates, resources).
+  - `assets` MUST ONLY contain operational files (templates, resources).
   - `references/` MUST contain structured markdown or readable text.
 - **Reference Management**:
   - All file references inside `tmp_SKILL.md` MUST use relative paths (e.g., `./references/doc.md`).
-  - **Constraint**: No parent traversal (`../`). Chain depth MUST be 1 level.
+  - **Constraint**: No parent traversal (`../../../.skills`). Chain depth MUST be 1 level.
   - **Audit**: Identify absolute paths or invalid relative links as violations.
 
 ### 3. Progressive Disclosure & Token Economy
@@ -45,7 +45,7 @@ As a strict validator, I assume every skill is in violation until proven otherwi
 Upon completion, I generate an HTML report with a table of results that includes both compliance findings (violations) and structural strengths (best practices/adherence). The report uses the template at `assets/audit_report_template.html`.
 
 ## Operational Workflow
-1. **Exhaustive Scan**: The agent reads the target `tmp_SKILL.md`, `references/`, and `assets/`.
+1. **Exhaustive Scan**: The agent reads the target `tmp_SKILL.md`, `references/`, and `assets`.
 2. **Strict Reporting**: The agent generates the HTML report using the template and writes it to `${PROJECT_ROOT}/skill_audit.html`.
 3. **Compliance Level**: Strict (Pass/Fail).
 

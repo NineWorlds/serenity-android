@@ -27,5 +27,5 @@ This skill provides deep expertise in migrating legacy Android layouts to View B
 4.  **Verification**: Confirm focus behavior in D-pad navigation.
 
 ## References
-- `prompts/agents/ui-standards.md`
-- `prompts/agents/architecture.md`
+- `../../../prompts/agents/ui-standards.md`
+- `../../../prompts/agents/architecture.md`

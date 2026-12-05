@@ -69,7 +69,7 @@ provides a formal "Compliance Scorecard" and an HTML audit report.
 - All audits **MUST** be reported in the target skill's `memory/` directory.
 - Critical failures (Architectural/DI violations) trigger an automatic **F**.
 - For programmatic consistency, all reports **MUST** follow the templates located
-  in the `assets/` directory:
+  in the `assets` directory:
   - `audit_report.html` **MUST** use `assets/audit_report_template.html`
   - `compliance_report.json` **MUST** use `assets/grading_report_template.json`
 
@@ -78,7 +78,7 @@ provides a formal "Compliance Scorecard" and an HTML audit report.
 To ensure suggestions are thorough, deterministic, and project-agnostic, the Grader MUST evaluate the skill against these four "Coaching Pillars":
 
 1. **The "North Star" Alignment**:
-   - *Check*: Does the skill explicitly link to or reference the project's master architectural guides (e.g., `AGENTS.md`, `architecture.md`)?
+   - *Check*: Does the skill explicitly link to or reference the project's master architectural guides (e.g., `../../../AGENTS.md`, `architecture.md`)?
    - *Suggestion Pattern*: "Strengthen architectural coupling by adding a 'Standards Reference' section pointing to [Missing File]."
 
 2. **The "Day Zero" Test**:
