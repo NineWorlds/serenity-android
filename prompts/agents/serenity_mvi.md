@@ -293,72 +293,25 @@ class DetailsModule : Module() {
 
 ---
 
-## Reusable Jetpack Compose Wrapper (`MviScreen.kt`)
+## Composable Screen Consumption (Direct State Collection)
 
-```kotlin
-package us.nineworlds.serenity.common.mvi
-
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.repeatOnLifecycle
-
-@Composable
-fun <I : MviIntent, VS : MviViewState, E : MviEffect> MviScreen(
-    presenter: MviPresenter<I, VS, E>,
-    onEffect: (E) -> Unit,
-    content: @Composable (state: VS, processIntent: (I) -> Unit) -> Unit
-) {
-    val state by presenter.state.collectAsStateWithLifecycle()
-    val lifecycleOwner = LocalLifecycleOwner.current
-
-    LaunchedEffect(presenter, lifecycleOwner) {
-        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            presenter.effect.collect { effect ->
-                onEffect(effect)
-            }
-        }
-    }
-
-    content(state, presenter::processIntent)
-}
-```
-
-### Compose UI Screen Consumption (`VideoDetailsScreen.kt`)
+There is no generic screen wrapper in Serenity's architecture. Each feature screen collects the ViewModel's `state` and `effect` flows directly using lifecycle-aware Compose APIs. Effects are collected inside `LaunchedEffect` so single-fire events (navigation, messages) are handled exactly once and stop when the lifecycle leaves STARTED.
 
 ```kotlin
 @Composable
 fun VideoDetailsScreen(viewModel: DetailsViewModel) {
-    // Option A: Using generic MviScreen wrapper
-    MviScreen(
-        presenter = viewModel.presenter,
-        onEffect = { effect ->
+    val state by viewModel.state.collectAsStateWithLifecycle()
+
+    LaunchedEffect(viewModel) {
+        viewModel.effect.collect { effect ->
             when (effect) {
                 is DetailsContract.Effect.NavigateToPlayer -> navigateToPlayer(effect.videoId)
             }
         }
-    ) { state, processIntent ->
-        DetailsContent(state = state, onIntent = processIntent)
     }
-}
 
-/*
- * Option B: Direct StateFlow Collection without wrapper
- *
- * @Composable
- * fun VideoDetailsScreen(viewModel: DetailsViewModel) {
- *     val state by viewModel.state.collectAsStateWithLifecycle()
- *     
- *     LaunchedEffect(viewModel) {
- *         viewModel.effect.collect { effect -> ... }
- *     }
- *     
- *     DetailsContent(state = state)
- * }
- */
+    DetailsContent(state = state, onIntent = viewModel::processIntent)
+}
 ```
 
 ---

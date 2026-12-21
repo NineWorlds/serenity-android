@@ -43,7 +43,7 @@ All migrated screens MUST follow the **Pure-Core Pragmatic UDF / MVI Architectur
 4. **StateDelegate Composition:** Presenter implementations compose `StateDelegate<VS, E>` using Kotlin's delegation pattern (`by stateDelegate`), eliminating fragile abstract base presenter classes.
 5. **Framework ViewModel Host:** Android `ViewModel` classes serve strictly as thin framework adapters holding `val presenter: <Feature>Contract.Presenter` (programmed to interface) to survive activity lifecycle rotations.
 6. **Toothpick DI Bindings:** Toothpick modules (`<Feature>Module`) bind Presenter interfaces to concrete implementations (e.g., `bind(ServerSelectionContract.Presenter::class.java).to(ServerSelectionPresenterImpl::class.java)`).
-7. **Lifecycle-Aware `MviScreen` Wrapper:** Composable views render state and consume single-fire side effects (`Flow<Effect>`) using the reusable `MviScreen` wrapper.
+7. **Direct Lifecycle-Aware State Collection:** Composable views render state and consume single-fire side effects (`Flow<Effect>`) by collecting `state` via `collectAsStateWithLifecycle()` and `effect` inside `LaunchedEffect`, ensuring side-effects stop emitting when the view is stopped (`repeatOnLifecycle(Lifecycle.State.STARTED)`). There is no generic screen wrapper in Serenity's architecture.
 8. **Structured Coroutine Exception Safety:** DO NOT use standard `runCatching` inside coroutines. Always preserve cancellation by explicitly catching and re-throwing `CancellationException` (`try { ... } catch (e: CancellationException) { throw e } catch (e: Exception) { ... }`).
 9. **Dependency Inversion & Domain Isolation (DIP):** Presenter core MUST NOT import low-level SDKs (`FirebaseAnalytics`, `android.content.Intent`, `SharedPreferences`, `Handler`). All analytics, preferences, and discovery operations must be abstracted behind pure Kotlin domain interfaces (`AnalyticsTracker`, `PreferencesRepository`, `ServerRepository`).
 10. **Elimination of Legacy Activity Result & Anti-Patterns:** Purge `onActivityResult`, `startActivityForResult`, `Handler.postDelayed`, `recreate()`, and hardcoded magic constants (`5000L`, `2000`, `"8096"`, `"32400"`). Use modern Activity Result APIs or reactive domain flows (`StateFlow`).
@@ -126,8 +126,8 @@ This checklist serves as the authoritative specification input for creating migr
   * Presenters compose state and effect management via `StateDelegate<VS, E>` (`StateDelegateImpl`) using Kotlin delegation (`by stateDelegate`).
 * **No Side-Effects in `init {}`**
   * Presenter `init {}` blocks MUST NOT trigger network or database calls. All initial data loads must be triggered explicitly via `processIntent(Intent.Load)`.
-* **Lifecycle-Aware Host & Screen Wrapper**
-  * Views observe state and handle effects via the reusable `MviScreen` wrapper, ensuring side-effects stop emitting when the view is stopped (`repeatOnLifecycle(Lifecycle.State.STARTED)`).
+* **Direct Lifecycle-Aware State Collection**
+  * Views observe state via `collectAsStateWithLifecycle()` and handle effects by collecting the `effect` flow inside `LaunchedEffect`, ensuring side-effects stop emitting when the view is stopped (`repeatOnLifecycle(Lifecycle.State.STARTED)`). There is no generic screen wrapper in Serenity's architecture.
 
 ### 5. Jetpack Compose for TV (10-Foot UI Ergonomics):
 * **Primary Design System Standard**
@@ -213,7 +213,8 @@ These components represent full TV screens or direct Leanback Support Fragment s
     * **Zero Direct SDK Dependencies**: Interacts strictly with `GetServersUseCase`, `SelectServerUseCase`, `ServerRepository`, and `AnalyticsTracker` interfaces (no direct `FirebaseAnalytics`, `SharedPreferences`, or `Handler.postDelayed`).
   * **`ServerSelectionViewModel`**: Thin framework adapter (`ViewModel`) holding `val presenter: ServerSelectionContract.Presenter` (programmed to interface).
   * **`ServerSelectionModule`**: Toothpick module binding `ServerSelectionContract.Presenter` to `ServerSelectionPresenterImpl`.
-  * **`ServerSelectionScreen`**: TV Compose UI rendered via `MviScreen` wrapper:
+  * **`ServerSelectionScreen`**: TV Compose UI collecting ViewModel state and effects directly:
+    * **State & Effect Collection**: Collects `state` via `collectAsStateWithLifecycle()` and handles effects by collecting the `effect` flow inside `LaunchedEffect` (no generic screen wrapper).
     * **D-Pad Focus & TV Surface**: Uses `FocusRequester` + `LaunchedEffect` to request initial D-pad focus on the active/preferred server tile, TV overscan padding (`padding(horizontal = 48.dp, vertical = 24.dp)`), and TV Material 3 `Button` / `CompactCard` for server choices.
   * **Purge Legacy Anti-Patterns**: Remove `activity_server_selection.xml`, `button_server_manual.xml`, `button_server_refresh.xml`, `item_server_select_emby.xml`, `item_server_select_plex.xml`, `Handler.postDelayed(5000L)`, `onActivityResult`, `recreate()`, and magic numbers (`2000`, `"8096"`, `"32400"`).
   * **Kent Beck Testability Standard**: Pure JUnit unit tests (`ServerSelectionPresenterTest`) covering initial auto-redirect, server discovery success/failure, and server selection without Robolectric or Android context.
