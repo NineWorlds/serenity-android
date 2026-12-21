@@ -1,0 +1,195 @@
+# ADR Requirements Manifest
+# ============================================================
+# FILL-IN TEMPLATE — one file per ADR / plan
+#
+# Purpose:  Machine-checkable list of every concrete requirement from the ADR.
+#           Consumed by: python3 scripts/verify_adr_coverage.py
+#
+# Usage:
+#   python3 scripts/verify_adr_coverage.py \
+#     prompts/plans/<plan-name>/memory/adr_requirements.yml \
+#     prompts/plans/<plan-name>/SPEC-*.md
+#
+# Exit code 0 = all requirements covered by at least one spec.
+# Exit code 1 = one or more requirements missing from all specs.
+#
+# ============================================================
+# HOW TO FILL THIS TEMPLATE
+# ============================================================
+#
+# STEP 1 — Set the header fields below.
+#
+# STEP 2 — Read the ADR section by section using the EXTRACTION CHECKLIST
+#           (see bottom of this file). For EACH concrete decision found,
+#           add one entry under `requirements:`.
+#
+# STEP 3 — For EACH entry, write 2–4 keywords using the KEYWORD SELF-TEST
+#           (see bottom of this file). At least ONE keyword per entry MUST
+#           pass the self-test before the entry is saved.
+#
+# STEP 4 — Run the self-review scan:
+#           python3 scripts/verify_adr_coverage.py <this-file> <all-spec-files>
+#           Expected: "0 requirements" because no specs exist yet.
+#           This confirms the YAML is valid and parseable.
+#
+# STEP 5 — After all specs are written, re-run the same command.
+#           Expected: "ALL REQUIREMENTS COVERED" (exit 0).
+#           Fix any gaps via the ADR Coverage Correction Loop in the skill.
+# ============================================================
+
+# ── Header (FILL IN) ────────────────────────────────────────────────────────
+plan:
+  name: "<plan-name>"                      # e.g. "acp-mcp-modularization"
+  adr: "<path/to/ADR-YYYYMMDD-slug.md>"    # relative path to source ADR
+  extracted_by: "<agent/human>"
+  extraction_date: "<YYYY-MM-DD>"
+
+# ── Requirements (FILL IN — one entry per concrete ADR decision) ─────────────
+requirements:
+
+  # TEMPLATE ENTRY — copy this block for each requirement; delete this comment block
+  # when the real entries are written.
+  #
+  # - id: R-001
+  #   section: "§N.N"
+  #   category: "<see CATEGORY LIST at bottom of this file>"
+  #   description: "<one concrete, implementation-level statement — not a summary>"
+  #   keywords:
+  #     - "<exact token string 1>"
+  #     - "<exact token string 2>"
+  #     - "<exact token string 3>"
+  #
+  # ── Real entries begin here ──────────────────────────────────────────────
+
+  # §<section> — <section title from ADR> ───────────────────────────────────
+
+  - id: R-001
+    section: "<§X.Y>"
+    category: "<CATEGORY>"
+    description: "<concrete one-line statement of what must be implemented>"
+    keywords:
+      - "<specific token 1>"
+      - "<specific token 2>"
+
+  # Add more entries, grouped by ADR section with a comment header.
+  # The section comment format is:
+  #   # §X.Y — Title of ADR section
+
+# ============================================================
+# EXTRACTION CHECKLIST
+# ============================================================
+# Read the ADR section by section. For EACH section, ask EVERY question below.
+# If the answer is YES, add one requirement entry.
+# Do NOT skip a question because it "seems obvious" — every yes becomes a row.
+#
+# ── Type signatures ──────────────────────────────────────────────────────────
+# □  Does this section introduce a named data class or value type?
+#    → One entry per class. Include field names if specific (e.g. `name` not `serverName`).
+# □  Does this section introduce or modify an interface?
+#    → One entry per interface. Include method signatures.
+# □  Does this section introduce an enum or sealed type?
+#    → One entry per type. Include the EXACT variant names and the EXACT count.
+#      ("exactly 3 variants" is a requirement; "has variants" is not.)
+# □  Does this section specify a return type that is NOT the obvious default?
+#    → One entry. (e.g. "returns QAgentSession, not bare AgentLoop")
+# □  Does this section specify a parameter that is call-time vs. constructor-time?
+#    → One entry. This distinction is the #1 cause of missed requirements.
+# □  Does this section specify sealed CLASS vs. sealed INTERFACE?
+#    → One entry. The JVM contract differs; it is a concrete requirement.
+# □  Does this section specify a computed property vs. a stored field?
+#    → One entry. (e.g. "isHeadless is get(), never a stored Boolean")
+#
+# ── Module placement ─────────────────────────────────────────────────────────
+# □  Does this section say a type MUST live in a specific module?
+#    → One entry per placement constraint.
+# □  Does this section say a type must NOT depend on another module?
+#    → One entry per prohibition. (ring boundary rules, import restrictions)
+# □  Does this section define a Gradle/DI scope or component?
+#    → One entry per scope/component (e.g. McpScope, AcpScope, McpComponent).
+#
+# ── Behaviour / lifecycle ────────────────────────────────────────────────────
+# □  Does this section specify a required ordering of operations?
+#    → One entry. (e.g. "cancelAndJoin before clearing registry")
+# □  Does this section specify a fallback or default value?
+#    → One entry if the default is non-obvious.
+# □  Does this section specify a flag or property that is PERMANENT (never removed)?
+#    → One entry. (bridges, backwards-compatibility properties)
+# □  Does this section specify a flag or CLI option and its EXACT value string?
+#    → One entry. (e.g. flag value is "http" not "streamable-http")
+#
+# ── Exit criteria ────────────────────────────────────────────────────────────
+# □  Does this section or its associated phase definition state an exit criterion?
+#    → One entry per criterion.
+# □  Does this section reference a build-level enforcement rule?
+#    → One entry. (ArchUnit checks, Gradle forbidden-deps rules)
+#
+# ── Naming ───────────────────────────────────────────────────────────────────
+# □  Does this section specify an exact field name, parameter name, or class name
+#    that differs from the "obvious" or "default" name a developer would choose?
+#    → One entry. These are the most commonly missed requirements.
+#    → Good signal: does the ADR say "not X" or "use Y instead of Z"?
+#
+# ── After completing ALL sections, do a SECOND PASS ─────────────────────────
+# □  Are there any "must not", "prohibited", "never", "always", "exactly N"
+#    statements you did not capture in the first pass?
+#    → Add them now. Negative constraints are the most frequently missed.
+# □  For every type introduced, did you capture its EXACT interface — not just
+#    the fact it exists, but every non-obvious field, parameter, or variant?
+# ============================================================
+
+# ============================================================
+# KEYWORD SELF-TEST (apply before writing each keyword)
+# ============================================================
+# A keyword PASSES if ALL of the following are true:
+#
+#   PASS 1 — SPECIFICITY
+#     The keyword contains at least one proper noun (class name, method name,
+#     field name, enum variant, or annotation name).
+#     ✅ "val name: String"       — contains field name + type
+#     ✅ "deregister(name: String)" — contains method name + param type
+#     ✅ "sealed interface AcpTransportConfig" — contains type qualifier + class name
+#     ❌ "name"                   — generic English word
+#     ❌ "fun deregister"         — contains method keyword but no type context
+#     ❌ "sealed interface"       — no class name; matches any sealed interface
+#
+#   PASS 2 — VERBATIM MATCH
+#     The keyword must appear VERBATIM (exact substring, case-sensitive) in the
+#     spec text when the requirement is implemented. Ask:
+#     "Would I actually write this exact string in the spec if I implemented this?"
+#     ✅ "cancelAndJoin"          — method name; will appear in spec task text
+#     ✅ "values().size == 3"     — test assertion; will appear in RED task text
+#     ❌ "cancelAndJoin.*session" — regex; the script does NOT interpret regexes
+#
+#   PASS 3 — PRECISION
+#     A different requirement cannot be satisfied by the same keyword.
+#     ✅ "deregister(name: String)" — only matches THIS specific signature
+#     ❌ "deregister"              — matches any deregister method, any signature
+#
+#   PASS 4 — MINIMUM COUNT
+#     Each requirement entry must have at least 2 keywords.
+#     Rationale: if the spec uses different but equivalent phrasing, a second
+#     keyword provides a fallback. More than 4 keywords per entry adds noise;
+#     prefer 2–3 well-chosen keywords over 6 vague ones.
+#
+# If a keyword fails ANY pass, replace it with a more specific alternative.
+# If you cannot write 2 passing keywords for a requirement, the requirement
+# description is probably too vague — split it into two concrete requirements.
+#
+# ============================================================
+# CATEGORY LIST (use the exact label from this list in each entry)
+# ============================================================
+# TYPE_SIGNATURE      — field names, parameter types, return types, method signatures
+# ENUM_VARIANTS       — exact variant names and/or exact count of an enum/sealed type
+# TYPE_KIND           — sealed interface vs. sealed class; data class vs. class; etc.
+# MODULE_PLACEMENT    — which module/package a type must live in
+# RING_BOUNDARY       — what a module must NOT depend on
+# DI_SCOPE            — Gradle/Metro scope or component (e.g. McpScope, AcpScope)
+# COMPUTED_PROPERTY   — property implemented as get() not a stored field
+# CALL_TIME_PARAM     — parameter passed at call time, not stored at construction
+# LIFECYCLE_ORDER     — required ordering of operations (e.g. drain before clear)
+# PERMANENT_BRIDGE    — backwards-compat property/method that is explicitly never removed
+# CLI_FLAG_VALUE      — exact value string accepted by a CLI flag
+# EXIT_CRITERION      — stated exit criterion from the ADR's phase definitions
+# BUILD_RULE          — ArchUnit check, Gradle forbidden-deps rule, or similar
+# NAMING              — an exact name that differs from what a developer would guess
+# BEHAVIORAL_INVARIANT — a constraint on runtime behaviour not captured by the above
