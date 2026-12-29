@@ -121,3 +121,31 @@ Prefer the most specific tool available. Using `bash` as a substitute for a dedi
   - ❌ REJECTED: `{"artifacts": "androidx.core:core-ktx,org.jetbrains.kotlin:kotlin-stdlib"}`
   - ❌ REJECTED: `{"artifacts": ["androidx.core:core-ktx,org.jetbrains.kotlin:kotlin-stdlib"]}`
 
+### 7. Task Progress UI (`studio_update_progress_ui`) — State-Model Rules
+
+The progress-UI tool holds **one active task** in IDE-session state. Empirical
+correctness rules (derived from a live failure during SPEC-001 execution):
+
+- **Starting a NEW task while one is still resident:** issue `INITIALIZE` with the
+  **complete structure ONLY** — `taskName`, `phases` (each with `stepIds`), and
+  `steps`. Do **NOT** include `stepId`/`status`/`message` in that same call. A
+  combined call is validated as *"initialize, then update step"*, and the step
+  reference is checked against the **pre-replace** task's step list — a new task's
+  step IDs will not exist there yet (chicken-and-egg rejection).
+- **After INITIALIZE succeeds**, set the first step running with a separate
+  `UPDATE_STEP` call (`stepId` + `status: RUNNING` + optional `message`).
+- **Never emit a minimal INITIALIZE** (only `action` + `mergeStrategy`, no
+  structure). It is schema-invalid, yet the tool **accepts it and returns a
+  success-shaped response with `taskName=""`, `phases=0`, `steps=0` — which wipes
+  the resident task state**, making all subsequent calls meaningless.
+- **If a progress-UI call errors twice in a row, STOP invoking the tool** for the
+  remainder of the session; complete the work via bash/file tools and record
+  progress in the plan's `memory/` files instead. Re-reading Section 3's
+  correct-once-or-proceed rule applies fully here.
+- If `INITIALIZE` reports `phases=0, steps=0` in its response, the structure was
+  NOT registered — do not treat it as success; re-issue the full-structure call
+  (once) before any `UPDATE_STEP`.
+- **Never use `bash`/`sed` to modify plan or spec files** as a workaround for a
+  failing progress-UI tool; the progress tool and file editing are unrelated
+  capabilities — use `write_file`/`edit_file` for file changes as always.
+

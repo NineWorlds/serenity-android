@@ -45,90 +45,90 @@
 
 ## TDD Phase Structure
 
-## Phase 1: Discovery & Setup — STATUS: PENDING
+## Phase 1: Discovery & Setup — STATUS: COMPLETE
 
-- [ ] Task 1.1: Initialize spec manifest. Create
+- [x] Task 1.1: Initialize spec manifest. Create
   `prompts/plans/adr-01-activity-first-packages/memory/spec001_manifest.md`
   recording spec id, ADR link, requirement IDs in scope
   (R-001, R-002, R-003, R-011, R-012, R-013), and the source inventory commands to
   be used in later tasks.
-- [ ] Task 1.2: Dependency check. Verify tooling available for the move
+- [x] Task 1.2: Dependency check. Verify tooling available for the move
   (`git mv` availability, Gradle wrapper, test task name for `serenity-app`);
   record the exact test invocation in the manifest.
-- [ ] Task 1.3: Directory check. Inventory `serenity-app/src/main/java`,
+- [x] Task 1.3: Directory check. Inventory `serenity-app/src/main/java`,
   `src/main/kotlin`, `src/test/java`, `src/test/kotlin`; record file counts per
   root in the manifest.
-- [ ] Task 1.4: File-absent check. Confirm target state does not yet exist:
+- [x] Task 1.4: File-absent check. Confirm target state does not yet exist:
   assert `src/main/java` still has files (precondition for the move) and that no
   prior consolidation artifacts exist (e.g., duplicate package dirs across roots).
-- [ ] Task 1.5: Baseline run. Run the full `serenity-app` test suite and
+- [x] Task 1.5: Baseline run. Run the full `serenity-app` test suite and
   `assembleDebug`; record the passing test count and build result in
   `memory/baseline.txt` (green baseline evidence, no TDD cycle).
-- [ ] Task 1.6: Baseline inventory. Record per-package inventory of
+- [x] Task 1.6: Baseline inventory. Record per-package inventory of
   `src/main/java` (legacy mechanism packages included) — this becomes the
   post-move completeness check input.
 
 ### [WAIT FOR APPROVAL]
 
-## Phase 2: Consolidate Main Sources (B2, B5) — STATUS: PENDING
+## Phase 2: Consolidate Main Sources (B2, B5) — STATUS: COMPLETE
 
-- [ ] Task 2.1: **RED** — java-root population gate. Write the structural gate
+- [x] Task 2.1: **RED** — java-root population gate. Write the structural gate
   script `memory/check_main_root.sh`: `find serenity-app/src/main/java -type f |
   wc -l` must equal 0 after consolidation; run it now and confirm it reports the
   non-zero current count (gate is live and currently failing). **RED** — Verify
   RED.
-- [ ] Task 2.2: **GREEN** — execute the main-source move. Move all files from
+- [x] Task 2.2: **GREEN** — execute the main-source move. Move all files from
   `src/main/java/**` to `src/main/kotlin/**` verbatim (`git mv`, preserving
   directory structure; zero content edits). Run `check_main_root.sh` → 0. Build
   `assembleDebug` and run the full suite; count must equal
   `memory/baseline.txt`. **GREEN** — Verify GREEN.
-- [ ] Task 2.3: Composability checkpoint. Confirm the move introduced no new
+- [x] Task 2.3: Composability checkpoint. Confirm the move introduced no new
   module or package seams: package declarations are untouched, no import edits
   were made (`git diff` shows no `^[-+]import` lines). Record in memory.
-- [ ] Task 2.4: **REFACTOR** — verify-only refactor sweep. Per the `refactoring`
+- [x] Task 2.4: **REFACTOR** — verify-only refactor sweep. Per the `refactoring`
   skill charter, moves and refactoring never mix: sweep the moved diff for any
   accidental content change (`git diff --stat` must show renames only, zero
   insertions/deletions in moved files); record the sweep result in memory. No
   code changes permitted. Confirm the suite remains at baseline count. Verify
   GREEN with no additional code.
-- [ ] Task 2.5: RED_FREE confirmation — the composability gate of Task 2.3
+- [x] Task 2.5: RED_FREE confirmation — the composability gate of Task 2.3
   asserts existing post-move state satisfies the invariant with no additional
   code. Verify GREEN with no additional code.
 
 ### [WAIT FOR APPROVAL]
 
-## Phase 3: Consolidate Test Sources (B3, B5) — STATUS: PENDING
+## Phase 3: Consolidate Test Sources (B3, B5) — STATUS: COMPLETE
 
-- [ ] Task 3.1: **RED** — test-root population gate. Write
+- [x] Task 3.1: **RED** — test-root population gate. Write
   `memory/check_test_root.sh`: file count under `src/test/java` must equal 0;
   run now, confirm non-zero (failing gate). **RED** — Verify RED.
-- [ ] Task 3.2: **GREEN** — execute the test-source move. Move
+- [x] Task 3.2: **GREEN** — execute the test-source move. Move
   `src/test/java/**` to `src/test/kotlin/**` verbatim; run gate → 0; full suite
   at baseline count. **GREEN** — Verify GREEN.
-- [ ] Task 3.3: Composability checkpoint. Test relocation mirrors main: record
+- [x] Task 3.3: Composability checkpoint. Test relocation mirrors main: record
   the suite count explicitly in memory and confirm it equals baseline.
-- [ ] Task 3.4: **REFACTOR** — verify-only refactor sweep. Same charter as Task
+- [x] Task 3.4: **REFACTOR** — verify-only refactor sweep. Same charter as Task
   2.4: renames-only diff; no import edits; record sweep result. Confirm the
   suite remains at baseline count. Verify GREEN with no additional code.
-- [ ] Task 3.5: RED_FREE confirmation — the composability gate of Task 3.3
+- [x] Task 3.5: RED_FREE confirmation — the composability gate of Task 3.3
   asserts existing post-move state satisfies the invariant with no additional
   code. Verify GREEN with no additional code.
 
 ### [WAIT FOR APPROVAL]
 
-## Phase 4: Build Config Gate (B4) — STATUS: PENDING
+## Phase 4: Build Config Gate (B4) — STATUS: COMPLETE
 
-- [ ] Task 4.1: **RED** — source-set reference gate. Write
+- [x] Task 4.1: **RED** — source-set reference gate. Write
   `memory/check_build_config.sh`: `grep -n "src/main/java\|src/test/java"
   serenity-app/build.gradle.kts` must return nothing; run now. If the build file
   never named the java roots explicitly, the gate passes immediately. **RED** —
   Verify RED (or record RED_FREE if already clean).
-- [ ] Task 4.2: **GREEN** — adjust build config if needed. If Task 4.1 failed:
+- [x] Task 4.2: **GREEN** — adjust build config if needed. If Task 4.1 failed:
   remove the explicit java source-set declarations (only permitted edit to
   `build.gradle.kts` in this spec); re-run gate → clean; `assembleDebug` + full
   suite at baseline count. **GREEN** — Verify GREEN. (If 4.1 passed free, no code
   change is possible here — mark GREEN with no additional code.)
-- [ ] Task 4.3: **REFACTOR** — build-file minimality check. Confirm the build
+- [x] Task 4.3: **REFACTOR** — build-file minimality check. Confirm the build
   file contains no other source-set configuration that became redundant (e.g.,
   duplicated kotlin dir declarations); trim only true redundancy introduced by
   this consolidation; record result. Confirm build and suite remain passing.
@@ -136,29 +136,29 @@
 
 ### [WAIT FOR APPROVAL]
 
-## Phase 5: Documentation & Diagram Update (B6) — STATUS: PENDING
+## Phase 5: Documentation & Diagram Update (B6) — STATUS: COMPLETE
 
-- [ ] Task 5.1: Regenerate `feature_package_structure.puml` root-level
+- [x] Task 5.1: Regenerate `feature_package_structure.puml` root-level
   entries to reflect the single consolidated root (same-PR doc rule, R-011).
-- [ ] Task 5.2: Update spec manifest with outcomes of Phases 2–4; record any
+- [x] Task 5.2: Update spec manifest with outcomes of Phases 2–4; record any
   unexpected findings in memory (e.g., duplicate package dirs, build surprises).
-- [ ] Task 5.3: Cross-check ADR/doc references to `src/main/java` in
+- [x] Task 5.3: Cross-check ADR/doc references to `src/main/java` in
   `prompts/` and repo docs; update stale references where they describe the
   source layout (ADR text itself stays unchanged — it is the historical record).
 
 ### [WAIT FOR APPROVAL]
 
-## Phase 6: Final Verification & Coverage — STATUS: PENDING
+## Phase 6: Final Verification & Coverage — STATUS: COMPLETE
 
-- [ ] Task 6.1: Exit criteria. Run all gates: `check_main_root.sh` → 0,
+- [x] Task 6.1: Exit criteria. Run all gates: `check_main_root.sh` → 0,
   `check_test_root.sh` → 0, `check_build_config.sh` → clean.
-- [ ] Task 6.2: Regression. Full suite passes with count == baseline;
+- [x] Task 6.2: Regression. Full suite passes with count == baseline;
   `assembleDebug` succeeds (working binary).
-- [ ] Task 6.3: Coverage verifier. Run `verify_adr_coverage.py` with this
+- [x] Task 6.3: Coverage verifier. Run `verify_adr_coverage.py` with this
   spec; expect R-001, R-002, R-003, R-011, R-012, R-013 covered.
-- [ ] Task 6.4: TDD verifier. Run `verify_tdd_spec.py` on this spec; expect
+- [x] Task 6.4: TDD verifier. Run `verify_tdd_spec.py` on this spec; expect
   exit 0.
-- [ ] Task 6.5: Memory log. Close out `memory/spec001_manifest.md`; note any
+- [x] Task 6.5: Memory log. Close out `memory/spec001_manifest.md`; note any
   open questions for SPEC-002 (e.g., legacy inventory snapshot for the freeze
   test).
 

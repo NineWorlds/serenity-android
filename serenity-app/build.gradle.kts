@@ -44,12 +44,12 @@ android {
 
     sourceSets {
         getByName("main") {
-            kotlin.directories += listOf("src/main/kotlin", "src/main/java")
-            java.directories += listOf("src/main/kotlin", "src/main/java")
+            kotlin.directories += "src/main/kotlin"
+            java.directories += "src/main/kotlin"
         }
         getByName("test") {
-            kotlin.directories += listOf("src/test/kotlin", "src/test/java")
-            java.directories += listOf("src/test/kotlin", "src/test/java")
+            kotlin.directories += "src/test/kotlin"
+            java.directories += "src/test/kotlin"
         }
     }
 

@@ -1,0 +1,8 @@
+# SPEC-001 baseline — captured pre-consolidation (Phase 1, Task 1.5)
+# Command: ./gradlew :serenity-app:test :serenity-app:assembleDebug
+# Result: BUILD SUCCESSFUL in 1m 46s (Gradle 9.6.0)
+module=serenity-app
+tests=335
+failures=0
+errors=0
+apk=1
