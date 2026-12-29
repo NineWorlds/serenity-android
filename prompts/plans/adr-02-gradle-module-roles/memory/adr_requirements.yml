@@ -1,0 +1,167 @@
+# ADR Requirements Manifest
+# Source: prompts/plans/adr/ADR-20261228-02-gradle-module-roles-and-removals.md
+# Generated: 2026-12-28 by extract_adr_requirements.py (seed) + manual refinement
+#
+# Run:  python3 .agents/skills/adr-to-specs/scripts/verify_adr_coverage.py \
+#         prompts/plans/adr-02-gradle-module-roles/memory/adr_requirements.yml \
+#         prompts/plans/adr-02-gradle-module-roles/SPEC-*.md
+
+plan:
+  name: "adr-02-gradle-module-roles"
+  adr: "prompts/plans/adr/ADR-20261228-02-gradle-module-roles-and-removals.md"
+  extracted_by: ".agents/skills/adr-to-specs/scripts/extract_adr_requirements.py + manual refinement"
+  extraction_date: "2026-12-28"
+
+requirements:
+
+  # ── Extraction 1 — No new modules ─────────────────────────────────────────
+
+  - id: R-001
+    section: "§Extraction 1"
+    category: EXIT_CRITERION
+    description: "No new Gradle modules are added; all domain/, data/, activity/, ui/, di/ structure remains packages inside :serenity-app."
+    keywords:
+      - "no new modules"
+      - "packages inside :serenity-app"
+      - "settings.gradle.kts"
+
+  # ── Extraction 2 — Kernel role ────────────────────────────────────────────
+
+  - id: R-002
+    section: "§Extraction 2"
+    category: RING_BOUNDARY
+    description: ":serenity-common is the pure-Kotlin contract kernel (mvi/ kernel, repository/Result, media contract models, rest/SerenityClient port); the kernel purity rule (no android.* or androidx.*) is executable."
+    keywords:
+      - "serenity-common"
+      - "pure-Kotlin"
+      - "contract kernel"
+      - "purity"
+
+  - id: R-003
+    section: "§Extraction 2"
+    category: EXIT_CRITERION
+    description: "Phase 5 deletions in :serenity-common (channels/ServerChannel, annotations/) are recorded as scheduled removals, not executed in this plan."
+    keywords:
+      - "Phase 5"
+      - "scheduled"
+      - "channels/ServerChannel"
+      - "annotations/"
+
+  - id: R-004
+    section: "§Extraction 2"
+    category: BEHAVIORAL_INVARIANT
+    description: "G6 (whether :serenity-common grows into the cross-app domain module) stays open and is recorded, not decided, in this plan."
+    keywords:
+      - "G6"
+      - "open"
+      - "out of scope"
+
+  # ── Extraction 3 — Emby-lib demotion ──────────────────────────────────────
+
+  - id: R-005
+    section: "§Extraction 3"
+    category: BUILD_RULE
+    description: ":emby-lib api() dependencies are audited individually: demoted to implementation unless types appear in public signatures; each decision (demoted vs retained) is documented with its reason."
+    keywords:
+      - "api("
+      - "implementation("
+      - "audit"
+      - "public signatures"
+
+  - id: R-006
+    section: "§Extraction 3"
+    category: BEHAVIORAL_INVARIANT
+    description: "The dependency direction holds: :serenity-app -> :emby-lib/:jellyfin-lib -> :serenity-common; no UI-facing module consumes protocol libs transitively; the rule is executable (gate script)."
+    keywords:
+      - "dependency direction"
+      - "transitive"
+      - "verify_module_rules.sh"
+
+  # ── Extraction 4 — Fold :serenity-android-common ──────────────────────────
+
+  - id: R-007
+    section: "§Extraction 4"
+    category: MODULE_PLACEMENT
+    description: "mediacodec/ sources (MediaCodecInfoUtil + ApplicationContext) and their tests move from :serenity-android-common into :serenity-common; behavior-preserving, verbatim."
+    keywords:
+      - "mediacodec"
+      - "fold"
+      - "verbatim"
+
+  - id: R-008
+    section: "§Extraction 4"
+    category: EXIT_CRITERION
+    description: ":serenity-android-common is removed from settings.gradle.kts and its build files deleted; no consumer references the folded module afterwards."
+    keywords:
+      - "serenity-android-common"
+      - "settings.gradle.kts"
+      - "removed"
+
+  - id: R-009
+    section: "§Extraction 4"
+    category: BEHAVIORAL_INVARIANT
+    description: "Consumers are re-pointed in the same change as the fold (:emby-lib, :jellyfin-lib, :serenity-app) so they do not churn twice."
+    keywords:
+      - "consumers"
+      - "re-point"
+      - "same change"
+
+  - id: R-010
+    section: "§Extraction 4"
+    category: RING_BOUNDARY
+    description: "Fold sequencing: the fold executes after the emby-lib demotion so consumers do not churn (ADR Consequences; discovery note: both libs api() :serenity-android-common)."
+    keywords:
+      - "after the emby-lib"
+      - "sequencing"
+      - "churn"
+
+  # ── Extraction 5 — :subtitle-converter removal ────────────────────────────
+
+  - id: R-011
+    section: "§Extraction 5"
+    category: EXIT_CRITERION
+    description: ":subtitle-converter stays building until the player slice lands Media3 native subtitles; its removal is scheduled (memory marker + settings comment), not executed in this plan."
+    keywords:
+      - "subtitle-converter"
+      - "scheduled"
+      - "player slice"
+      - "stays building"
+
+  # ── Testing Strategy ──────────────────────────────────────────────────────
+
+  - id: R-012
+    section: "§Testing Strategy"
+    category: EXIT_CRITERION
+    description: "Every spec close leaves all modules building and every per-module suite green at the recorded baseline count; fold/removal verified by compile gates on affected modules."
+    keywords:
+      - "baseline"
+      - "green"
+      - "compile gates"
+
+  # ── Mandatory Skills ──────────────────────────────────────────────────────
+
+  - id: R-013
+    section: "§Mandatory Skills"
+    category: BEHAVIORAL_INVARIANT
+    description: "codebase-design governs module roles: deletion test applied to :serenity-android-common (pass-through container, fails); :serenity-common earns keep as the protocol-adapter seam (Emby/Jellyfin second adapter makes the seam real)."
+    keywords:
+      - "deletion test"
+      - "seam"
+      - "second adapter"
+
+  - id: R-014
+    section: "§Mandatory Skills"
+    category: BEHAVIORAL_INVARIANT
+    description: "tdd charter governs fold/removal steps: failing module-graph assertion first (RED), fix to pass (GREEN), delete old module (REFACTOR) - no removal without a green suite."
+    keywords:
+      - "tdd"
+      - "module-graph assertion"
+      - "red"
+
+  - id: R-015
+    section: "§Mandatory Skills"
+    category: BEHAVIORAL_INVARIANT
+    description: "code-reviewer gate applies at fold/removal PRs: pre-merge Golden Standards check that the fold introduced no new coupling."
+    keywords:
+      - "code-reviewer"
+      - "no new coupling"

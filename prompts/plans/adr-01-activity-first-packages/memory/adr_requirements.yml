@@ -1,0 +1,154 @@
+# ADR Requirements Manifest
+# Source: prompts/plans/adr/ADR-20261228-01-activity-first-package-architecture.md
+# Generated: 2026-12-28 by extract_adr_requirements.py (seed) + manual refinement
+#   per the EXTRACTION CHECKLIST in
+#   .agents/skills/adr-to-specs/templates/ADR_REQUIREMENTS_TEMPLATE.yml
+#
+# Run:  python3 .agents/skills/adr-to-specs/scripts/verify_adr_coverage.py \
+#         prompts/plans/adr-01-activity-first-packages/memory/adr_requirements.yml \
+#         prompts/plans/adr-01-activity-first-packages/SPEC-*.md
+
+plan:
+  name: "adr-01-activity-first-packages"
+  adr: "prompts/plans/adr/ADR-20261228-01-activity-first-package-architecture.md"
+  extracted_by: ".agents/skills/adr-to-specs/scripts/extract_adr_requirements.py + manual refinement"
+  extraction_date: "2026-12-28"
+
+requirements:
+
+  # ── Extraction 1 — Source-root consolidation ─────────────────────────────
+
+  - id: R-001
+    section: "§Extraction 1"
+    category: EXIT_CRITERION
+    description: "All sources move from serenity-app/src/main/java into serenity-app/src/main/kotlin; the java/ main source root no longer contains any source files."
+    keywords:
+      - "src/main/java"
+      - "src/main/kotlin"
+      - "Source-Root Consolidation"
+
+  - id: R-002
+    section: "§Extraction 1"
+    category: BEHAVIORAL_INVARIANT
+    description: "Every move is verbatim - zero semantic edits ride along with relocation; moves are behavior-preserving and the full test suite stays green at the baseline count."
+    keywords:
+      - "verbatim"
+      - "baseline"
+      - "zero semantic edits"
+
+  - id: R-003
+    section: "§Extraction 1"
+    category: EXIT_CRITERION
+    description: "Test sources mirror the consolidation (src/test/java moves to src/test/kotlin) so existing suites keep running as the regression harness."
+    keywords:
+      - "src/test/java"
+      - "src/test/kotlin"
+
+  # ── Extraction 2 — Activity-first packages ────────────────────────────────
+
+  - id: R-004
+    section: "§Extraction 2"
+    category: MODULE_PLACEMENT
+    description: "New code lives under us.nineworlds.serenity in the target tree: domain/ (model/, repository/, mvi/), data/, activity/<feature>/, di/."
+    keywords:
+      - "domain/model"
+      - "domain/repository"
+      - "domain/mvi"
+      - "activity/<feature>"
+      - "us.nineworlds.serenity"
+
+  - id: R-005
+    section: "§Extraction 2"
+    category: RING_BOUNDARY
+    description: "domain/ is pure Kotlin: zero android.* and zero androidx.* imports allowed anywhere under the domain package root."
+    keywords:
+      - "android."
+      - "androidx."
+      - "domain"
+      - "purity"
+
+  - id: R-006
+    section: "§Extraction 2"
+    category: BUILD_RULE
+    description: "The dependency rule is executable: a structure test fails the suite when a domain/ source imports android.* or androidx.* (enforced by test, not review)."
+    keywords:
+      - "structure test"
+      - "purity test"
+      - "PackagePurityTest"
+
+  - id: R-007
+    section: "§Extraction 2"
+    category: MODULE_PLACEMENT
+    description: "Legacy XML-era mechanism code (ui/activity/, ui/leanback/, ui/video/, fragments/, widgets/) is NOT relocated into the target tree; it is frozen in place until Phase 5 deletes it."
+    keywords:
+      - "frozen"
+      - "Phase 5"
+      - "legacy"
+
+  # ── Extraction 3 — Promotion-only shared buckets ──────────────────────────
+
+  - id: R-008
+    section: "§Extraction 3"
+    category: BUILD_RULE
+    description: "Promotion-only shared buckets ui/androidtv/, ui/common/, ui/navigation/ do NOT exist until a second real consumer appears; the structure test enforces their absence."
+    keywords:
+      - "ui/androidtv"
+      - "ui/common"
+      - "ui/navigation"
+      - "PromotionBucketTest"
+
+  - id: R-009
+    section: "§Extraction 3"
+    category: BEHAVIORAL_INVARIANT
+    description: "Promotion decision rule: shared by 2+ Activities on one platform goes to ui/androidtv/; shared by 2+ platforms must first be evaluated as a domain model (then domain/); business logic never promotes into ui/."
+    keywords:
+      - "two-consumer"
+      - "2+ Activities"
+      - "business logic never promotes"
+
+  - id: R-010
+    section: "§Extraction 3"
+    category: MODULE_PLACEMENT
+    description: "Platform variants live inside the owning feature package (activity/main/mobile/ appears with the first mobile slice), not in pre-built platform packages."
+    keywords:
+      - "activity/main/mobile"
+      - "platform variants"
+
+  # ── Consequences / Risks ──────────────────────────────────────────────────
+
+  - id: R-011
+    section: "§Consequences"
+    category: EXIT_CRITERION
+    description: "feature_package_structure.puml is regenerated in the same PR as any tree change (same-PR doc rule)."
+    keywords:
+      - "feature_package_structure.puml"
+      - "same-PR"
+
+  - id: R-012
+    section: "§Testing Strategy"
+    category: EXIT_CRITERION
+    description: "Every spec close leaves the working binary building and the full test suite green at the recorded baseline count (compile + test gates per move)."
+    keywords:
+      - "assembleDebug"
+      - "baseline count"
+      - "green"
+
+  # ── Mandatory Skills ──────────────────────────────────────────────────────
+
+  - id: R-013
+    section: "§Mandatory Skills"
+    category: BEHAVIORAL_INVARIANT
+    description: "The refactoring skill charter governs Extraction 1: surgical, behavior-preserving move set - no component redesign; moves land verbatim."
+    keywords:
+      - "refactoring"
+      - "surgical"
+      - "behavior-preserving"
+
+  - id: R-014
+    section: "§Mandatory Skills"
+    category: BEHAVIORAL_INVARIANT
+    description: "codebase-design deep-module vocabulary governs all package, seam, and promotion decisions (one adapter is a hypothetical seam; two adapters are a real seam)."
+    keywords:
+      - "codebase-design"
+      - "two-adapter"
+      - "deep-module"

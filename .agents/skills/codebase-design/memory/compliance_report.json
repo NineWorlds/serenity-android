@@ -1,0 +1,31 @@
+{
+  "skill_name": "codebase-design",
+  "audit_date": "2026-12-21",
+  "score": 84,
+  "grade": "B",
+  "findings": {
+    "discoverability": {
+      "text": "Clear description and strong problem-domain mapping for deep module interfaces and seams. Missing metadata.triggers in YAML frontmatter, no explicit scope boundary against improve-architecture or refactoring, and no other local skill references codebase-design by name.",
+      "score": 82
+    },
+    "instruction_clarity": {
+      "text": "Sharp glossary with explicit avoid-lists, concrete Kotlin testability examples, and clear rejected framings. Loses points for generic backend examples (Postgres, Stripe, gRPC) instead of Android/Serenity patterns, missing project architecture links, and no verification section.",
+      "score": 80
+    },
+    "token_efficiency": {
+      "text": "Compact 130-line SKILL.md with effective progressive disclosure into references/DEEPENING.md (38 lines) and references/DESIGN-IT-TWICE.md (45 lines). Minimal bloat; only minor duplication in the ASCII box diagrams.",
+      "score": 95
+    },
+    "simulated_consumption": {
+      "text": "Dry run for designing a Serenity media-details module produced a clean, immutable Kotlin interface with sealed error modes and constructor-injected dependencies, with no architectural violations. However, without Serenity references it omits Toothpick bindings, Coroutines suspend/Dispatchers.IO conventions, module boundaries, and MockK testing rules.",
+      "score": 80
+    }
+  },
+  "suggestions": [
+    "North Star Alignment: Strengthen architectural coupling by adding a 'Standards Reference' section pointing to ../../../AGENTS.md, ../../../prompts/agents/architecture.md, ../../../prompts/agents/FRAMEWORKS.md, and ../../../prompts/agents/TESTING.md.",
+    "Day Zero Readiness: Improve implementation readiness by adding metadata.triggers to the YAML frontmatter and including mandatory Serenity setup steps (module boundary placement across :serenity-common/:serenity-app/:*-lib, Toothpick @InjectConstructor and Module bindings, and suspend functions for I/O seams).",
+    "Constraint Hardening: Reduce risk by explicitly documenting negative constraints (e.g., DO NOT leak android.* or androidx.* types across pure-core module interfaces, DO NOT use @MockK annotations or Mockito in adapter tests, and DO NOT delete obsolete shallow tests without user approval per TOOLING_CONSTRAINTS.md).",
+    "Verification Loop: Enhance reliability by adding a 'Verification' section with a concrete checklist (deletion test passed, seam backed by at least two adapters, immutable interface types, unit tests green via the module's Gradle test task, and ./gradlew spotlessApply).",
+    "Domain Alignment (Best Practice): Replace generic backend examples (StripeGateway, PGLite for Postgres, HTTP/gRPC/queue) in SKILL.md and references/DEEPENING.md with Serenity/Android TV examples (such as MediaRepository, Emby/Jellyfin adapters, and in-memory fakes), and clarify when to pick codebase-design versus improve-architecture or refactoring."
+  ]
+}
