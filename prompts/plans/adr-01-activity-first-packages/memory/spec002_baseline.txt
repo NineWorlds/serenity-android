@@ -1,0 +1,6 @@
+# SPEC-002 Phase 1 Baseline Evidence
+Recorded: 2026-12-29T02:55:57Z
+Command: ./gradlew :serenity-app:testDebugUnitTest :serenity-app:assembleDebug --console=plain
+Result: BUILD SUCCESSFUL in 13s (132 actionable tasks, all up-to-date)
+Tests: 335 total, 10 skipped, 0 failures, 0 errors  == SPEC-001 baseline
+APK: serenity-app/build/outputs/apk/debug/serenity-app-debug.apk (1 file)

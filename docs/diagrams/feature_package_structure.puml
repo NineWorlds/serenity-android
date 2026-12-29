@@ -2,71 +2,86 @@
 skinparam packageStyle rectangle
 skinparam backgroundColor #FFFFFF
 
-title Serenity Android - Feature-First (Vertical Slice) Package Architecture
+title Serenity Android - Activity-First Package Architecture (ADR-20261228-01)
 
 package "us.nineworlds.serenity" {
 
-    package "ui.theme" {
-        class SerenityTvTheme <<Composable>>
-        class Color
-        class Typography
+    package "domain (pure Kotlin, zero android.* imports)" {
+        package "model" {
+            class Server
+            class MediaItem
+        }
+        package "repository" {
+            interface ServerRepository
+            interface MediaRepository
+        }
+        package "mvi" {
+            interface MviViewState
+            interface MviIntent
+        }
     }
 
-    package "ui.components (Shared App-Wide)" {
-        class PosterCard <<Composable>>
-        class StatusOverlay <<Composable>>
-        class TvClock <<Composable>>
+    package "data" {
+        class RetrofitServerRepository <<implements ServerRepository>>
+        class MediaMapper <<wire type -> domain model>>
     }
 
-    package "ui.features" {
-
-        package "details" {
-            interface DetailsContract
-            class DetailsPresenterImpl
-            class DetailsViewModel
-            class DetailsModule <<Toothpick Module>>
-            class VideoDetailsScreen <<Composable>>
+    package "activity (one package per Activity shell)" {
+        package "serverselection" {
+            interface ServerSelectionContract
+            class ServerSelectionViewModel
+            class ServerSelectionScreen <<Composable>>
         }
-
-        package "search" {
-            interface SearchContract
-            class SearchPresenterImpl
-            class SearchViewModel
-            class SearchModule <<Toothpick Module>>
-            class SearchScreen <<Composable>>
+        package "login" {
+            interface LoginContract
+            class LoginViewModel
+            class LoginScreen <<Composable>>
         }
+    }
 
-        package "settings" {
-            interface SettingsContract
-            class SettingsPresenterImpl
-            class SettingsViewModel
-            class SettingsModule <<Toothpick Module>>
-            class TvSettingsScreen <<Composable>>
-        }
+    package "di" {
+        class ServerModule <<Toothpick Module>>
+        class DataModule <<Toothpick Module>>
+    }
 
-        package "browse" {
-            class ImmersiveBrowseScreen <<Composable>>
-        }
-
-        package "playback" {
-            class PlaybackScreen <<Composable>>
-        }
+    package "ui (promotion buckets ABSENT)" {
     }
 }
 
 package "serenity-common (Pure Kotlin Subproject)" {
     package "us.nineworlds.serenity.common.mvi" {
-        interface MviViewState
-        interface MviIntent
-        interface MviEffect
         interface MviPresenter
         interface StateDelegate
+        interface MviEffect
     }
 }
 
+note as N1
+  activity: platform variants live inside the owning feature,
+  e.g. activity/main/mobile/ appears with the first mobile
+  slice (R-010). No pre-built platform packages.
+end note
+
+note as N2
+  ui/androidtv/, ui/common/, ui/navigation/ do not exist
+  until promotion (R-008/R-009): shared by 2+ Activities on
+  one platform goes to ui/androidtv/; shared by 2+ platforms
+  is first evaluated as a domain model; business logic never
+  promotes into ui/.
+end note
+
+note as N3
+  LEGACY roots ui/activity/, ui/leanback/, ui/video/,
+  fragments/, widgets/ are frozen (R-007): no relocations,
+  deletions happen in the migration phase, enforced by
+  LegacyPackageFreezeTest.
+end note
+
 ' Dependency relationships
-"ui.features" ..> "us.nineworlds.serenity.common.mvi" : implements MVI interfaces
-"ui.features" ..> "ui.theme" : uses Design System
-"ui.features" ..> "ui.components (Shared App-Wide)" : composes Shared UI
+"activity (one package per Activity shell)" ..> "domain (pure Kotlin, zero android.* imports)" : consumes contracts and MVI types
+"data" ..> "domain (pure Kotlin, zero android.* imports)" : implements repository contracts
+"di" ..> "data" : binds implementations
+"di" ..> "activity (one package per Activity shell)" : provides activity-scoped deps
+"activity (one package per Activity shell)" ..> "us.nineworlds.serenity.common.mvi" : implements MVI interfaces
 
 @enduml

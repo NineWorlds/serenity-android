@@ -23,7 +23,8 @@
   package roots), `serenity-app/src/test/kotlin/us/nineworlds/serenity/**`
   (new structure tests), `feature_package_structure.puml`.
 - **Source ADR:** `prompts/plans/adr/ADR-20261228-01-activity-first-package-architecture.md`
-  (§Extraction 2, §Extraction 3, §Consequences; R-004..R-010, R-011, R-012, R-014).
+  (§Extraction 2, §Extraction 3, §Consequences, §Testing Strategy;
+  R-004..R-010, R-011, R-012, R-014).
 - **Skill Requirements:** Mandatory — `codebase-design` (deep-module vocabulary:
   module, interface, seam, adapter, depth, locality; two-adapter rule governs
   promotion). Mandatory — `tdd` (red-green-refactor; tracer-bullet purity test).
@@ -45,7 +46,7 @@
 | B3 | Promotion buckets (`ui/androidtv`, `ui/common`, `ui/navigation`) are absent | PromotionBucketTest asserts absence; bucket creation is a CI failure | behavior |
 | B4 | Promotion-bucket creation is detected | Fixture: simulated created bucket fails the absence scan | behavior |
 | B5 | Legacy mechanism roots are frozen | LegacyPackageFreezeTest: inventory matches committed snapshot; any change fails CI | behavior |
-| B6 | Target tree conventions documented (incl. platform-variant placement) | package-info.md for `domain/`, `activity/` documenting the promotion procedure and placement rule | docs |
+| B6 | Target tree conventions documented (incl. platform-variant placement) | package-info.md for `domain/`, `data/`, `activity/`, `di/` documenting the promotion procedure and placement rule (`domain/` in Phase 2 Task 2.2; `data/`, `activity/`, `di/` in Phase 5) | docs |
 | B7 | `feature_package_structure.puml` shows the new tree | Same-PR doc rule (R-011) | docs |
 
 ## TDD Phase Structure
@@ -77,34 +78,39 @@
 
 ### [WAIT FOR APPROVAL]
 
-## Phase 2: Domain Purity Gate (B1, B2) — STATUS: PENDING
+## Phase 2: Domain Purity Gate (B1, B2) — STATUS: COMPLETE (2026-12-29)
 
-- [ ] Task 2.1: **RED** — write `PackagePurityTest` asserting every file under
+- [x] Task 2.1: **RED** — write `PackagePurityTest` asserting every file under
   the `us.nineworlds.serenity.domain` package root has zero imports matching
   `android.` or `androidx.`. Run against the not-yet-existing tree — the scan
   cannot resolve the package root and the test fails. **RED** — Verify RED.
-- [ ] Task 2.2: **GREEN** — create the `domain/` package root with
+- [x] Task 2.2: **GREEN** — create the `domain/` package root with
   `package-info.md` documenting the purity rule and the declared subpackages
   (`model/`, `repository/`, `mvi/`). Re-run: purity test passes on the empty
   root. **GREEN** — Verify GREEN.
-- [ ] Task 2.3: **REFACTOR** — extract the source-scanning helper into a small
-  shared function inside the test file if reuse is needed by Phase 3/4 tests;
-  simplify; confirm suite still passes at baseline + new tests.
-- [ ] Task 2.4: **RED** — fixture case: a synthetic violating source (test
+- [x] Task 2.3: **REFACTOR** — dedup deferred to Task 2.6 (single caller until
+  Phase 3/4; no speculative abstraction). Suite re-verified green.
+- [x] Task 2.4: **RED** — fixture case: a synthetic violating source (test
   resource) importing `android.app.Activity` under a simulated domain root must
   fail the scan; write the test expecting detection; run — detection logic is
   not yet wired for fixtures, test fails. **RED** — Verify RED.
-- [ ] Task 2.5: **GREEN** — wire the scan helper to read fixture files from test
+- [x] Task 2.5: **GREEN** — wire the scan helper to read fixture files from test
   resources when configured; test passes: violations are caught. **GREEN** —
-  Verify GREEN.
-- [ ] Task 2.6: **REFACTOR** — simplify the helper; remove duplication between
-  live-tree scan and fixture scan; suite green.
+  Verify GREEN. (Fixture resolution: module-directory walk-up, not classpath —
+  AGP unit-test resource extraction does not surface the fixture tree; see
+  memory/spec002_manifest.md Task 2.5 for the root cause.)
+- [x] Task 2.6: **REFACTOR** — simplify the helper; remove duplication between
+  live-tree scan and fixture scan; suite green. (Shared helper:
+  `structure/SourceScan.kt`.)
+
+Phase exit evidence: suite 338 tests / 10 skipped / 0 failures / 0 errors
+(baseline 335 + 3 new); `assembleDebug` successful.
 
 ### [WAIT FOR APPROVAL]
 
-## Phase 3: Promotion Bucket Absence Gate (B3, B4) — STATUS: PENDING
+## Phase 3: Promotion Bucket Absence Gate (B3, B4) — STATUS: COMPLETE (2026-12-28)
 
-- [ ] Task 3.1: **RED** — write `PromotionBucketTest` asserting the packages
+- [x] Task 3.1: **RED** — write `PromotionBucketTest` asserting the packages
   `ui.androidtv`, `ui.common`, `ui.navigation` do NOT exist under the app
   package; failure message documents the promotion procedure (2+ Activities on
   one platform → `ui/androidtv/`; 2+ platforms → evaluate as domain model
@@ -113,63 +119,83 @@
   yet proven against a violation — prove detection first via the fixture path
   in Task 3.2, so this task's RED is the absence assertion wired to the
   detection helper. **RED** — Verify RED.
-- [ ] Task 3.2: **GREEN** — wire the absence assertion through the shared
+- [x] Task 3.2: **GREEN** — wire the absence assertion through the shared
   directory-scan helper (fixture-proven in Phase 2); test passes on the current
   tree. **GREEN** — Verify GREEN.
-- [ ] Task 3.3: **REFACTOR** — fold the directory-inventory helper into the
+- [x] Task 3.3: **REFACTOR** — fold the directory-inventory helper into the
   shared test utilities; remove duplication with the purity scan; suite green.
-- [ ] Task 3.4: **RED** — fixture case: a simulated created bucket (test
+- [x] Task 3.4: **RED** — fixture case: a simulated created bucket (test
   resource) must fail the absence scan; write the test expecting detection;
   run — fails. **RED** — Verify RED.
-- [ ] Task 3.5: **GREEN** — extend the scan helper to detect the fixture bucket;
+- [x] Task 3.5: **GREEN** — extend the scan helper to detect the fixture bucket;
   test passes: bucket creation is caught. **GREEN** — Verify GREEN.
-- [ ] Task 3.6: **REFACTOR** — consolidate fixture-loading between purity and
+- [x] Task 3.6: **REFACTOR** — consolidate fixture-loading between purity and
   promotion tests; suite green.
 
 ### [WAIT FOR APPROVAL]
 
-## Phase 4: Legacy Freeze Gate (B5) — STATUS: PENDING
+## Phase 4: Legacy Freeze Gate (B5) — STATUS: COMPLETE (2026-12-28)
 
-- [ ] Task 4.1: **RED** — write `LegacyPackageFreezeTest` comparing the live
+> Executed 2026-12-28. RED verified as unwired-helper compile failure
+> (`Unresolved reference 'relativeSourcePathsUnder'`); GREEN required two
+> semantics fixes documented below. Snapshot is root-grouped, so the equality
+> comparison sorts both sides (order-independent inventory semantics).
+
+- [x] Task 4.1: **RED** — write `LegacyPackageFreezeTest` comparing the live
   inventory of frozen legacy roots against `memory/legacy_inventory.txt`;
   assert equality with a failure message stating the freeze rule (legacy code
   is deleted in Phase 5, never relocated). Run: the test reads the snapshot but
   the comparison logic is not wired — test fails. **RED** — Verify RED.
-- [ ] Task 4.2: **GREEN** — implement the inventory comparison (read snapshot,
+- [x] Task 4.2: **GREEN** — implement the inventory comparison (read snapshot,
   walk the roots, diff); test passes against the current tree. **GREEN** —
   Verify GREEN.
-- [ ] Task 4.3: **REFACTOR** — share the root-walking helper with the other
+- [x] Task 4.3: **REFACTOR** — share the root-walking helper with the other
   structure tests; suite green.
 
 ### [WAIT FOR APPROVAL]
 
-## Phase 5: Documentation & Diagram Update (B6, B7) — STATUS: PENDING
+## Phase 5: Documentation & Diagram Update (B6, B7) — STATUS: COMPLETE (2026-12-28)
 
-- [ ] Task 5.1: Document in the `activity` package-info.md: platform variants
+> Executed 2026-12-28. Diagram regenerated at
+> `docs/diagrams/feature_package_structure.puml` (spec named it without the
+> path; the file existed in `docs/diagrams/`). Previous content documented the
+> Compose-era `ui.features` vision — replaced with the ADR-01 tree, decision
+> recorded in `memory/open_questions.md`.
+
+- [x] Task 5.1: Create the remaining target-tree package roots `data/`,
+  `activity/`, `di/` under `us.nineworlds.serenity`, each with a package-info.md
+  stating the root's responsibility and cross-referencing the ADR (R-004).
+  `domain/` already exists from Phase 2 Task 2.2. New files only — no
+  production code.
+- [x] Task 5.2: Document in the `activity` package-info.md: platform variants
   live inside the owning feature (`activity/main/mobile/` appears with the
   first mobile slice); no pre-built platform packages (R-010). Cross-reference
   the ADR.
-- [ ] Task 5.2: Regenerate `feature_package_structure.puml` showing the new
+- [x] Task 5.3: Regenerate `feature_package_structure.puml` showing the new
   `domain/`/`data/`/`activity/`/`di/` roots (empty, promotion buckets absent).
-- [ ] Task 5.3: Record in memory the open question: whether the
+- [x] Task 5.4: Record in memory the open question: whether the
   platform-variant placement rule graduates into a structure test when the
   first mobile slice lands.
 
 ### [WAIT FOR APPROVAL]
 
-## Phase 6: Final Verification & Coverage — STATUS: PENDING
+## Phase 6: Final Verification & Coverage — STATUS: COMPLETE (2026-12-28)
 
-- [ ] Task 6.1: Exit criteria. All three structure tests green; fixture-detection
+> Regression: 342 tests / 0 failures (baseline 335 + 7 structure tests);
+> assembleDebug successful. Audit: zero production-source edits. Coverage
+> verifier: 14/14, exit 0. TDD verifier: exit 0, gold standard.
+
+- [x] Task 6.1: Exit criteria. All three structure tests green; fixture-detection
   proofs green (purity violation, bucket creation).
-- [ ] Task 6.2: Regression. Full suite passes with count == baseline + new
+- [x] Task 6.2: Regression. Full suite passes with count == baseline + new
   structure tests; `assembleDebug` succeeds.
-- [ ] Task 6.3: No-production-edit audit. `git diff` shows only new files +
+- [x] Task 6.3: No-production-edit audit. `git diff` shows only new files +
   package-info docs + puml — zero modified production sources.
-- [ ] Task 6.4: Coverage verifier. Run `verify_adr_coverage.py` across both
+- [x] Task 6.4: Coverage verifier. Run `verify_adr_coverage.py` across both
   specs; expect ALL REQUIREMENTS COVERED (R-001..R-014).
-- [ ] Task 6.5: TDD verifier. Run `verify_tdd_spec.py` on this spec; expect
+- [x] Task 6.5: TDD verifier. Run `verify_tdd_spec.py` on this spec; expect
   exit 0.
-- [ ] Task 6.6: Memory log. Close out `memory/spec002_manifest.md`.
+- [x] Task 6.6: Memory log. Close out `memory/spec002_manifest.md`.
 
 ### [WAIT FOR APPROVAL]
 
