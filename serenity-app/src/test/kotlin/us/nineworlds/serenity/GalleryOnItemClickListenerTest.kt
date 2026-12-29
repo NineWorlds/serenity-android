@@ -16,7 +16,7 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
 import us.nineworlds.serenity.core.menus.MenuItem
-import us.nineworlds.serenity.ui.preferences.LeanbackSettingsActivity
+import us.nineworlds.serenity.ui.preferences.TvSettingsComposeActivity
 
 @RunWith(RobolectricTestRunner::class)
 class GalleryOnItemClickListenerTest {
@@ -77,7 +77,7 @@ class GalleryOnItemClickListenerTest {
         val shadowActivity = Shadows.shadowOf(context)
         val nextStartedActivity = shadowActivity.nextStartedActivity
 
-        val expectedIntent = Intent(context, LeanbackSettingsActivity::class.java)
+        val expectedIntent = Intent(context, TvSettingsComposeActivity::class.java)
         assertThat(nextStartedActivity.component).isEqualTo(expectedIntent.component)
     }
 }

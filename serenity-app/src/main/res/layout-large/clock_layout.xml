@@ -5,13 +5,13 @@
   android:layout_height="match_parent"
 >
 
-  <us.nineworlds.serenity.ui.views.TextClock
+  <!-- SPEC-002 Slice 3: legacy us.nineworlds.serenity.ui.views.TextClock strangled by
+       TvClockFrameLayout (Compose). Visual parity (#F0F0F0, Holo.Medium scale, 10dp end
+       padding) is rendered inside TvClockScreen, so those attributes are not repeated here. -->
+  <us.nineworlds.serenity.ui.views.tvclock.TvClockFrameLayout
     android:layout_width="wrap_content"
     android:layout_height="wrap_content"
-    android:paddingRight="10dp"
-    style="@android:style/TextAppearance.Holo.Medium"
     android:layout_alignParentRight="true"
-    android:layout_centerVertical="true"
-    android:textColor="#F0F0F0" />
+    android:layout_centerVertical="true" />
 
 </RelativeLayout>

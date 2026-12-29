@@ -62,14 +62,13 @@
     app:layout_constraintBottom_toBottomOf="parent"
     tools:layout="@layout/main_menu_view" />
 
-  <us.nineworlds.serenity.ui.views.TextClock
+  <!-- SPEC-002 Slice 3: legacy us.nineworlds.serenity.ui.views.TextClock strangled by
+       TvClockFrameLayout (Compose). Text scale/color/height parity is rendered inside
+       TvClockScreen; wrapper keeps the same id so constraint siblings stay stable. -->
+  <us.nineworlds.serenity.ui.views.tvclock.TvClockFrameLayout
     android:id="@+id/main_clock"
-    style="@android:style/TextAppearance.Holo.Medium"
     android:layout_width="wrap_content"
     android:layout_height="wrap_content"
-    android:textColor="#F0F0F0"
-    android:gravity="center_vertical"
-    android:paddingTop="5dp"
     android:minHeight="45dp"
     app:layout_constraintStart_toEndOf="@id/overscan_start"
     app:layout_constraintTop_toBottomOf="@id/overscan_top" />

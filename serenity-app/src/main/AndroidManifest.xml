@@ -88,7 +88,7 @@
                 android:theme="@style/CustomActionBarTheme"/>
 
         <activity
-                android:name=".ui.activity.ServerSelectionActivity"
+                android:name=".ui.activity.ServerSelectionComposeActivity"
                 android:banner="@drawable/serenity_androidtv_banner"
                 android:theme="@style/Theme.AppTheme.Launcher"
                 android:exported="true">
@@ -118,15 +118,13 @@
                 android:screenOrientation="landscape"
                 android:theme="@style/Theme.AppCompat.NoActionBar.FullScreen" />
 
+        <!-- SPEC-002 Phase 6: Compose TV settings (dual-pane) + manual server entry;
+             replaces LeanbackSettingsActivity + ManualServerActivity. -->
         <activity
-                android:name=".ui.preferences.LeanbackSettingsActivity"
-                android:theme="@style/LeanbackPreferences" />
+                android:name=".ui.preferences.TvSettingsComposeActivity"
+                android:theme="@style/Theme.AppCompat.NoActionBar.FullScreen" />
 
-        <activity
-                android:name=".ui.activity.manualentry.ManualServerActivity"
-                android:theme="@style/LeanbackPreferences" />
 
-        <activity android:name=".ui.activity.OverscanSetupActivity" />
 
         <activity android:name=".ui.activity.leanback.details.DetailsActivity"
             android:theme="@style/Theme.AppCompat.Leanback.Details"

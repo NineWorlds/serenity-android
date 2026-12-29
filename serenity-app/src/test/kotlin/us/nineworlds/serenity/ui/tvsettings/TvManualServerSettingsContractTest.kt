@@ -1,0 +1,95 @@
+package us.nineworlds.serenity.ui.tvsettings
+
+import app.cash.turbine.test
+import assertk.assertThat
+import assertk.assertions.isEqualTo
+import assertk.assertions.isInstanceOf
+import io.mockk.coEvery
+import io.mockk.coVerify
+import io.mockk.every
+import io.mockk.mockk
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import org.junit.Test
+import us.nineworlds.serenity.common.domain.model.ClientType
+import us.nineworlds.serenity.common.domain.model.ServerConnection
+import us.nineworlds.serenity.common.domain.repository.PreferencesRepository
+
+/**
+ * RED contract tests for the manual-server-entry MVI state machine (SPEC-002
+ * Phase 6, Task 6.3). Pure JVM; [PreferencesRepository] is a MockK fake.
+ * Port defaults come from the repository contract (Emby 8096 / Plex 32400).
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+class TvManualServerSettingsContractTest {
+
+    private val preferencesRepository: PreferencesRepository = mockk(relaxed = true)
+
+    private fun TestScope.underTest(
+        saved: ServerConnection = ServerConnection(ClientType.Emby, "192.168.1.50", "8096"),
+    ): TvManualServerSettingsViewModel {
+        every { preferencesRepository.serverConnection } returns flowOf(saved)
+        return TvManualServerSettingsViewModel(
+            preferencesRepository = preferencesRepository,
+            scope = backgroundScope,
+        )
+    }
+
+    @Test
+    fun `initial state pre-fills from saved connection`() = runTest {
+        val underTest = underTest(saved = ServerConnection(ClientType.Emby, "192.168.1.60", "8096"))
+        runCurrent()
+
+        val ready = underTest.state.value as TvManualServerSettingsState.Ready
+        assertThat(ready.clientType).isEqualTo(ClientType.Emby)
+        assertThat(ready.ipAddress).isEqualTo("192.168.1.60")
+        assertThat(ready.port).isEqualTo("8096")
+    }
+
+    @Test
+    fun `EditAddress updates ipAddress in state`() = runTest {
+        val underTest = underTest()
+        runCurrent()
+
+        underTest.processIntent(TvManualServerSettingsIntent.EditAddress("10.0.0.7"))
+        runCurrent()
+
+        val ready = underTest.state.value as TvManualServerSettingsState.Ready
+        assertThat(ready.ipAddress).isEqualTo("10.0.0.7")
+    }
+
+    @Test
+    fun `Connect saves typed connection with default port when blank`() = runTest {
+        val underTest = underTest()
+        runCurrent()
+
+        underTest.processIntent(TvManualServerSettingsIntent.EditAddress("10.0.0.7"))
+        underTest.processIntent(TvManualServerSettingsIntent.Connect)
+        runCurrent()
+
+        coVerify {
+            preferencesRepository.saveServerConnection(ServerConnection(ClientType.Emby, "10.0.0.7", "8096"))
+        }
+        underTest.effect.test {
+            assertThat(awaitItem()).isInstanceOf(TvManualServerSettingsEffect.NavigateBack::class)
+        }
+    }
+
+    @Test
+    fun `Connect with Plex client defaults port 32400`() = runTest {
+        val underTest = underTest()
+        runCurrent()
+
+        underTest.processIntent(TvManualServerSettingsIntent.SelectClientType(ClientType.Plex))
+        underTest.processIntent(TvManualServerSettingsIntent.EditAddress("10.0.0.8"))
+        underTest.processIntent(TvManualServerSettingsIntent.Connect)
+        runCurrent()
+
+        coVerify {
+            preferencesRepository.saveServerConnection(ServerConnection(ClientType.Plex, "10.0.0.8", "32400"))
+        }
+    }
+}

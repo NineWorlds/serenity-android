@@ -23,3 +23,5 @@ keystore.properties
 .settings
 emby-lib/cache
 */build
+__pycache__/
+

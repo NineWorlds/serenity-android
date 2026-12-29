@@ -12,6 +12,7 @@ import com.bumptech.glide.Glide;
 import com.bumptech.glide.load.engine.DiskCacheStrategy;
 import us.nineworlds.serenity.R;
 import us.nineworlds.serenity.core.model.ContentInfo;
+import us.nineworlds.serenity.ui.views.posterindicator.PosterIndicatorFrameLayout;
 import us.nineworlds.serenity.widgets.RoundedImageView;
 
 public abstract class AbstractPosterImageViewHolder<T extends ContentInfo>
@@ -63,14 +64,18 @@ public abstract class AbstractPosterImageViewHolder<T extends ContentInfo>
   }
 
   public void toggleProgressIndicator(int dividend, int divisor) {
-    final float percentWatched = Float.valueOf(dividend) / Float.valueOf(divisor);
-
-    int progress = Float.valueOf(percentWatched * 100).intValue();
-    if (progress < 10) {
-      progress = 10;
+    if (divisor == 0) {
+      return;
     }
-    posterInprogressIndicator.setProgress(progress);
-    posterInprogressIndicator.setVisibility(View.VISIBLE);
+    indicatorHost().bindProgress(dividend, divisor);
     watchedView.setVisibility(View.INVISIBLE);
+  }
+
+  private PosterIndicatorFrameLayout indicatorHost() {
+    if (itemView instanceof PosterIndicatorFrameLayout) {
+      return (PosterIndicatorFrameLayout) itemView;
+    }
+    throw new IllegalStateException(
+        "Poster layouts must root at PosterIndicatorFrameLayout");
   }
 }

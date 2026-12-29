@@ -1,49 +1,45 @@
 package us.nineworlds.serenity.ui.views.statusoverlayview
 
-import android.app.Activity
-import assertk.assertThat
-import assertk.assertions.isNotNull
-import org.junit.After
-import org.junit.Before
+import androidx.test.core.app.ApplicationProvider
+import io.mockk.every
+import io.mockk.mockk
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import us.nineworlds.serenity.common.rest.Types
+import us.nineworlds.serenity.core.model.VideoContentInfo
 
+/**
+ * SPEC-002 Task 2.3 (Phase 2) — Robolectric inflation test for the ComposeView
+ * interop wrapper. Verifies the legacy View API surface still works after the
+ * Compose strangulation.
+ */
 @RunWith(RobolectricTestRunner::class)
 class StatusOverlayFrameLayoutTest {
 
-    private lateinit var activity: Activity
-    private lateinit var view: StatusOverlayFrameLayout
-
-    @Before
-    fun setUp() {
-        activity = Robolectric.buildActivity(Activity::class.java).create().visible().get()
-        view = StatusOverlayFrameLayout(activity)
-    }
-
-    @After
-    fun tearDown() {
-        activity.finish()
-        if (view.presenter != null) {
-            view.onDetachedFromWindow()
+    private val video: VideoContentInfo =
+        mockk<VideoContentInfo>(relaxed = true) {
+            every { getImageURL() } returns "http://example.com/poster.jpg"
+            every { getTitle() } returns "Pilot"
+            every { getType() } returns Types.EPISODE
+            every { isWatched } returns false
+            every { isPartiallyWatched } returns false
+            every { resumeOffset } returns 0
+            every { duration } returns 1800000
         }
+
+    @Test
+    fun `inflates with Compose child without crashing`() {
+        StatusOverlayFrameLayout(context = ApplicationProvider.getApplicationContext())
     }
 
     @Test
-    fun verifyViewsAreInflated() {
-        assertThat(view.infoGraphicMetaContainer).isNotNull()
-        assertThat(view.metaOverlay).isNotNull()
-        assertThat(view.posterInProgressIndicator).isNotNull()
-        assertThat(view.posterOverlayTitle).isNotNull()
-        assertThat(view.posterWatchedIndicator).isNotNull()
-        assertThat(view.roundedImageView).isNotNull()
-        assertThat(view.subtitleIndicator).isNotNull()
-        assertThat(view.trailerIndicator).isNotNull()
-    }
+    fun `bindContent does not crash with episode content`() {
+        val view =
+            StatusOverlayFrameLayout(context = ApplicationProvider.getApplicationContext())
 
-    @Test
-    fun verifyPresenterSet() {
-        assertThat(view.presenter).isNotNull()
+        view.bindContent(video)
+        view.refresh()
+        view.reset()
     }
 }

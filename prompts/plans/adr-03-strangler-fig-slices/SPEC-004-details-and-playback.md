@@ -45,6 +45,7 @@
 > 8. **Impact analysis** must use semantic usage search + build consumer mapping before proposing cross-module changes.
 > 9. **Static analysis before structural refactoring:** run analyzer on a file before proposing structural changes to it.
 > 10. **Batched self-checks only:** shell one-liners are acceptable ONLY for verifying counts/line totals over files written in the current session; any search for new project information uses dedicated tools.
+> 11. **@Preview render gate (SPEC-002 Discovery 2.1):** any task introducing an `@Preview` composable MUST include `studio_render_compose_preview` in its GATE step — `compileDebugKotlin` green does NOT prove renderability (rendering requires `debugImplementation(libs.androidx.compose.ui.tooling)` for the generated `ComposeViewAdapter`; already wired in `serenity-app/build.gradle.kts`).
 
 ## 🚨 STANDING ZERO-REGRESSION RULE (applies to EVERY task in this spec)
 - The **full existing test suite stays green at recorded baseline** before and after every task.

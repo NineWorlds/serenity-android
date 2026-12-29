@@ -9,6 +9,14 @@ import android.view.View.VISIBLE
 import android.view.Window
 import android.widget.EditText
 import androidx.annotation.VisibleForTesting
+import androidx.activity.compose.setContent
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import us.nineworlds.serenity.ui.dialogs.PasswordDialogIntent
+import us.nineworlds.serenity.ui.dialogs.PasswordInputDialog
+import us.nineworlds.serenity.ui.dialogs.PasswordDialogViewModel
 import androidx.appcompat.app.AlertDialog
 import com.google.android.flexbox.FlexDirection
 import com.google.android.flexbox.FlexboxItemDecoration
@@ -123,22 +131,35 @@ class LoginUserActivity :
         }
     }
 
+    /**
+     * SPEC-002 Phase 7: legacy `AlertDialog` (dialog_password_input.xml)
+     * replaced by the Compose [PasswordInputDialog]. One-shot in-memory
+     * model; submit routes to [presenter.loadUser] exactly as the legacy
+     * positive button did, and dismiss never exits the screen behind it.
+     */
     private fun showPasswordDialog(user: SerenityUser) {
-        val builder = AlertDialog.Builder(this)
-        val dialogView = LayoutInflater.from(this).inflate(R.layout.dialog_password_input, null)
-        val passwordEditText = dialogView.findViewById<EditText>(R.id.password_edit_text)
+        val dialogViewModel = PasswordDialogViewModel()
+        var dialogHost by mutableStateOf(true)
 
-        builder.setView(dialogView)
-            .setTitle("Enter Password")
-            .setPositiveButton("Login") { dialog, _ ->
-                val password = passwordEditText.text.toString()
-                presenter.loadUser(user, password)
-                dialog.dismiss()
+        setContent {
+            if (dialogHost) {
+                val state by dialogViewModel.state.collectAsState()
+                PasswordInputDialog(
+                    state = state,
+                    onIntent = { intent ->
+                        when (intent) {
+                            is PasswordDialogIntent.EditInput -> dialogViewModel.processIntent(intent)
+                            is PasswordDialogIntent.Submit -> dialogViewModel.processIntent(intent)
+                            is PasswordDialogIntent.Dismiss -> dialogHost = false
+                        }
+                    },
+                    onSubmit = { password ->
+                        presenter.loadUser(user, password)
+                        dialogHost = false
+                    },
+                    onDismiss = { dialogHost = false },
+                )
             }
-            .setNegativeButton("Cancel") { dialog, _ ->
-                dialog.cancel()
-            }
-
-        builder.create().show()
+        }
     }
 }

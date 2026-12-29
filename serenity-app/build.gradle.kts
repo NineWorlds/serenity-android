@@ -3,6 +3,7 @@ plugins {
     id("com.google.devtools.ksp")
     id("com.android.application")
     alias(libs.plugins.builtInKotlin)
+    alias(libs.plugins.composeCompiler)
     alias(libs.plugins.legacyKapt)
     id("kotlin-allopen")
     id("com.google.firebase.crashlytics")
@@ -18,10 +19,13 @@ allOpen {
 android {
     namespace = "us.nineworlds.serenity"
 
-    compileSdk =
-        libs.versions.targetSdkVersion
-            .get()
-            .toInt()
+    // AGP 9 DSL: compileSdk minor version must be expressed via release()/minorApiLevel,
+    // not a string/int. Compose 1.13.x requires compileSdk 37.1+.
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
 
     defaultConfig {
         versionCode = 3000000
@@ -40,6 +44,7 @@ android {
 
     buildFeatures {
         viewBinding = true
+        compose = true
     }
 
     sourceSets {
@@ -185,6 +190,19 @@ dependencies {
     // implementation("com.henryblue.library:tvrecyclerview:1.2.2")
     implementation(libs.recyclerview.animators)
 
+    // Compose (SPEC-002 Task 2.0 enablement)
+    implementation(platform(libs.androidx.compose.bom))
+    implementation(libs.androidx.compose.ui)
+    implementation(libs.androidx.compose.ui.graphics)
+    implementation(libs.androidx.compose.foundation)
+    implementation(libs.androidx.compose.material3)
+    implementation(libs.androidx.tv.material)
+    implementation(libs.androidx.activity.compose)
+    implementation(libs.coil.compose)
+    debugImplementation(libs.androidx.compose.ui.tooling.preview)
+    debugImplementation(libs.androidx.compose.ui.tooling)
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
+
     implementation(libs.resourceful) {
         exclude(group = "com.google.guava")
     }
@@ -214,6 +232,8 @@ dependencies {
     testImplementation(libs.assertj.core)
     testImplementation(libs.junit)
     testImplementation(libs.robolectric.shadows.framework)
+    testImplementation(libs.turbine)
+    testImplementation(libs.androidx.compose.ui.test.junit4)
     testImplementation(libs.androidx.test.core)
     testImplementation(libs.opengl.api)
     testImplementation(libs.androidx.junit)

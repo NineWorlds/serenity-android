@@ -26,7 +26,8 @@
     android:visibility="invisible"
     style="@android:style/TextAppearance.Holo.Large" />
 
-  <us.nineworlds.serenity.ui.views.TextClock
+  <!-- SPEC-002 Slice 3: legacy TextClock strangled by TvClockFrameLayout (Compose). -->
+  <us.nineworlds.serenity.ui.views.tvclock.TvClockFrameLayout
     android:id="@+id/time_of_day"
     android:layout_width="wrap_content"
     android:layout_height="wrap_content"

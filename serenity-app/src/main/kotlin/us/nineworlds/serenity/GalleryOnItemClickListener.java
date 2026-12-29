@@ -22,7 +22,7 @@ import android.content.Intent;
 import android.view.View;
 import android.widget.Toast;
 import us.nineworlds.serenity.core.menus.MenuItem;
-import us.nineworlds.serenity.ui.preferences.LeanbackSettingsActivity;
+import us.nineworlds.serenity.ui.preferences.TvSettingsComposeActivity;
 
 public class GalleryOnItemClickListener {
 
@@ -63,7 +63,7 @@ public class GalleryOnItemClickListener {
       return;
     }
 
-    intent = new Intent(context, LeanbackSettingsActivity.class);
+    intent = new Intent(context, TvSettingsComposeActivity.class);
     intent.putExtra("key", librarySection);
     context.startActivityForResult(intent, 0);
   }

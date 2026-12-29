@@ -70,6 +70,8 @@ googleServicesVersion = "4.6.0"
 crashlyticsVersion = "3.0.8"
 composeBomVersion = "2026.12.00"
 activityComposeVersion = "1.13.0"
+tvMaterialVersion = "1.1.0"
+coilComposeVersion = "2.7.0"
 
 [libraries]
 androidx-annotation = { module = "androidx.annotation:annotation", version.ref = "annotationVersion" }
@@ -163,12 +165,19 @@ androidx-activity-compose = { module = "androidx.activity:activity-compose", ver
 androidx-compose-ui = { module = "androidx.compose.ui:ui" }
 androidx-compose-ui-graphics = { module = "androidx.compose.ui:ui-graphics" }
 androidx-compose-ui-tooling-preview = { module = "androidx.compose.ui:ui-tooling-preview" }
+androidx-compose-ui-tooling = { module = "androidx.compose.ui:ui-tooling" }
 androidx-compose-material3 = { module = "androidx.compose.material3:material3" }
+androidx-compose-foundation = { module = "androidx.compose.foundation:foundation" }
+androidx-compose-ui-test-junit4 = { module = "androidx.compose.ui:ui-test-junit4" }
+androidx-compose-ui-test-manifest = { module = "androidx.compose.ui:ui-test-manifest" }
+androidx-tv-material = { module = "androidx.tv:tv-material", version.ref = "tvMaterialVersion" }
+coil-compose = { module = "io.coil-kt:coil-compose", version.ref = "coilComposeVersion" }
 
 [plugins]
 ksp = { id = "com.google.devtools.ksp", version.ref = "kotlinKSPVersion" }
 android-application = { id = "com.android.application", version.ref = "agpVersion" }
 builtInKotlin = { id = "com.android.built-in-kotlin", version.ref = "agpVersion" }
+composeCompiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlinVersion" }
 legacyKapt = { id = "com.android.legacy-kapt", version.ref = "agpVersion" }
 google-services = { id = "com.google.gms.google-services", version.ref = "googleServicesVersion" }
 firebase-crashlytics = { id = "com.google.firebase.crashlytics", version.ref = "crashlyticsVersion" }

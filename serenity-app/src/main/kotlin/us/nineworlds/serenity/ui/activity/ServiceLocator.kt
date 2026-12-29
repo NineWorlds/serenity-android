@@ -1,0 +1,31 @@
+package us.nineworlds.serenity.ui.activity
+
+import toothpick.Toothpick
+import us.nineworlds.serenity.common.annotations.InjectionConstants
+import us.nineworlds.serenity.common.domain.repository.PreferencesRepository
+import us.nineworlds.serenity.common.domain.repository.ServerRepository
+import us.nineworlds.serenity.core.repository.SettingsRepository
+
+/**
+ * Thin accessor over the Toothpick application scope for Compose hosts that
+ * are plain `ComponentActivity` subclasses (no `InjectingActivity` member
+ * injection). Compose slices construct their ViewModel via constructor with
+ * dependencies resolved here — keeping Toothpick as the single source of
+ * truth without re-introducing member injection.
+ */
+internal object ServiceLocator {
+
+    private val scope by lazy { Toothpick.openScope(InjectionConstants.APPLICATION_SCOPE) }
+
+    val serverRepository: ServerRepository by lazy {
+        scope.getInstance(ServerRepository::class.java)
+    }
+
+    val preferencesRepository: PreferencesRepository by lazy {
+        scope.getInstance(PreferencesRepository::class.java)
+    }
+
+    val settingsRepository: SettingsRepository by lazy {
+        scope.getInstance(SettingsRepository::class.java)
+    }
+}

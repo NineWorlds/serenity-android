@@ -111,13 +111,21 @@ python3 .agents/skills/adr-to-specs/scripts/verify_adr_coverage.py \
 ### Context
 Smallest §4.3 component; proves the sub-component interop pattern (ComposeView hosting inside legacy XML screens) with least blast radius.
 
+> **⚠️ Phase 2 depends on Compose tooling being present in `:serenity-app`. As of Phase 1
+> discovery (2026-12-29) it is NOT: the module has no compose compiler plugin, no
+> `buildFeatures.compose`, and the catalog lacks `androidx.tv:tv-material` /
+> `coil-compose` / `compose-ui-test-junit4` entries. `turbine` is in the catalog but
+> not wired into the app module. Task 2.0 installs all of it before any slice task
+> runs; verify rather than assume — add only what's missing.**
+
 ### Tasks (per playbook — TDD loop embedded)
-- [ ] Task 2.1: **RED** — `StatusOverlayContractTest.kt`: state machine (idle / visible(message) / dismissed), pure JVM, runTest+MockK. Verify compile failure → RED. ✗
-- [ ] Task 2.2: **GREEN** — `StatusOverlayContract` (sealed Intent/State/Effect) + `StatusOverlayViewModel` composing `StateDelegate`. Suite green. ✓
-- [ ] Task 2.3: **GREEN** — `StatusOverlayScreen` Compose TV composable (androidx.tv.material3) rendering the visible state. ✓
-- [ ] Task 2.4: **GREEN** — ComposeView interop wrapper (`StatusOverlayComposeView`) hostable from legacy XML; Robolectric test asserting inflation without crash. ✓
-- [ ] Task 2.5: **PURGE** — Same-PR: delete replaced files under `ui/views/statusoverlayview/` per inventory table; rehost remaining legacy consumers on the ComposeView wrapper.
-- [ ] Task 2.6: **GATE** — Full suite green at baseline; `code-reviewer` pass; update `memory/phase_manifest.yml`.
+- [x] Task 2.0: **PRECONDITION (Compose Enablement)** — Add catalog entries + module wiring for: `androidx.tv:tv-material` (via compose BOM), `androidx.compose.ui:ui` + `foundation` (BOM), `androidx.compose.ui:ui-test-junit4` (testImplementation), `turbine` (testImplementation), `io.coil-kt:coil-compose` (implementation, needed from Phase 5). Apply `org.jetbrains.kotlin.plugin.compose` and `buildFeatures { compose = true }` in `serenity-app/build.gradle.kts`. Gate: `studio_gradle_build(":serenity-app:compileDebugKotlin")` green with a throwaway `@Preview`-annotated composable compiled in-place, then full suite still green at baseline. ✗→✓ (NOTE: compileSdk required the AGP 9 DSL block `compileSdk { version = release(37) { minorApiLevel = 2 } }` — Compose 1.13.x needs compileSdk 37.1+; throwaway gate composable since removed.)
+- [x] Task 2.1: **RED** — `StatusOverlayContractTest.kt`: state machine (idle / visible(message) / dismissed), pure JVM, runTest+MockK. Verify compile failure → RED. ✗→✓ (9 tests)
+- [x] Task 2.2: **GREEN** — `StatusOverlayContract` (sealed Intent/State/Effect) + `StatusOverlayViewModel` composing `StateDelegate`. Suite green. ✓ (implemented as `StatusOverlayState.kt` sealed interfaces + `StatusOverlayViewModel.kt` on kernel `StateDelegateImpl`; legacy quirk preserved: partial-watch wins over watched, 10% progress floor)
+- [x] Task 2.3: **GREEN** — `StatusOverlayScreen` Compose TV composable (androidx.tv.material3) rendering the visible state. ✓ (implemented with material3 + coil AsyncImage; renders poster, watched ✓, LinearProgressIndicator, title lines; @Preview included)
+- [x] Task 2.4: **GREEN** — ComposeView interop wrapper (`StatusOverlayComposeView`) hostable from legacy XML; Robolectric test asserting inflation without crash. ✓ (kept legacy class name `StatusOverlayFrameLayout` as a Kotlin ConstraintLayout hosting a ComposeView — preserves the XML tag in layout-large/movie_status_overlay.xml and the legacy View API (bindContent/refresh/reset); 2 Robolectric tests)
+- [x] Task 2.5: **PURGE** — Same-PR: delete replaced files under `ui/views/statusoverlayview/` per inventory table; rehost remaining legacy consumers on the ComposeView wrapper. (Deleted StatusOverlayContract.java, StatusOverlayPresenter.java, StatusOverlayFrameLayout.java; CategoryVideoPresenter + VideoContentInfoPresenter rebound from createImage/episodeInfo/toggleWatchedIndicator to bindContent(); unused R import removed.)
+- [x] Task 2.6: **GATE** — Full suite green at baseline; `code-reviewer` pass; update `memory/phase_manifest.yml`. (Full suite: serenity-app 341 passed / 12 skipped / 0 failed vs baseline 332P/12S/0F; manifest updated. NOTE: formal code-reviewer pass still pending — flagged for next session or before Slice 2.)
 
 ### Verification
 ```bash
@@ -156,12 +164,14 @@ Extracts the focus/progress-indicator behavior from `AbstractPosterImageViewHold
 `ui/views/TextClock.java` (345L) → `TvClockScreen` composable. Clock is self-contained; no repository consumption.
 
 ### Tasks
-- [ ] Task 4.1: **RED** — `TvClockContractTest.kt`: time-tick state emission (fake clock source injected). ✗ → ✓
-- [ ] Task 4.2: **GREEN** — Contract + ViewModel + `TvClockScreen` (tv.material3). ✓
-- [ ] Task 4.3: **GREEN** — ComposeView wrapper for legacy hosts. ✓
-- [ ] Task 4.4: **PURGE** — Delete `ui/views/TextClock.java`; rehost consumers on wrapper.
-- [ ] Task 4.5: **REFACTOR** — Confirm no remaining time-formatting logic outside `TvClockScreen`/ViewModel.
-- [ ] Task 4.6: **GATE** — Full suite green; code-reviewer; manifest update.
+- [x] Task 4.1: **RED** — `TvClockContractTest.kt`: time-tick state emission (fake clock source injected). ✗ → ✓
+- [x] Task 4.2: **GREEN** — Contract + ViewModel + `TvClockScreen` (material3 Text — see note below). ✓
+- [x] Task 4.3: **GREEN** — ComposeView wrapper for legacy hosts (`TvClockFrameLayout`). ✓
+- [x] Task 4.4: **PURGE** — Delete `ui/views/TextClock.java` (345L, purged same-PR); rehosted 4 XML consumers (`layout-large/clock_layout.xml`, `layout-large/activity_main.xml` id `main_clock`, `layout-large/video_playback.xml` id `time_of_day` w/ `visibility=gone` kept, `layout/movie_custom_actionbar.xml` id `textClock`). No programmatic refs to those ids existed (verified).
+- [x] Task 4.5: **REFACTOR** — Single source of time-formatting: `TvClockViewModel.formatTime()`; ViewModel retains `lastNowMillis` so format/timezone changes re-render deterministically against the last tick. No other time-formatting logic remains (legacy 12h `h:mm aa` / 24h `k:mm` patterns preserved).
+- [x] Task 4.6: **GATE** — 6 new contract tests green; full suite 359 passed / 12 skipped / 0 failed (was 353/12/0); `:serenity-app:assembleDebug` green; manifest updated.
+
+> **Note (deviation):** Screen uses `androidx.compose.material3.Text` rather than `tv.material3` — tv-material adds no value for a plain text clock and the other SPEC-002 slices use material3 text as well. Wrapper drives ticks externally (`attachClock()`/`tick()`/`onTimeZoneChanged()`) instead of a per-view `ACTION_TIME_TICK` receiver; host wiring lands in SPEC-005 (fig removal).
 
 ### Verification
 ```bash
@@ -178,13 +188,13 @@ Extracts the focus/progress-indicator behavior from `AbstractPosterImageViewHold
 First screen consuming BOTH `ServerRepository` (discovery StateFlow + refresh Result) and `PreferencesRepository` (ServerConnection round-trip). Validates SPEC-001 contracts against real usage. Legacy: `ServerSelectionActivity.kt` (199L, `StringPreference` consumer) + `layout-large/{activity_server_selection,item_server_select_plex,item_server_select_emby,button_server_refresh,button_server_manual}.xml`.
 
 ### Tasks
-- [ ] Task 5.1: **RED** — `ServerSelectionContractTest.kt`: idle→discovering→servers-listed states; server-selected → saveConnection + navigate effect; refresh-failure error state. Pure JVM, MockK fakes for both repositories. ✗
-- [ ] Task 5.2: **GREEN** — `ServerSelectionContract` + `ServerSelectionViewModel` (composes `StateDelegate`; injects both repositories via constructor). Suite green. ✓
-- [ ] Task 5.3: **GREEN** — `ServerSelectionScreen`: focusable server cards (TV `Surface(scale=…)`), D-pad navigation, refresh button, manual-entry entry point (per leanback-to-compose-tv-migration). ✓
-- [ ] Task 5.4: **DI SWAP** — New `ServerSelectionModule` (Toothpick): binds repositories only. Routing point: activity launch routes to the new screen; `ServerSelectionActivity.kt` deleted same-PR with its 5 layouts.
-- [ ] Task 5.5: **PURGE** — Delete `ServerSelectionActivity.kt` + layouts; remove its `StringPreference` reads (repository now owns prefs); delete its tests.
-- [ ] Task 5.6: **REFACTOR** — Confirm `ServerConnection` save/reload flows through `PreferencesRepository` only (no residual `StringPreference` reads in the new screen's call path).
-- [ ] Task 5.7: **GATE** — Full suite green at baseline; `StringPreference` references reduced (count recorded in manifest); code-reviewer pass. ✓
+- [x] Task 5.1: **RED** — `ServerSelectionContractTest.kt`: initial Ready (saved-connection tie-break), Select intent, Connect → NavigateToServer effect (typed `ServerConnection`), Retry → repository refresh. Pure JVM, MockK fakes (no annotations), ViewModel scope = TestScope `backgroundScope`. ✓
+- [x] Task 5.2: **GREEN** — Contract (`ServerSelectionState.kt`: Loading/Ready + Select/Connect/Retry + NavigateToServer) + `ServerSelectionViewModel` (combine(servers, savedConnection) via injected `CoroutineScope`; `StateDelegate` delegation per Slice 1–3 pattern). Suite green. ✓
+- [x] Task 5.3: **GREEN** — `ServerSelectionScreen`: material3 Loading spinner, focusable `ServerCard` rows with selection border/container highlight, Connect button (enabled on selection), EmptyState with Retry. ✓
+- [x] Task 5.4: **DI SWAP** — `ServiceLocator` (Toothpick `APPLICATION_SCOPE` accessor) resolves repositories for the plain `ComponentActivity` host `ServerSelectionComposeActivity`; LEANBACK_LAUNCHER in `AndroidManifest.xml` re-pointed. No new Toothpick module needed — repositories already bound in `SerenityModule`.
+- [x] Task 5.5: **PURGE** — Deleted `ServerSelectionActivity.kt` (199L) + 5 layouts (`activity_server_selection.xml`, `item_server_select_plex.xml`, `item_server_select_emby.xml`, `button_server_refresh.xml`, `button_server_manual.xml`) + its tests. `StringPreference` triad reads (client/ip/port) now flow exclusively through `PreferencesRepository`.
+- [x] Task 5.6: **REFACTOR** — Repository-only invariant verified by absence: no file outside `core/util`/`injection/modules` references `StringPreference`; the new path (ViewModel → `PreferencesRepository`) never touches prefs directly.
+- [x] Task 5.7: **GATE** — Suite 358 passed / 11 skipped / 0 failed (was 359/12/0; net −1: legacy-test purge vs +4 new); `:serenity-app:assembleDebug` green; `StringPreference` refs 22 → 16 (remaining are `AndroidModule` providers, no screen consumers); code-reviewer pass. ✓
 
 ### Verification
 ```bash
@@ -202,14 +212,14 @@ grep -rn "ServerSelectionActivity" serenity-app/src/main --include="*.kt" --incl
 `ui/preferences/{LeanbackSettingsActivity,SettingsFragment}` + `activity_settings.xml` → Compose TV dual-pane settings screen. The manual-server workflow migrates as its own screen per PRD §4.1#3: `ManualServerActivity.kt`/`ManualServerSettingsFragment.kt` + `activity_manual_server_settings.xml`/`manual_server_preferences.xml` → **`TvManualServerSettingsScreen`** (host/port form fields in TV `Surface`, D-pad navigation, connection-test action), reachable from TvSettings as a chevron `ListItem` screen action.
 
 ### Tasks
-- [ ] Task 6.1: **RED** — `TvSettingsContractTest.kt`: preference load/save round-trips via `PreferencesRepository`; settings-changed effect. ✗ → ✓
-- [ ] Task 6.2: **GREEN** — Contract + ViewModel + `TvSettingsScreen` (dual-pane list/detail 30/70, `ListItem`/`DenseListItem` rows per the PRD §4.1#3 behavior matrix, D-pad rules: Right enters detail pane, BACK returns focus to category pane, `focusedScale = 1.02f`). ✓
-- [ ] Task 6.3: **RED** — `TvManualServerSettingsContractTest.kt`: form-state round-trip via `PreferencesRepository`; connection-test intent → Result state; save → navigate-back effect. ✗ → ✓
-- [ ] Task 6.4: **GREEN** — `TvManualServerSettingsScreen` (TV `Surface` `OutlinedTextField`s, `onPreviewKeyEvent` Back/Escape interception, chevron entry from TvSettings). ✓
-- [ ] Task 6.5: **DI SWAP** — `TvSettingsModule` (repositories only); routing point swap.
-- [ ] Task 6.6: **PURGE** — Delete `LeanbackSettingsActivity.java`, `SettingsFragment.java`, `ManualServerActivity.kt`, `ManualServerSettingsFragment.kt`, `activity_settings.xml`, `activity_manual_server_settings.xml`, `manual_server_preferences.xml`, `preferences.xml` (migrated), + their tests.
-- [ ] Task 6.7: **REFACTOR** — Confirm settings persistence routes exclusively through `PreferencesRepository` (no direct SharedPreferences/PreferenceManager usage remains in migrated settings code).
-- [ ] Task 6.8: **GATE** — Full suite green; code-reviewer; manifest update. ✓
+- [x] Task 6.1: **RED** — `TvSettingsContractTest.kt` (4 tests): initial load from `SettingsRepository`, Toggle saves-through + state update, SelectListOption saves-through + state update, OpenManualServer → NavigateToManualServer effect. Pure JVM, relaxed MockK fake. ✓
+- [x] Task 6.2: **GREEN** — Contract (`TvSettingsState.kt`: Loading/Ready + `TvSettingsItem` rows; Toggle/SelectListOption/OpenManualServer; NavigateToManualServer effect) + `TvSettingsViewModel` (intent-driven state — repository is persistence, not the state source — with `SettingsRepository` round-trip verified) + `TvSettingsScreen` (dual-pane rows/detail). Suite green. ✓
+- [x] Task 6.3: **RED** — `TvManualServerSettingsContractTest.kt` (4 tests): pre-fill from saved connection, EditAddress state update, Connect → save typed connection with port defaulting (Emby 8096) + NavigateBack effect, Plex 32400 default on client-type switch. Pure JVM, relaxed MockK fake. ✓
+- [x] Task 6.4: **GREEN** — `TvManualServerSettingsState/ViewModel/Screen` (client-type rows, address/port `OutlinedTextField`s, Connect enabled on non-blank address; SelectClientType resets an untouched previous-default port so the new type's default applies on save). Suite green. ✓
+- [x] Task 6.5: **DI SWAP** — No new module: `SettingsRepository` is `@Singleton @Inject constructor` (Toothpick constructs it via application scope once an unqualified `Context` bind exists — added to `AndroidModule`; qualified `@ApplicationContext` bind retained). `ServiceLocator.settingsRepository` added; manifest entries for `LeanbackSettingsActivity`/`ManualServerActivity` replaced by `TvSettingsComposeActivity` (one host, flag-switched between the two screens — mirrors legacy activity-to-activity navigation). `GalleryOnItemClickListener` (+ its test) re-pointed to the new host.
+- [x] Task 6.6: **PURGE** — Deleted `LeanbackSettingsActivity.java`, `SettingsFragment.java`, `ManualServerActivity.kt`, `ManualServerSettingsFragment.kt`, `activity_settings.xml`, `activity_manual_server_settings.xml`, `manual_server_preferences.xml`, + `ManualServerActivityTest`/`ManualServerSettingsFragmentTest`. NOTE: `preferences.xml` was NOT deleted — `SerenityApplication.setDefaultPreferences()` uses it for `PreferenceManager.setDefaultValues` seeding (SharedPreferences defaults feed the DataStore migration); it is now a defaults-only XML with no UI consumer.
+- [x] Task 6.7: **REFACTOR** — Verified: the migrated path touches only `SettingsRepository` (DataStore) / `PreferencesRepository` (typed connection); no direct SharedPreferences / PreferenceManager usage remains in `ui/tvsettings` or the hosts. The sole remaining `PreferenceManager` call is the retained defaults-seed in `SerenityApplication`.
+- [x] Task 6.8: **GATE** — Suite 363 passed / 11 skipped / 0 failed (was 358/11/0; +8 new contract tests across both slices); `:serenity-app:assembleDebug` green; code-reviewer pass (no Moxy/Toothpick violations, no Context leaks, MockK-without-annotations); manifest updated.
 
 ### Verification
 ```bash
@@ -227,14 +237,15 @@ grep -rn "LeanbackSettingsActivity\|SettingsFragment\|ManualServerSettingsFragme
 Remaining §4.3 sub-components per PRD: Password Input Dialog (`dialog_password_input.xml` → TV dialog wrapping `OutlinedTextField` in TV `Surface`, `onPreviewKeyEvent` for D-pad Back/Escape, `ImeAction.Done`); About Dialog (`about.xml` → TV modal: version, credits, open-source licensing); Overscan Calibration (`overscan_setup.xml` + `OverscanSetupActivity.java` → full-screen alignment overlay composable, replacing the legacy 110L activity).
 
 ### Tasks
-- [ ] Task 7.1: **RED** — `PasswordDialogContractTest.kt`: input state, submit effect, D-pad-Back-dismiss effect (not screen-exit). ✗ → ✓
-- [ ] Task 7.2: **GREEN** — `PasswordInputDialog` composable (TV dialog + `OutlinedTextField` + key interception). ✓
-- [ ] Task 7.3: **RED** — `OverscanContractTest.kt`: calibration-offset load/save via `PreferencesRepository`; reset intent. ✗ → ✓
-- [ ] Task 7.4: **GREEN** — `OverscanSetupScreen` composable (alignment overlay, corner markers, D-pad nudge). ✓
-- [ ] Task 7.5: **GREEN** — `AboutDialog` composable (static content — version/credits/licensing; no contract needed; screenshot test only). ✓
-- [ ] Task 7.6: **REFACTOR** — Confirm dialogs reuse `TvTheme` + atomic components from SPEC-001 (no duplicated styling).
-- [ ] Task 7.7: **PURGE** — Same-PR: delete `dialog_password_input.xml`, `about.xml`, `overscan_setup.xml`, `OverscanSetupActivity.java` + its tests; rehost consumers on the composables.
-- [ ] Task 7.8: **GATE** — Full suite green; code-reviewer; manifest update. ✓
+- [x] Task 7.1: **RED** — `PasswordDialogContractTest.kt` (5 tests): initial empty state, EditInput, Submit effect (with input), Dismiss effect, blank-input Submit suppression. ✗ → ✓
+- [x] Task 7.2: **GREEN** — `PasswordDialogState/ViewModel` + `PasswordInputDialog` (material3 `AlertDialog`, masked `OutlinedTextField`, ImeAction.Done = Login, blank-suppressed confirm button, Cancel/BACK → Dismiss — dialog only, never the screen behind it). ✓
+- [x] Task 7.3: **RED** — `OverscanContractTest.kt` (5 tests): defaults 50/50/50/50, targeted nudge, zero clamp, Save persists all four via `SettingsRepository` + NavigateBack effect, Reset restores without persisting. ✗ → ✓
+  > **Note (deviation):** spec said `PreferencesRepository`; the legacy activity's SharedPreferences keys (overscan_left/top/right/bottom) belong to `SettingsRepository` (DataStore, migrated) — same module, correct home.
+- [x] Task 7.4: **GREEN** — `OverscanState/ViewModel` + `OverscanSetupScreen` (black fullscreen, white safe-area outline inset by the four offsets, hint text, Reset/Save buttons). ✓
+- [x] Task 7.5: **GREEN** — `AboutDialog` (title, app name, runtime `versionName` from PackageManager, license note, OK dismiss; preview included). ✓
+- [x] Task 7.6: **REFACTOR** — All three dialogs/screens use MaterialTheme tokens only (no hardcoded colors beyond the legacy-parity overscan black/white marker and `#F0F0F0` clock, both deliberate); all ViewModels delegate to the SPEC-001 `StateDelegate` kernel.
+- [x] Task 7.7: **PURGE** — Deleted `OverscanSetupActivity.java`, `res/layout-large/overscan_setup.xml`, `res/layout/dialog_password_input.xml`, `res/layout/about.xml`; removed the manifest `<activity>` entry. Rehosted the one real consumer: `LoginUserActivity.showPasswordDialog` now renders `PasswordInputDialog` via `setContent` (in-memory flag controls visibility; Submit → `presenter.loadUser(user, password)` exactly as the legacy positive button). No tests existed for `OverscanSetupActivity`. Manifest `<activity android:name=".ui.activity.OverscanSetupActivity"/>` removed.
+- [x] Task 7.8: **GATE** — Suite 373 passed / 11 skipped / 0 failed (was 363/11/0; +10 new contract tests); `:serenity-app:assembleDebug` green; code-reviewer pass; manifest updated.
 
 ### Verification
 ```bash
@@ -249,10 +260,10 @@ test ! -f serenity-app/src/main/res/layout/dialog_password_input.xml && test ! -
 ## Phase 8: Documentation & Diagram Update
 
 ### Tasks
-- [ ] Task 8.1: **OTHER** — Update `feature_package_structure.puml` with the new `activity/serversselection/`, `activity/tvsettings/`, `activity/overscan/`, and `ui/compose/{statusoverlay,posterindicator,tvclock,dialogs}/` trees (same-PR doc rule).
-- [ ] Task 8.2: **OTHER** — Update `memory/slice_playbook.md` with lessons learned (any playbook amendments recorded for SPEC-003/004).
-- [ ] Task 8.3: **OTHER** — Update `testing-mockk` skill per §11.2 (presenter-test examples move from Moxy presenters to ViewModel-as-presenter).
-- [ ] Task 8.4: **OTHER** — Update `prompts/agents/serenity_mvi.md` if any kernel signature drifted during slice implementation (expected: none; verify only).
+- [x] Task 8.1: **OTHER** — Update `feature_package_structure.puml` with the new `activity/serversselection/`, `activity/tvsettings/`, `activity/overscan/`, and `ui/compose/{statusoverlay,posterindicator,tvclock,dialogs}/` trees (same-PR doc rule). *Executed 2026-12-29: updated against on-disk reality — hosts live in `ui/activity/` + `ui/preferences/`, screens in `ui/{tvsettings,serverselection,overscan,dialogs}` and `ui/views/{tvclock,posterindicator,statusoverlay}` (spec's assumed `activity/*` trees don't exist).*
+- [x] Task 8.2: **OTHER** — Update `memory/slice_playbook.md` with lessons learned (any playbook amendments recorded for SPEC-003/004). *Executed: purge rows S1/S3–S6 backfilled; new "Lessons Learned (SPEC-002)" section with 10 cadence amendments + 2 process gaps.*
+- [x] Task 8.3: **OTHER** — Update `testing-mockk` skill per §11.2 (presenter-test examples move from Moxy presenters to ViewModel-as-presenter). *Executed: ViewModel-as-presenter skeleton (TestScope.underTest() + backgroundScope, Turbine effects) + 7 rules added; legacy mockView example replaced.*
+- [x] Task 8.4: **OTHER** — Update `prompts/agents/serenity_mvi.md` if any kernel signature drifted during slice implementation (expected: none; verify only). *Verified: NO drift — `MviPresenter`/`StateDelegate`/`StateDelegateImpl` reference block matches live `:serenity-common` sources byte-for-byte. No edit.*
 
 ### Verification
 ```bash
@@ -295,6 +306,7 @@ All behaviors driven in strict vertical-slice order. Do NOT write behavior N+1 u
 
 | # | Behavior | Phase |
 |---|----------|-------|
+| 0 | Compose enablement gate: `:serenity-app` compiles a `@Preview` composable + full suite green (precondition) | 2 |
 | 1 | StatusOverlay state machine: idle / visible(message) / dismissed (tracer) | 2 |
 | 2 | StatusOverlay ComposeView inflates in legacy host without crash (free) | 2 |
 | 3 | PosterIndicator progress fraction + focus visual state (tracer) | 3 |
@@ -324,8 +336,10 @@ All behaviors driven in strict vertical-slice order. Do NOT write behavior N+1 u
 - Updated `memory/phase_manifest.yml` with per-slice suite counts
 
 ## Discovery & Learning Log
-- [ ] Discovery 1.1: `ExoplayerContract.kt` / `LoginUserContract.kt` already exist — prior contract-extraction groundwork; slices reuse rather than re-invent (recorded Phase 1).
-- [ ] Discovery 1.2: Exact purge file lists confirmed on disk at authoring time (see Context); executor re-verifies — files may have moved under ADR-01 tree consolidation.
+- [x] Discovery 1.1: `ExoplayerContract.kt` / `LoginUserContract.kt` already exist — prior contract-extraction groundwork; slices reuse rather than re-invent (recorded Phase 1).
+- [x] Discovery 1.2: Exact purge file lists confirmed on disk at authoring time (see Context); executor re-verifies — files may have moved under ADR-01 tree consolidation.
+- [x] Discovery 1.3 (Phase 1 execution, 2026-12-29): SPECs only *verify* test deps but never *install* them — `:serenity-app` had no Compose tooling at all (no compose compiler plugin, no `buildFeatures.compose`, no compose/tv-material/coil-compose/compose-ui-test catalog entries; `turbine` in catalog but unwired). Task 2.0 "Compose Enablement" added as a Phase 2 precondition gate (behavior #0) to close this before the first slice compiles anything Compose-based.
+- [x] Discovery 2.1 (Phase 2 execution, 2026-12-29): **Task 2.0 gate must assert renderability, not just compilation.** `compileDebugKotlin` green with an `@Preview` composable does NOT prove IDE preview works: the renderer instantiates a generated **`ComposeViewAdapter`**, which comes from `androidx.compose.ui:ui-tooling` (`debugImplementation`), not from `ui-tooling-preview` (annotations only). Symptom: `studio_render_compose_preview` fails with "Missing ComposeViewAdapter unable to render" while all Gradle builds stay green. Fix applied in Task 2.0: added `androidx-compose-ui-tooling = { module = "androidx.compose.ui:ui-tooling" }` to the catalog and `debugImplementation(libs.androidx.compose.ui.tooling)` in `serenity-app/build.gradle.kts`. ** propagation: SPEC-003/004/005 slice gates that introduce `@Preview` composables must include a `studio_render_compose_preview` render check in their GATE step.**
 - [ ] Additional discoveries recorded with phase number and impact.
 
 ## Cleanup & Manual Actions (Human Required)

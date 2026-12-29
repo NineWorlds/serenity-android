@@ -26,13 +26,61 @@ package "us.nineworlds.serenity" {
         class MediaMapper <<wire type -> domain model>>
     }
 
-    package "activity (one package per Activity shell)" {
-        package "serverselection" {
-            interface ServerSelectionContract
+    package "ui (promotion buckets R-008/R-009)" {
+        package "ui.tvsettings (standalone screens)" {
+            class TvSettingsState
+            class TvSettingsViewModel
+            class TvSettingsScreen <<Composable>>
+            class TvManualServerSettingsState
+            class TvManualServerSettingsViewModel
+            class TvManualServerSettingsScreen <<Composable>>
+        }
+        package "ui.serverselection (standalone screen)" {
+            class ServerSelectionState
             class ServerSelectionViewModel
             class ServerSelectionScreen <<Composable>>
         }
-        package "login" {
+        package "ui.compose (empty; sub-component staging)" {
+        }
+        package "ui.views.tvclock (sub-component, slice)" {
+            class TvClockState
+            class TvClockViewModel
+            class TvClockScreen <<Composable>>
+            class TvClockFrameLayout <<ComposeView host>>
+        }
+        package "ui.views.posterindicator (sub-component, slice)" {
+            class PosterIndicatorState
+            class PosterIndicatorViewModel
+            class PosterIndicatorScreen <<Composable>>
+            class PosterIndicatorFrameLayout <<ComposeView host>>
+        }
+        package "ui.views.statusoverlayview (sub-component, slice)" {
+            class StatusOverlayState
+            class StatusOverlayViewModel
+            class StatusOverlayScreen <<Composable>>
+            class StatusOverlayFrameLayout <<ComposeView host>>
+        }
+        package "ui.overscan (standalone screen)" {
+            class OverscanState
+            class OverscanViewModel
+            class OverscanSetupScreen <<Composable>>
+        }
+        package "ui.dialogs (standalone modals)" {
+            class PasswordDialogState
+            class PasswordDialogViewModel
+            class PasswordInputDialog <<Composable>>
+            class AboutDialog <<Composable>>
+        }
+    }
+
+    package "activity (one package per Activity shell)" {
+        package "ui.activity (compose hosts)" {
+            class ServerSelectionComposeActivity <<Activity shell>>
+        }
+        package "ui.preferences (compose hosts)" {
+            class TvSettingsComposeActivity <<Activity shell>>
+        }
+        package "login (reserved; slice pending)" {
             interface LoginContract
             class LoginViewModel
             class LoginScreen <<Composable>>

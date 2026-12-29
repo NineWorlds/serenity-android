@@ -113,6 +113,60 @@ Prefer the most specific tool available. Using `bash` as a substitute for a dedi
 - **No dedicated tool** exists for the operation.
 - A pipeline of shell operations is genuinely needed and cannot be decomposed.
 
+#### 5.1 File editing via shell tools — STRICTLY PROHIBITED
+
+The IDE context's priority table above is **binding, not advisory**. Editing any
+file with shell text tools is prohibited without exception:
+
+- ❌ `sed` — prohibited for ALL file modification, including `-i`/`-i ''`
+  in-place edits, on ANY file type (source, spec/plan files, build scripts, docs).
+- ❌ `awk`, `perl -i`, `python` one-liners, `ed`, `ex` — prohibited for the
+  same purpose.
+- ❌ Redirection-based writes (`>`, `>>`, `tee`, `echo >`, `cat <<EOF >`) —
+  prohibited for writing or appending file content.
+
+**Required tools for every file operation:**
+
+| Operation | Tool |
+|---|---|
+| Create / fully replace a file | `write_file` |
+| Append to a large file | `write_file` with `mode: "append"` |
+| Targeted in-place edits | `edit_file` (or `studio_replace_file_content` / `studio_multi_replace_file_content`) |
+| Read before edit | `read_file` (read the exact region first — `targetContent` must match verbatim) |
+
+Why this rule exists (observed failure modes): shell edits bypass IDE
+synchronization (unsaved-buffer loss), defeat exact-match edit safety
+(`targetContent` mismatch detection), skip the analytical read step that
+catches wrong-file/wrong-location mistakes, and produce no diff review before
+content lands. "It's faster" or "it's one line" is not a valid justification —
+when an edit feels shell-worthy, that is the signal to read the region and use
+`edit_file` with a precise target block.
+
+**Only exception:** a command whose PRIMARY purpose is execution and where file
+modification is incidental output redirection to a log/temp file outside the
+project tree (e.g. `gradle test > /tmp/out.log`). Anything targeting a project
+file falls under this prohibition.
+
+#### 5.2 Buffer desync from out-of-band tool usage — remediation required
+
+The IDE keeps a virtual-file buffer per file. The file tools (`edit_file`,
+`write_file`, `studio_replace_file_content`, `read_file`) validate against and
+write through that buffer. **Any out-of-band access to a project file — shell
+`sed`/`cat`/`grep`, external processes, or any other non-IDE tool — desyncs the
+buffer:** the IDE's cached copy goes stale, and subsequent IDE-tool edits then
+validate `targetContent` against the stale copy. Observed symptom: edit tools
+report success while the file is unchanged, or `targetContent` "not found"
+despite the content visibly existing in the file.
+
+**If out-of-band access occurred, resync BEFORE the next IDE-tool edit on that
+file — force the buffers to refresh (via the IDE's refresh/synchronize action,
+e.g. VFS refresh or re-opening the file). Treat the resync as mandatory, not
+optional; skipping it is what produces the silent no-op edits.**
+
+This desync is itself evidence of §5.1's rule: had the shell tools never
+touched the file, the buffer would never have gone stale. Prevention (use only
+IDE tools) is always cheaper than remediation (resync + re-read + re-edit).
+
 ### 6. MCP, Extension, & Custom Tool Usage Rules
 - **Schema First**: Consult the exact JSON schema provided in the prompt before invoking any custom server, MCP, or extension tool.
 - **Project Context**: When calling custom server MCP tools (such as `get_file_problems`, `search_text`, or `git_status`) that require project resolution, supply the `projectPath` parameter pointing to the workspace root.
@@ -121,33 +175,70 @@ Prefer the most specific tool available. Using `bash` as a substitute for a dedi
   - ❌ REJECTED: `{"artifacts": "androidx.core:core-ktx,org.jetbrains.kotlin:kotlin-stdlib"}`
   - ❌ REJECTED: `{"artifacts": ["androidx.core:core-ktx,org.jetbrains.kotlin:kotlin-stdlib"]}`
 
-### 7. Task Progress UI (`studio_update_progress_ui`) — State-Model Rules
+### 7. Task Progress UI (`studio_update_progress_ui`) — Usage Contract
 
-The progress-UI tool holds **one active task** in IDE-session state. Empirical
-correctness rules (derived from a live failure during SPEC-001 execution):
+The progress-UI tool holds **one active task** in IDE-session state. The tool is
+reliable; nearly every observed "failure" has been a malformed call missing
+required arguments. **Before suspecting the tool, audit your own serialized
+arguments against the table below** (Section 9's suspect-your-usage-first and
+A/B-probe rules apply here in full).
 
-- **Starting a NEW task while one is still resident:** issue `INITIALIZE` with the
-  **complete structure ONLY** — `taskName`, `phases` (each with `stepIds`), and
-  `steps`. Do **NOT** include `stepId`/`status`/`message` in that same call. A
-  combined call is validated as *"initialize, then update step"*, and the step
-  reference is checked against the **pre-replace** task's step list — a new task's
-  step IDs will not exist there yet (chicken-and-egg rejection).
-- **After INITIALIZE succeeds**, set the first step running with a separate
-  `UPDATE_STEP` call (`stepId` + `status: RUNNING` + optional `message`).
-- **Never emit a minimal INITIALIZE** (only `action` + `mergeStrategy`, no
-  structure). It is schema-invalid, yet the tool **accepts it and returns a
-  success-shaped response with `taskName=""`, `phases=0`, `steps=0` — which wipes
-  the resident task state**, making all subsequent calls meaningless.
-- **If a progress-UI call errors twice in a row, STOP invoking the tool** for the
-  remainder of the session; complete the work via bash/file tools and record
-  progress in the plan's `memory/` files instead. Re-reading Section 3's
-  correct-once-or-proceed rule applies fully here.
-- If `INITIALIZE` reports `phases=0, steps=0` in its response, the structure was
-  NOT registered — do not treat it as success; re-issue the full-structure call
-  (once) before any `UPDATE_STEP`.
-- **Never use `bash`/`sed` to modify plan or spec files** as a workaround for a
-  failing progress-UI tool; the progress tool and file editing are unrelated
-  capabilities — use `write_file`/`edit_file` for file changes as always.
+#### 7.1 Required arguments per action (schema-exact)
+
+| Action | Required | Optional | Forbidden |
+|---|---|---|---|
+| `INITIALIZE` | `taskName` (string), `phases` (array of `{name, stepIds[]}`), `steps` (array of `{id, name}`) | `mergeStrategy` (`REPLACE`/`MERGE`/`APPEND`), `stepId`+`status` (see 7.4) | Nothing else |
+| `UPDATE_STEP` | `stepId`, `status` (exact enum: `PENDING`, `RUNNING`, `COMPLETED`, `FAILED`, `SKIPPED`, `WAITING_FOR_USER`, `PAUSED`) | `message` | — |
+| `ABANDON` | `message` | — | — |
+
+#### 7.2 Reading the error signatures
+
+| Error / response shape | Root cause | Fix |
+|---|---|---|
+| `The step id () was not found` — note the **empty parens** | Your `UPDATE_STEP` call omitted `stepId` (and usually `status`) | Re-issue with both `stepId` and `status` present |
+| `The step id (X) was not found` — non-empty parens | `stepId` not in the currently registered structure (typo, stale ID, or state was wiped) | Verify the ID against your `steps` array; re-`INITIALIZE` if state is empty |
+| INITIALIZE returns `taskName=""`, `phases=0`, `steps=0` | Structure was NOT registered — you sent a minimal `INITIALIZE` (only `action`+`mergeStrategy`, no `taskName`/`phases`/`steps`) | Do NOT treat as success; re-issue the complete-structure call |
+| `[LOOP DETECTED] ... already been called with these same arguments` | You retried an identical failed call unchanged | Change the arguments (per the diagnosis above) or stop invoking the tool |
+
+#### 7.3 Standard cadence
+
+1. `INITIALIZE` with complete structure (`taskName` + `phases` + `steps`).
+2. Validate the response: `phases>=1`, `steps>=1`, and your `taskName` echoed.
+3. Drive each step with one `UPDATE_STEP` per transition (`RUNNING` →
+   `COMPLETED`/`FAILED`/`SKIPPED`), each carrying `stepId` + `status` (+ optional
+   `message`).
+4. Batch updates one step at a time; if a call fails, follow Section 3
+   (correct once, then stop).
+
+#### 7.4 Combined INITIALIZE (rare, validated)
+
+A single `INITIALIZE` that also carries `stepId`+`status` performs
+*initialize-then-update* **against the NEW structure being registered**. It is
+valid **only when the referenced `stepId` exists in the new `steps` array**
+(verified live: `INITIALIZE` + `stepId=KERNEL` + `status=COMPLETED` succeeded
+when `KERNEL` was in the new `steps` list). The old "chicken-and-egg rejection"
+claim — that the step reference is checked against the *pre-replace* state —
+is **disproven**; do not treat combined calls as forbidden.
+
+#### 7.5 Hard rules
+
+- **Never emit a minimal `INITIALIZE`** (`action` + `mergeStrategy` only). The
+  tool accepts it, returns success-shaped `phases=0, steps=0`, and **wipes the
+  resident task** — all subsequent `UPDATE_STEP` calls then fail against an
+  empty state.
+- **Never retry an identical failed call unchanged.** Every retry must change
+  the arguments per the diagnosis in 7.2.
+- **If a progress-UI call errors twice consecutively**, stop invoking the tool
+  for the session; track progress in the plan's `memory/` files instead. That
+  is a workflow fallback — not evidence of a tool defect.
+- **Never log a "tool defect"** for this tool (or any tool) without a controlled
+  probe proving it (Section 9). A false defect note in `memory/` becomes ground
+  truth for future executors and must be corrected once disproven.
+- **Never use `bash`/`sed` to modify plan or spec files** as a workaround; the
+  progress tool and file editing are unrelated capabilities — use
+  `write_file`/`edit_file` for file changes as always. This is a restatement of
+  the Section 5.1 prohibition as it applies to this workflow — the §5.1 rule is
+  the authoritative one and covers ALL file types, not just plan/spec files.
 
 ### 8. Gradle Tool (`studio_gradle_build`) — Latency & Serialization Rules
 
@@ -179,4 +270,34 @@ before the correct pattern was learned):
   reserved for operations with no dedicated tool (see Section 5's priority
   table) — a shell one-liner over result XMLs is acceptable only when no tool
   surfaces that data, and even then prefer dedicated read/search tools first.
+
+### 9. Local File-Tool Path & Parameter Rules (Empirical — SPEC-001 Phase 1, 2026-12-29)
+
+Verified live in this project; silent failures cost a wasted diagnosis cycle. Do not repeat:
+
+- **`grep` tool REQUIRES ABSOLUTE paths.** Relative paths (e.g.
+  `prompts/plans/...`) return `"No matches found"` as a *successful* response —
+  no error, no hint. This looks exactly like "the pattern isn't there" or "the
+  tool is stale/broken" and has caused a false tool-defect diagnosis. Always
+  pass the absolute path (`/home/kingargyle/OpenSource/serenity-android/...`),
+  for both single files and directories. If an absolute-path search returns no
+  matches for content you have SEEN in a file, then and only then suspect a
+  defect — verify with one controlled relative-vs-absolute probe before
+  considering any `bash grep` fallback.
+- **`grep` tool glob filter parameter is `includeGlobs`** (JSON array of
+  strings, e.g. `["*.kt"]`), NOT `include`. Unrecognized keys may be silently
+  ignored — the search then runs unfiltered and misleads you.
+- **Prefer absolute paths in ALL local file tools** (`read_file`, `edit_file`,
+  `write_file`, `find`, `studio_*` path parameters). Relative-path resolution
+  is not guaranteed to match CWD behavior across tools.
+- **Build-system project-model tools can return malformed task strings** (e.g.
+  `:serenity-common::serenity-common:test` with a doubled colon). Normalize
+  cautiously and treat the build tool's own success/failure output — not the
+  string's shape — as the source of truth.
+- **Never log a "tool defect" without an empirical A/B probe.** The honest
+  sequence is: (1) suspect YOUR usage first, (2) run the controlled probe,
+  (3) only then escalate. Any last-resort `bash` fallback invoked on an assumed
+  (rather than verified) tool failure is a violation of Section 5, and any
+  "tool defect" note written into plan `memory/` files must be corrected there
+  once disproven — future executors read those notes as ground truth.
 

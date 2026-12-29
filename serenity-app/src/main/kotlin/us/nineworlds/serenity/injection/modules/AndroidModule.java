@@ -46,6 +46,7 @@ public class AndroidModule extends Module {
     this.applicationContext = application;
     bind(EventBus.class).toInstance(EventBus.getDefault());
     bind(Context.class).withName(ApplicationContext.class).toInstance(application);
+    bind(Context.class).toInstance(application);
     bind(StringPreference.class)
         .withName(ServerClientPreference.class)
         .toProvider(ServerClientPreferenceProvider.class);

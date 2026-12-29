@@ -1,0 +1,90 @@
+package us.nineworlds.serenity.ui.serverselection
+
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.launch
+import us.nineworlds.serenity.common.domain.model.ClientType
+import us.nineworlds.serenity.common.domain.model.EmbyServer
+import us.nineworlds.serenity.common.domain.model.ServerConnection
+import us.nineworlds.serenity.common.domain.repository.PreferencesRepository
+import us.nineworlds.serenity.common.domain.repository.ServerRepository
+import us.nineworlds.serenity.common.mvi.StateDelegate
+import us.nineworlds.serenity.common.mvi.StateDelegateImpl
+
+/**
+ * SPEC-002 Phase 5 (Slice 4) — MVI kernel for server selection, strangling
+ * legacy `ServerSelectionActivity.kt` (199 lines).
+ *
+ * Repository-driven: servers stream from [ServerRepository.servers] (which
+ * hides discovery + EventBus bridging); the connection from
+ * [PreferencesRepository.serverConnection] (typed, replacing the legacy
+ * `StringPreference` triad). Saved connection wins the initial selection
+ * tie-break; first server otherwise.
+ */
+class ServerSelectionViewModel(
+    private val serverRepository: ServerRepository,
+    private val preferencesRepository: PreferencesRepository,
+    private val scope: CoroutineScope,
+    private val delegate: StateDelegate<ServerSelectionState, ServerSelectionEffect> =
+        StateDelegateImpl(ServerSelectionState.Loading),
+) : StateDelegate<ServerSelectionState, ServerSelectionEffect> by delegate {
+
+    init {
+        scope.launch {
+            combine(
+                serverRepository.servers,
+                preferencesRepository.serverConnection,
+            ) { servers, savedConnection ->
+                combineState(servers, savedConnection)
+            }.collect { ready ->
+                updateState { ready }
+            }
+        }
+    }
+
+    fun processIntent(intent: ServerSelectionIntent) {
+        when (intent) {
+            is ServerSelectionIntent.Select -> select(intent.index)
+            is ServerSelectionIntent.Connect -> connect()
+            is ServerSelectionIntent.Retry -> scope.launch { serverRepository.refresh() }
+        }
+    }
+
+    private fun combineState(
+        servers: List<EmbyServer>,
+        savedConnection: ServerConnection?,
+    ): ServerSelectionState.Ready {
+        val previous = currentState as? ServerSelectionState.Ready
+        val selected = previous?.selected
+            ?: servers.firstOrNull { savedConnection?.ipAddress == it.ipAddress && savedConnection.port == it.port }
+            ?: servers.firstOrNull()
+        return ServerSelectionState.Ready(
+            servers = servers,
+            selected = selected,
+            savedConnection = savedConnection,
+            isDiscovering = serverRepository.isDiscovering.value,
+        )
+    }
+
+    private fun select(index: Int) {
+        val ready = currentState as? ServerSelectionState.Ready ?: return
+        if (index !in ready.servers.indices) return
+        updateState {
+            ready.copy(selected = ready.servers[index])
+        }
+    }
+
+    private fun connect() {
+        val ready = currentState as? ServerSelectionState.Ready ?: return
+        val selected = ready.selected ?: return
+        val connection = ServerConnection(
+            clientType = ClientType.Emby,
+            ipAddress = selected.ipAddress,
+            port = selected.port,
+        )
+        scope.launch {
+            preferencesRepository.saveServerConnection(connection)
+            emitEffect(ServerSelectionEffect.NavigateToServer(connection))
+        }
+    }
+}
