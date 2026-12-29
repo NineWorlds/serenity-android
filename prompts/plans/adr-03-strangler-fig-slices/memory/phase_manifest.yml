@@ -1,0 +1,69 @@
+# [PHASE_MANIFEST] Persistent State & Discovery Log
+plan:
+  name: "adr-03-strangler-fig-slices/SPEC-001-mvi-kernel-and-repositories"
+  version: "1.0.0"
+  status: "IN_PROGRESS" # INITIALIZING, IN_PROGRESS, COMPLETED, STALLED
+
+state:
+  current_phase: 1
+  last_update: "2026-12-29 (executor session)"
+
+phases:
+  - phase: 1
+    name: "Discovery & Setup"
+    status: "PENDING"
+    tasks:
+      - id: 1.1
+        description: "Initialize this manifest (done by spec author; executor refreshes at kickoff)"
+        status: "DONE"
+      - id: 1.2
+        description: "Verify test deps in serenity-common/build.gradle.kts (mockk, assertk, turbine, coroutines-test)"
+        status: "DONE"
+        evidence: "Added testImplementation junit/mockk/assertk-jvm/turbine/coroutines-test from existing version catalog"
+      - id: 1.3
+        description: "Confirm test package dir mvi/ exists"
+        status: "DONE"
+        evidence: "serenity-common/src/test/kotlin/us/nineworlds/serenity/common/mvi/ present (empty)"
+      - id: 1.4
+        description: "Confirm target test files absent (clean slate)"
+        status: "DONE"
+        evidence: "No test files under serenity-common/src/test/kotlin/ (find_files returned empty)"
+      - id: 1.5
+        description: "Run baseline suite; record count"
+        status: "DONE"
+        evidence: ":serenity-common:test via studio_gradle_build → BUILD SUCCESSFUL, 0 tests (no test sources yet); logged in memory/spec001_manifest.md"
+      - id: 1.6
+        description: "G2 boundary memo"
+        status: "DONE"
+        evidence: "memory/spec001_manifest.md §G2 Boundary Memo (mvi/ pure-core; repos may import DataStore; structure-test enforcement)"
+      - id: 1.7
+        description: "java/ → kotlin/ source-root consolidation"
+        status: "DONE"
+        evidence: "All 30 main sources (22 Java, 8 Kotlin) relocated via git mv (user-approved shell exception, rename history preserved). Nested kotlin/java/ artifact flattened. :serenity-common:build → BUILD SUCCESSFUL."
+      - id: 1.8
+        description: "Verify zero-regression & report Phase 1 summary for approval"
+        status: "DONE"
+        evidence: "Build green post-consolidation. No legacy test suites exist for :serenity-common (0-test baseline). Awaiting user phase-gate approval before Phase 2."
+    approval:
+      granted: true
+      timestamp: "2026-12-29 (executor session)"
+      user_name: "user (via chat: 'Execute Phase 1')"
+
+  # Executor appends phases 2-11 here at kickoff, per SPEC-001 phase structure.
+  # (Phases pre-listed in the spec; do not invent new ones.)
+
+artifacts:
+  # - path: "prompts/plans/adr-03-strangler-fig-slices/SPEC-001-mvi-kernel-and-repositories.md"
+  #   type: "DOC"
+  #   discovery_phase: 1
+  #   description: "The TDD spec this manifest tracks"
+
+discovery_log:
+  - phase: 1
+    notes: "prompts/templates/phase_manifest.yml was missing when SPEC-001 was first authored (ADR-01 markdown precedent used as interim). Template now exists and is the canonical phase-state tracker; spec001_manifest.md retains baseline evidence + G2 memo references."
+  - phase: 1
+    notes: "TOOLING_CONSTRAINTS.md section added to all 7 spec files (user directive, this session). CORRECTION: earlier note blamed the dedicated grep tool for stale results — false. Root cause was executor error: the grep tool silently returns no matches for RELATIVE paths; it requires ABSOLUTE paths. Verified empirically (relative → 'No matches found', absolute → correct hit). System grep use was NOT justified; future searches must use absolute paths."
+  - phase: 1
+    notes: "git mv exception for Task 1.7 approved by user via ask_user (history preservation rationale)."
+  - phase: 1
+    notes: "TOOL USAGE RULES (empirically verified this session): (a) grep tool requires ABSOLUTE paths — relative paths silently return 'No matches found'; same caution applies to other local tools taking paths. (b) grep tool's glob filter param is 'includeGlobs' (JSON array), not 'include'. (c) build-system tools may return malformed task strings (':serenity-common::serenity-common:test') — normalize carefully, verify via build output."

@@ -1,0 +1,34 @@
+# [PHASE_MANIFEST] Persistent State & Discovery Log
+plan:
+  name: "[PLAN_NAME]"
+  version: "1.0.0"
+  status: "INITIALIZING" # INITIALIZING, IN_PROGRESS, COMPLETED, STALLED
+
+state:
+  current_phase: 1
+  last_update: "[ISO_8601_TIMESTAMP]"
+
+phases:
+  - phase: 1
+    name: "[PHASE_NAME]"
+    status: "PENDING" # PENDING, IN_PROGRESS, COMPLETED
+    tasks:
+      - id: 1.1
+        description: "[TASK_DESCRIPTION]"
+        status: "TODO" # TODO, DONE
+    approval:
+      granted: false
+      timestamp: null
+      user_name: null # Captured from session context if available
+
+artifacts:
+  # List of significant files discovered or created
+  # - path: "path/to/artifact"
+  #   type: "CODE|DOC|CONFIG|TEST"
+  #   discovery_phase: 1
+  #   description: "Reason for inclusion"
+
+discovery_log:
+  # Brief summary of key findings per phase to assist session handovers
+  # - phase: 1
+  #   notes: "Summary of what was learned"

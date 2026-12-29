@@ -50,9 +50,26 @@ package "us.nineworlds.serenity" {
 
 package "serenity-common (Pure Kotlin Subproject)" {
     package "us.nineworlds.serenity.common.mvi" {
+        interface MviViewState
+        interface MviIntent
+        interface MviEffect
         interface MviPresenter
         interface StateDelegate
-        interface MviEffect
+        class StateDelegateImpl <<implements StateDelegate>>
+    }
+    package "us.nineworlds.serenity.common.domain.repository" {
+        interface ServerRepository <<Candidate A'>>
+        interface PreferencesRepository
+        class ServerRepositoryImpl <<implements ServerRepository>>
+        class PreferencesRepositoryImpl <<implements PreferencesRepository>>
+    }
+    package "us.nineworlds.serenity.common.domain.model" {
+        class EmbyServer <<pure domain model>>
+        class ServerConnection <<replaces StringPreference triad>>
+        enum ClientType
+    }
+    package "us.nineworlds.serenity.common.domain.service" {
+        interface ServerDiscovery <<seam; wired to EmbyServerDiscover in app layer>>
     }
 }
 
@@ -83,5 +100,8 @@ end note
 "di" ..> "data" : binds implementations
 "di" ..> "activity (one package per Activity shell)" : provides activity-scoped deps
 "activity (one package per Activity shell)" ..> "us.nineworlds.serenity.common.mvi" : implements MVI interfaces
+"di" ..> "us.nineworlds.serenity.common.domain.repository" : binds implementations
+"us.nineworlds.serenity.common.domain.repository" ..> "us.nineworlds.serenity.common.domain.service" : consumes discovery seam
+"us.nineworlds.serenity.common.domain.repository" ..> "us.nineworlds.serenity.common.domain.model" : returns domain models
 
 @enduml

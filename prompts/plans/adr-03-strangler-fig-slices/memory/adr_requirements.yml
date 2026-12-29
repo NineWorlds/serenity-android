@@ -1,0 +1,245 @@
+# ADR Requirements Manifest
+# Source: prompts/plans/adr/ADR-20261228-03-strangler-fig-vertical-slice-migration.md
+# Generated: 2026-12-28 by .agents/skills/adr-to-specs/scripts/extract_adr_requirements.py (deterministic pass: 0 candidates)
+# Refined: 2026-12-28 via Phase 1.5 Step 1a manual refinement — this ADR's requirements
+#   live in table rows and lowercase continuation lines that the extractor's
+#   table-row filter and lowercase-fragment filter deliberately drop.
+#   Structural guarantees preserved: context:"behavior" on BEHAVIORAL_INVARIANT,
+#   require_all:true on retention/enumeration lists.
+#
+# Run:  python3 .agents/skills/adr-to-specs/scripts/verify_adr_coverage.py \
+#         prompts/plans/adr-03-strangler-fig-slices/memory/adr_requirements.yml \
+#         prompts/plans/adr-03-strangler-fig-slices/SPEC-*.md
+
+plan:
+  name: "adr-03-strangler-fig-slices"
+  adr: "prompts/plans/adr/ADR-20261228-03-strangler-fig-vertical-slice-migration.md"
+  extracted_by: ".agents/skills/adr-to-specs/scripts/extract_adr_requirements.py + Phase 1.5 Step 1a refinement"
+  extraction_date: "2026-12-28"
+
+requirements:
+
+  # ── §Context ────────────────────────────────────────────────────────────────
+
+  - id: R-001
+    section: "§Context"
+    category: BEHAVIORAL_INVARIANT
+    description: "The app mixes Moxy MVP, XML layouts, and the Leanback toolkit; Moxy's view-proxy model is incompatible with Compose — migration replaces all three via strangler-fig vertical slices."
+    keywords:
+      - "Moxy"
+      - "Leanback"
+      - "XML layouts"
+    context: "behavior"
+
+  # ── §Extraction Details 1 — Phase 1 gates (P1) ──────────────────────────────
+
+  - id: R-002
+    section: "§Extraction Details 1"
+    category: LIFECYCLE_ORDER
+    description: "StateDelegateImpl, the MviPresenter contract, ServerRepository (StateFlow-backed), and PreferencesRepository (DataStore) all land before the first feature slice; Phase 1 gates every slice."
+    keywords:
+      - "StateDelegateImpl"
+      - "MviPresenter"
+      - "ServerRepository"
+      - "PreferencesRepository"
+    context: "behavior"
+    require_all: true
+  - id: R-003
+    section: "§Extraction Details 1"
+    category: EXIT_CRITERION
+    description: "G2 (how much logic stays free of androidx.* imports for Robolectric-free testing) must be resolved before the first feature slice."
+    keywords:
+      - "G2"
+      - "androidx"
+      - "Robolectric"
+    context: "behavior"
+
+  - id: R-004
+    section: "§Extraction Details 1"
+    category: BEHAVIORAL_INVARIANT
+    description: "The kernels exist because old/new presentation stacks coexist for the duration of the migration; risk lives at the seams between them."
+    keywords:
+      - "coexist"
+      - "seams"
+    context: "behavior"
+
+  # ── §Extraction Details 2 — Per-slice vertical migration pattern (P1) ───────
+
+  - id: R-005
+    section: "§Extraction Details 2"
+    category: BEHAVIORAL_INVARIANT
+    description: "Each screen is one vertical slice: the routing point hands traffic from the old system to the new; legacy artifacts for that screen (XML layouts, adapters, presenters, Moxy bindings) are deleted in the same PR, never left dangling."
+    keywords:
+      - "routing point"
+      - "deleted in the same PR"
+      - "never left dangling"
+      - "XML layouts"
+    context: "behavior"
+
+  - id: R-006
+    section: "§Extraction Details 2"
+    category: BEHAVIORAL_INVARIANT
+    description: "The slice pattern is a repeatable, ordered, testable cadence applied identically to every screen."
+    keywords:
+      - "repeatable"
+      - "ordered"
+      - "testable"
+    context: "behavior"
+
+  # ── §Extraction Details 3 — Fig removal (P2) ────────────────────────────────
+
+  - id: R-007
+    section: "§Extraction Details 3"
+    category: EXIT_CRITERION
+    description: "Phase 5 deletes Moxy, EventBus plumbing, StringPreference triad, Leanback themes, :serenity-android-common, and :subtitle-converter, and consolidates the source tree, gated by the PRD §11.5 zero-agent-context-drift check."
+    keywords:
+      - "Moxy"
+      - "EventBus"
+      - "StringPreference"
+      - "Leanback themes"
+      - ":serenity-android-common"
+      - ":subtitle-converter"
+    context: "behavior"
+    require_all: true
+
+  # ── §Mandatory Skills & Skill Consideration ─────────────────────────────────
+
+  - id: R-008
+    section: "§Mandatory Skills & Skill Consideration"
+    category: BEHAVIORAL_INVARIANT
+    description: "leanback-to-compose-tv-migration is mandatory for PRD §4.1 Leanback screens and §4.2 core TV workflows (Browse, Details, Search, TV Settings, Playback, Login)."
+    keywords:
+      - "leanback-to-compose-tv-migration"
+      - "core TV workflows"
+    context: "behavior"
+
+  - id: R-009
+    section: "§Mandatory Skills & Skill Consideration"
+    category: BEHAVIORAL_INVARIANT
+    description: "migrate-xml-views-to-jetpack-compose is mandatory for all PRD §4.3 sub-components (StatusOverlay, PosterIndicator, TvClock) via ComposeView interoperability."
+    keywords:
+      - "migrate-xml-views-to-jetpack-compose"
+      - "ComposeView"
+      - "StatusOverlay"
+    context: "behavior"
+
+  - id: R-010
+    section: "§Mandatory Skills & Skill Consideration"
+    category: BEHAVIORAL_INVARIANT
+    description: "Each slice's ViewModel implements the FeatureContract.Presenter directly (D2 ViewModel-as-presenter); the Toothpick feature module binds repositories/trackers only, never presenter interfaces."
+    keywords:
+      - "ViewModel"
+      - "Presenter"
+      - "repositories/trackers"
+      - "never presenter interfaces"
+    context: "behavior"
+
+  - id: R-011
+    section: "§Mandatory Skills & Skill Consideration"
+    category: BEHAVIORAL_INVARIANT
+    description: "TDD red-green-refactor per slice: RED is contract tests for the MVI contract (runTest, MockK without annotations, constructor injection); GREEN is the ViewModel-as-presenter; REFACTOR follows the refactoring skill charter."
+    keywords:
+      - "red-green-refactor"
+      - "runTest"
+      - "MockK without annotations"
+      - "constructor injection"
+    context: "behavior"
+
+  - id: R-012
+    section: "§Mandatory Skills & Skill Consideration"
+    category: BEHAVIORAL_INVARIANT
+    description: "code-reviewer and codebase-design are mandatory review gates per slice; interface minimality (sealed contract types) is verified against the replaced Moxy proxy."
+    keywords:
+      - "code-reviewer"
+      - "codebase-design"
+      - "interface minimality"
+      - "sealed"
+    context: "behavior"
+
+  # ── §Consequences ───────────────────────────────────────────────────────────
+
+  - id: R-013
+    section: "§Consequences"
+    category: BEHAVIORAL_INVARIANT
+    description: "Each screen is refactored exactly once — no interim Moxy-to-Compose-with-Moxy step; isolated per-slice risk with legacy screens running unmigrated throughout."
+    keywords:
+      - "refactored exactly once"
+      - "per-slice risk"
+    context: "behavior"
+
+  - id: R-014
+    section: "§Consequences"
+    category: BEHAVIORAL_INVARIANT
+    description: "Sliceable cadence with a repeatable per-slice verification checklist; no big-bang rewrite — every intermediate state leaves a working binary with safe legacy/new coexistence (zero-regression)."
+    keywords:
+      - "sliceable"
+      - "zero-regression"
+      - "big-bang"
+    context: "behavior"
+
+  # ── §Alternatives Considered ────────────────────────────────────────────────
+
+  - id: R-015
+    section: "§Alternatives Considered"
+    category: BEHAVIORAL_INVARIANT
+    description: "Sequential migration (Moxy to Compose with Moxy, then MVP to MVI) is rejected: it refactors every screen twice and builds throwaway Moxy-to-Compose adapters; big-bang rewrite rejected for zero-regression failure."
+    keywords:
+      - "Sequential migration"
+      - "refactors every screen twice"
+      - "zero-regression"
+    context: "behavior"
+
+  # ── §Testing Strategy ───────────────────────────────────────────────────────
+
+  - id: R-016
+    section: "§Testing Strategy"
+    category: EXIT_CRITERION
+    description: "Presenter logic is 100% covered by fast pure-Kotlin JVM tests (runTest, MockK without annotations, constructor injection)."
+    keywords:
+      - "pure-Kotlin JVM"
+      - "runTest"
+      - "MockK without annotations"
+      - "constructor injection"
+    context: "behavior"
+    require_all: true
+
+  - id: R-017
+    section: "§Testing Strategy"
+    category: BEHAVIORAL_INVARIANT
+    description: "Migrated slices must not regress legacy suites until the fig is removed; the full test suite stays green after every slice PR."
+    keywords:
+      - "legacy suites"
+      - "regress"
+      - "fig is removed"
+    context: "behavior"
+
+  # ── §Scope / PRD cross-reference ────────────────────────────────────────────
+
+  - id: R-018
+    section: "§Context"
+    category: EXIT_CRITERION
+    description: "All 13 screens/sub-components in PRD §4 plus legacy plumbing (Moxy, EventBus, StringPreference triad) are migrated/removed through the slice pattern before fig removal closes."
+    keywords:
+      - "13 screens"
+      - "PRD §4"
+      - "StringPreference"
+    context: "behavior"
+    require_all: true
+
+  # ── Merged additions: 2026-12-29 ────────────────────
+  # R-019 below is the deterministic extractor seed (extract_adr_requirements.py).
+  # It overlaps R-002's constraint; both retained intentionally: R-019 anchors the
+  # extractor lineage, R-002 carries LIFECYCLE_ORDER + require_all for SPEC-001
+  # task ordering. Re-check coverage before removing either.
+
+  - id: R-019
+    section: "§1"
+    category: "BEHAVIORAL_INVARIANT"
+    description: "Kernel types in presentation/mvi/: StateDelegateImpl, the MviPresenter contract, ServerRepository (StateFlow-backed), and PreferencesRepository (DataStore) all "
+    keywords:
+      - "presentation/mvi/"
+      - "StateDelegateImpl"
+      - "MviPresenter"
+      - "ServerRepository"
+      - "PreferencesRepository"
+      - "Kernel"

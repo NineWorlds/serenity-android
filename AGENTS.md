@@ -90,6 +90,13 @@ We leverage a modular "Skill-First" architecture to maintain context efficiency 
 @./prompts/agents/TOOLING_CONSTRAINTS.md
 @./prompts/agents/CONSTRAINTS.md
 
+## Tool-Use Contract (Runtime Rules — Canonical)
+@./.bk/SYSTEM.md
+> Sections 1–8 are enforced at runtime; Section 9 records empirically verified
+> local file-tool rules (absolute-path requirement for `grep`, `includeGlobs`
+> parameter, malformed build-task strings, and the A/B-probe rule before
+> claiming any "tool defect"). Treat all of it as binding.
+
 ## Framework & Architecture Rules
 @./prompts/agents/FRAMEWORKS.md
 @./prompts/agents/CODE_REVIEW.md

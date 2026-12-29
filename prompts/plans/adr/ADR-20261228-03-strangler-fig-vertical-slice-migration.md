@@ -33,10 +33,7 @@ change.
 
 ## Extraction Details
 ### 1. Phase 1 gates (P1)
-`StateDelegateImpl`, the `MviPresenter` contract, `ServerRepository` (StateFlow-
-backed), and `PreferencesRepository` (DataStore) land before the first slice; G2
-must be resolved before the first feature slice. These gates exist because old/new
-seams are where risk lives.
+Kernel types in `presentation/mvi/`: `StateDelegateImpl`, the `MviPresenter` contract, `ServerRepository` (StateFlow-backed), and `PreferencesRepository` (DataStore) all land before the first slice; `G2` must be resolved before the first feature slice. These gates exist because old/new seams are where risk lives.
 
 ### 2. Per-slice pattern (P1)
 Each screen is migrated in one vertical slice: MVI contract types, ViewModel

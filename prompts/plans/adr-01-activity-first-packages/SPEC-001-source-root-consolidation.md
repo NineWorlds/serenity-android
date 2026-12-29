@@ -6,6 +6,29 @@
   Structure verified against verify_tdd_spec.py gold standard.
   ============================================================ -->
 
+> ### 🔧 Tooling Constraints — MANDATORY (@prompts/agents/TOOLING_CONSTRAINTS.md)
+> These requirements bind every executor of this spec. Violations are spec failures, not style choices.
+> 1. **Tool Hierarchy (strict order):** Internal native agent tools → domain-specific build tools → MCP/standardized interfaces → filesystem APIs → **terminal/shell as ABSOLUTE last resort.**
+> 2. **Terminal justification required:** Before ANY shell command, state: "I have attempted [Tool A, Tool B] and they were unable to resolve this. I am now proceeding to shell execution as a last resort."
+> 3. **Dedicated tools over shell (hard mapping):**
+>    - Search file contents → `grep` tool (never `bash grep`/`rg`)
+>    - Locate files by name/glob → `find`/`find_files` tool (never `bash find`/`fd`)
+>    - Read a known file path → `read_file` tool (never `cat`/`head`/`tail`)
+>    - Write/overwrite files → `write_file` (never `echo`/`tee`/heredoc)
+>    - In-place edits → `edit_file` (never `sed`/`awk`)
+>    - List directories → `list_files`/`find` tool (never `ls` via shell)
+>    - Build/test execution → `studio_gradle_build` (never `./gradlew` via shell)
+>    - Deploy to device → `studio_deploy` (never `adb install`)
+>    - Trace symbol usage → `studio_find_usages` (never text-search alone)
+>    - Resolve build/test task names → build-system project model (`studio_get_test_task_for_artifact`, `studio_get_assemble_task_for_artifact`), never from naming convention
+> 4. **Directory creation:** No shell `mkdir` — use `write_file` with a `.gitkeep` placeholder.
+> 5. **No delete/move via shell:** Write to the new destination, log the old path in "Cleanup & Manual Actions". For the verbatim `java/` → `kotlin/` moves in this spec: read each source with `read_file`, write to the destination with `write_file` (content-identical), and record the removed source path in the manifest — never `git mv` via shell.
+> 6. **Context economy:** Lazy discovery — pull metadata before loading full file contents; do not bulk-read via generic search.
+> 7. **Verification commands in specs** must be sourced from the build system's project model, never invented from memory or naming convention.
+> 8. **Impact analysis** must use semantic usage search + build consumer mapping before proposing cross-module changes.
+> 9. **Static analysis before structural refactoring:** run analyzer on a file before proposing structural changes to it.
+> 10. **Batched self-checks only:** shell one-liners are acceptable ONLY for verifying counts/line totals over files written in the current session; any search for new project information uses dedicated tools.
+
 ## Goal
 - Consolidate all `serenity-app` sources from the parallel `java/` and `kotlin/`
   source roots into a single `kotlin/` root, with zero behavioral change.

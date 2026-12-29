@@ -23,6 +23,10 @@ import java.util.concurrent.ConcurrentHashMap;
 import okhttp3.OkHttpClient;
 import toothpick.config.Module;
 import us.nineworlds.serenity.common.Server;
+import us.nineworlds.serenity.common.domain.repository.PreferencesRepository;
+import us.nineworlds.serenity.common.domain.repository.PreferencesRepositoryImpl;
+import us.nineworlds.serenity.common.domain.repository.ServerRepository;
+import us.nineworlds.serenity.common.domain.repository.ServerRepositoryImpl;
 import us.nineworlds.serenity.core.logger.Logger;
 import us.nineworlds.serenity.core.logger.TimberLogger;
 import us.nineworlds.serenity.core.util.TimeUtil;
@@ -52,5 +56,7 @@ public class SerenityModule extends Module {
     bind(Logger.class).toInstance(new TimberLogger());
     bind(MainMenuPresenter.class).to(MainMenuPresenter.class);
     bind(DetailsMVPPresenter.class).to(DetailsMVPPresenter.class);
+    bind(ServerRepository.class).to(ServerRepositoryImpl.class);
+    bind(PreferencesRepository.class).to(PreferencesRepositoryImpl.class);
   }
 }
