@@ -149,3 +149,34 @@ correctness rules (derived from a live failure during SPEC-001 execution):
   failing progress-UI tool; the progress tool and file editing are unrelated
   capabilities — use `write_file`/`edit_file` for file changes as always.
 
+### 8. Gradle Tool (`studio_gradle_build`) — Latency & Serialization Rules
+
+Empirical findings from SPEC-002 Phase 2 execution (three consecutive failures
+before the correct pattern was learned):
+
+- **One call at a time — NEVER re-issue while a build is in flight.** The tool
+  runs a full Gradle build; responses routinely take minutes. Re-issuing the
+  same request while the first is still running spawns concurrent builds and
+  produces confusing duplicate errors.
+- **A transport timeout is not a tool failure.** `Error while sending message:
+  Request timeout has expired` means the IDE MCP channel gave up waiting, not
+  that the build failed or the tool is broken. The host side now holds the
+  channel open through long tool calls (transport wait fix, 2026-12-29), so
+  this error should be rare. The behavioral rules are unchanged: the agent
+  still waits for the in-flight call to return instead of assuming failure.
+  Correct response when one does occur: issue **one** fresh call with the
+  identical arguments and wait for it. Do not conclude the tool is unusable
+  and do not fall back to `bash` for builds/tests.
+- **Do not parallelize or batch retry loops around it.** If the call errors with
+  a transport timeout, wait, then retry once. If the retry also times out,
+  stop and surface the situation to the user rather than hammering the channel.
+- **Read the result payload completely.** A successful response includes
+  `taskResults[]` with per-task `testsSummary` (e.g. `"3 passed, 0 skipped,
+  0 failed"`). Use that payload directly for test-count evidence instead of
+  post-processing result XML files afterwards.
+- **Tool selection boundary reaffirmed:** build/test *execution* goes through
+  `studio_gradle_build`, never through `bash`/`./gradlew`. `bash` remains
+  reserved for operations with no dedicated tool (see Section 5's priority
+  table) — a shell one-liner over result XMLs is acceptable only when no tool
+  surfaces that data, and even then prefer dedicated read/search tools first.
+
