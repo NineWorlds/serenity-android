@@ -15,7 +15,7 @@ import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import toothpick.config.Module
-import us.nineworlds.serenity.common.android.mediacodec.MediaCodecInfoUtil
+import us.nineworlds.serenity.android.mediacodec.MediaCodecInfoUtil
 import us.nineworlds.serenity.common.media.model.IMedia
 import us.nineworlds.serenity.common.media.model.IMediaContainer
 import us.nineworlds.serenity.common.media.model.IPart

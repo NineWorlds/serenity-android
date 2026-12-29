@@ -1,0 +1,19 @@
+SPEC-2 Baseline (R-012) — recorded pre-fold
+Command: build + all suites (with recorded baseline exclusions; see SPEC-1 adr02_baseline.md)
+Result: BUILD GREEN
+
+Suites (pre-fold, 8 source modules):
+- :emby-lib:testDebugUnitTest            11 passed, 0 skipped, 0 failed
+- :jellyfin-lib:testDebugUnitTest         9 passed, 0 skipped, 0 failed
+- :serenity-android-common:testDebugUnitTest 8 passed, 2 skipped, 0 failed
+- :serenity-app:testDebugUnitTest       325 passed, 10 skipped, 0 failed
+- :subtitle-converter:test                1 passed, 0 skipped, 0 failed
+- :lint-rules:test                        4 passed, 0 skipped, 0 failed
+TOTAL: 358 passed, 12 skipped, 0 failed  (= SPEC-1 baseline)
+
+Gate: verify_module_rules.sh exit 0 (pre-fold assertions all PASS)
+
+Expected post-fold totals: identical 358 passed; the 8 mediacodec tests
+(6 executed + 2 skipped) re-homed under :serenity-common; template
+ExampleUnitTest.java deleted (contributed 0 assertions — it was not part of any
+counted suite, so totals are unaffected).

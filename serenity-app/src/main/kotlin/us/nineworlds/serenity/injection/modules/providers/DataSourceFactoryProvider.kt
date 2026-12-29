@@ -11,7 +11,7 @@ import androidx.media3.exoplayer.upstream.DefaultBandwidthMeter
 import javax.inject.Inject
 import javax.inject.Provider
 import us.nineworlds.serenity.SerenityApplication
-import us.nineworlds.serenity.common.android.injection.ApplicationContext
+import us.nineworlds.serenity.android.injection.ApplicationContext
 
 class DataSourceFactoryProvider : Provider<DataSource.Factory> {
     @Inject

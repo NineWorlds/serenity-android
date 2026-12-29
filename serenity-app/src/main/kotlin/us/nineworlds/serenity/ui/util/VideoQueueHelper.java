@@ -24,7 +24,7 @@ import java.util.LinkedList;
 import javax.inject.Inject;
 import javax.inject.Singleton;
 import us.nineworlds.serenity.R;
-import us.nineworlds.serenity.common.android.injection.ApplicationContext;
+import us.nineworlds.serenity.android.injection.ApplicationContext;
 import us.nineworlds.serenity.core.model.VideoContentInfo;
 import us.nineworlds.serenity.injection.BaseInjector;
 import us.nineworlds.serenity.injection.ForVideoQueue;

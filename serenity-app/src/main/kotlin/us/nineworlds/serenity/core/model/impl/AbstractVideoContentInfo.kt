@@ -5,7 +5,7 @@ import java.io.Serializable
 import javax.inject.Inject
 import toothpick.Toothpick
 import us.nineworlds.serenity.R
-import us.nineworlds.serenity.common.android.mediacodec.MediaCodecInfoUtil
+import us.nineworlds.serenity.android.mediacodec.MediaCodecInfoUtil
 import us.nineworlds.serenity.common.annotations.InjectionConstants
 import us.nineworlds.serenity.common.media.model.IMedia
 import us.nineworlds.serenity.common.rest.Types

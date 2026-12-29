@@ -121,8 +121,8 @@ dependencies {
 
     implementation(project(":subtitle-converter"))
     implementation(project(":emby-lib"))
-    implementation(project(":serenity-android-common"))
     implementation(project(":serenity-common"))
+    implementation(libs.eventbus)
 
     implementation(libs.androidx.recycler.view)
     implementation(libs.androidx.paging.runtime.ktx)

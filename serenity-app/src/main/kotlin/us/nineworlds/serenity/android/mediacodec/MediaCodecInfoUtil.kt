@@ -1,4 +1,4 @@
-package us.nineworlds.serenity.common.android.mediacodec
+package us.nineworlds.serenity.android.mediacodec
 
 import android.media.MediaCodecList
 import android.util.Log

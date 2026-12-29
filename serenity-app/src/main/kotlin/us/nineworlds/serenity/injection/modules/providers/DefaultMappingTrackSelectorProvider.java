@@ -7,7 +7,7 @@ import androidx.media3.exoplayer.trackselection.DefaultTrackSelector;
 import androidx.media3.exoplayer.trackselection.MappingTrackSelector;
 import javax.inject.Inject;
 import javax.inject.Provider;
-import us.nineworlds.serenity.common.android.injection.ApplicationContext;
+import us.nineworlds.serenity.android.injection.ApplicationContext;
 
 public class DefaultMappingTrackSelectorProvider implements Provider<MappingTrackSelector> {
 

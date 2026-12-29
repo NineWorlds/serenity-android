@@ -15,7 +15,7 @@ import org.greenrobot.eventbus.EventBus
 import org.greenrobot.eventbus.Subscribe
 import org.greenrobot.eventbus.ThreadMode.MAIN
 import toothpick.Toothpick
-import us.nineworlds.serenity.common.android.mediacodec.MediaCodecInfoUtil
+import us.nineworlds.serenity.android.mediacodec.MediaCodecInfoUtil
 import us.nineworlds.serenity.common.annotations.InjectionConstants
 import us.nineworlds.serenity.common.annotations.OpenForTesting
 import us.nineworlds.serenity.common.rest.SerenityClient

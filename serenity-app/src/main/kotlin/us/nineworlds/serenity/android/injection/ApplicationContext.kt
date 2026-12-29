@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package us.nineworlds.serenity.common.android.injection
+package us.nineworlds.serenity.android.injection
 
 import java.lang.annotation.Retention
 import java.lang.annotation.RetentionPolicy.RUNTIME

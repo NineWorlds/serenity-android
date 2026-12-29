@@ -57,8 +57,7 @@ dependencies {
     lintChecks(project(":lint-rules"))
 
     api(project(":serenity-common"))
-    api(project(":serenity-android-common"))
-    api(project(":manager"))
+    implementation(project(":manager"))
 
     implementation(libs.kotlin)
     implementation(libs.kotlin.coroutines.android)

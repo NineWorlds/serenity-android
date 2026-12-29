@@ -27,7 +27,7 @@ import javax.inject.Inject;
 import javax.inject.Provider;
 import org.greenrobot.eventbus.EventBus;
 import toothpick.config.Module;
-import us.nineworlds.serenity.common.android.injection.ApplicationContext;
+import us.nineworlds.serenity.android.injection.ApplicationContext;
 import us.nineworlds.serenity.common.rest.SerenityClient;
 import us.nineworlds.serenity.core.util.AndroidHelper;
 import us.nineworlds.serenity.core.util.StringPreference;
