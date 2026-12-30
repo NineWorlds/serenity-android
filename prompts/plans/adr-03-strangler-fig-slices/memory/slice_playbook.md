@@ -66,6 +66,7 @@ Every slice, regardless of type, closes only when ALL of the following hold. SPE
 4. **@Preview render gate** — if the slice introduced any `@Preview`, at least one renders successfully via `studio_render_compose_preview` (requires `debugImplementation(libs.androidx.compose.ui.tooling)` in the module).
 5. **Purge completeness** — no dangling code references to purged legacy classes/layouts remain in `src/main`; enforced by `LegacyPurgeGuardTest` (SPEC-002 Task 9.1).
 6. **Manifest of record updated** — purge-table row + `phase_manifest.yml` entry + diagram refresh (see cadence step 7).
+7. **Guard test updated** — new purged class and layout tokens registered in `LegacyPurgeGuardTest.kt` to ensure ongoing zero-regression enforcement across future slices.
 
 ## Per-Slice Types & Their Cadence Adjustments
 
@@ -96,6 +97,8 @@ Every slice, regardless of type, closes only when ALL of the following hold. SPE
 | S4 (ServerSelection, Phase 5) | Standalone screen | `ServerSelectionActivity.kt` (199L) + 5 layouts (activity_server_selection, item_server_select_plex/emby, button_server_refresh/manual) + its test class; StringPreference refs 22 → 16 | ui/serverselection/{ServerSelectionState,ServerSelectionViewModel,ServerSelectionScreen}.kt + ServerSelectionComposeActivity (ui/activity/) | 359P/12S/0F → 358P/11S/0F (net −1 legacy test, +4 new) |
 | S5 (TvSettings + ManualServer, Phase 6) | Standalone screen | LeanbackSettingsActivity.java, SettingsFragment.java, ManualServerActivity.kt, ManualServerSettingsFragment.kt, activity_settings.xml, activity_manual_server_settings.xml, manual_server_preferences.xml + 2 test classes. KEPT: preferences.xml (defaults-only seed for DataStore migration path) | ui/tvsettings/{TvSettingsState,TvSettingsViewModel,TvSettingsScreen,TvManualServerSettingsState,TvManualServerSettingsViewModel,TvManualServerSettingsScreen}.kt + TvSettingsComposeActivity (ui/preferences/) | 358P/11S/0F → 363P/11S/0F (+8 contract) |
 | S6 (Dialogs + Overscan, Phase 7) | Standalone screens | OverscanSetupActivity.java (110L, manifest-only dead-end), layout-large/overscan_setup.xml, dialog_password_input.xml, about.xml + manifest entry. REHOST: LoginUserActivity.showPasswordDialog renders PasswordInputDialog via setContent | ui/dialogs/{PasswordDialogState,PasswordDialogViewModel,PasswordInputDialog,AboutDialog}.kt + ui/overscan/{OverscanState,OverscanViewModel,OverscanSetupScreen}.kt | 363P/11S/0F → 373P/11S/0F (+10 contract) |
+| S7 (SearchScreen, SPEC-003 Phase 2) | Standalone screen | SearchActivity.java, MovieSearchFragment.java, CardPresenter.kt, CardPresenterTest.kt, activity_movie_search_browser.xml, movie_search_leanback.xml | ui/search/{SearchContract,SearchViewModel,SearchScreen}.kt + SearchComposeActivity (ui/activity/) | 373P/11S/0F → 375P/11S/0F (+4 contract) |
+| S8 (ImmersiveBrowseScreen, SPEC-003 Phase 3) | Standalone screen | MainMenuVideoContentVerticalGridFragment.kt, MainMenuFragment.kt, MainMenuPresenter.kt, MainMenuView.kt, MainPresenter.java, MainView.java, MainPresenterModule.kt, GalleryOnItemClickListener.java, GalleryOnItemSelectedListener.kt, IGalleryOnItemSelectedListener.java, MainMenuTextViewAdapter.java, main_menu_view.xml, item_mainmenu.xml, activity_main.xml + 4 test files | ui/browse/{BrowseContract,BrowseViewModel,ImmersiveBrowseScreen}.kt | 375P/11S/0F → 369P/11S/0F (net −10 legacy, +4 new) |
 
 ### Inventory of Legacy Surfaces (candidate slices, from `:serenity-app` survey — 2026-12-29)
 
@@ -154,6 +157,8 @@ Every slice, regardless of type, closes only when ALL of the following hold. SPE
 8. **Platform quirk preservation is a test, not a comment.** Partial-watched-beats-watched + 10% floor progress (Phase 2) is asserted in contract tests so the quirk can't silently regress.
 9. **Module wiring surprises are expected:** AndroidModule needed an unqualified `Context` bind (was `@ApplicationContext`-only) for SettingsRepository constructor injection (Phase 6); `ServiceLocator` bridging to Toothpick `APPLICATION_SCOPE` was the pattern for plain `ComponentActivity` hosts (Phase 5) — no new module needed when repos were already bound.
 10. **Wrapper adapters own external timing.** TvClockFrameLayout drives ticks externally (`attachClock()/tick()/onTimeZoneChanged()`) rather than per-view `ACTION_TIME_TICK` receivers — one lifecycle can drive many clocks; host wiring deferred to SPEC-005.
+11. **Paging-Bridge Boundary Rule (SPEC-003 Phase 3).** Keep `collectAsLazyPagingItems()` at the screen composable boundary. `MviViewState` should hold domain list snapshots or state data rather than reactive paging flows, preserving pure JVM testability for `BrowseViewModel`.
+12. **TV Hero Background Crossfade & Focus Performance (SPEC-003 Phase 3).** Smooth hero background transitions (`Crossfade` / `AnimatedContent`) driven by `state.focusedItem` coupled with `focusRestorer()` on lazy rows and `LocalBringIntoViewSpec` ensure zero focus drop during D-pad navigation on 10-foot interfaces.
 
 ### Playbook process gaps found
 

@@ -1,114 +1,69 @@
 package us.nineworlds.serenity
 
 import android.content.Intent
-import android.content.SharedPreferences
 import android.os.Bundle
-import android.view.View
-import androidx.core.view.isVisible
-import androidx.recyclerview.widget.RecyclerView
-import javax.inject.Inject
-import javax.inject.Provider
-import moxy.ktx.moxyPresenter
-import us.nineworlds.serenity.core.ServerConfig
-import us.nineworlds.serenity.core.util.AndroidHelper
-import us.nineworlds.serenity.databinding.ActivityMainBinding
-import us.nineworlds.serenity.databinding.IncludeLoadingProgressBinding
-import us.nineworlds.serenity.injection.InjectingMvpActivity
-import us.nineworlds.serenity.ui.activity.login.LoginUserActivity
-import us.nineworlds.serenity.ui.util.DisplayUtils
+import android.widget.Toast
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
+import us.nineworlds.serenity.ui.activity.SearchComposeActivity
+import us.nineworlds.serenity.ui.activity.ServiceLocator
+import us.nineworlds.serenity.ui.activity.leanback.details.DetailsActivity
+import us.nineworlds.serenity.ui.browse.BrowseEffect
+import us.nineworlds.serenity.ui.browse.BrowseIntent
+import us.nineworlds.serenity.ui.browse.BrowseViewModel
+import us.nineworlds.serenity.ui.browse.ImmersiveBrowseScreen
 
-open class MainActivity :
-    InjectingMvpActivity(),
-    MainView {
+open class MainActivity : ComponentActivity() {
 
-    @Inject
-    lateinit var androidHelper: AndroidHelper
-
-    @Inject
-    lateinit var preferences: SharedPreferences
-
-    @Inject
-    lateinit var presenterProvider: Provider<MainPresenter>
-
-    internal val presenter by moxyPresenter { presenterProvider.get() }
-
-    private lateinit var mainMenuContainer: RecyclerView
-    lateinit var dataLoadingContainer: View
-
-    private lateinit var binding: ActivityMainBinding
-    private lateinit var progressBinding: IncludeLoadingProgressBinding
+    private val viewModel by lazy {
+        BrowseViewModel(
+            categoryRepository = ServiceLocator.categoryRepository,
+            scope = lifecycleScope,
+        )
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        binding = ActivityMainBinding.inflate(layoutInflater)
-        progressBinding = IncludeLoadingProgressBinding.bind(binding.root)
-        setContentView(binding.root)
+        viewModel.effect
+            .onEach { effect ->
+                when (effect) {
+                    is BrowseEffect.NavigateToDetail -> {
+                        val intent = Intent(this, DetailsActivity::class.java).apply {
+                            putExtra("itemId", effect.item.id())
+                            putExtra("videoType", effect.item.getType() ?: "movies")
+                        }
+                        startActivity(intent)
+                    }
 
-        DisplayUtils.overscanCompensation(this, window.decorView)
-        mainMenuContainer = binding.mainGalleryMenu
-        dataLoadingContainer = progressBinding.dataLoadingContainer
+                    is BrowseEffect.ShowError -> {
+                        Toast.makeText(this, effect.message, Toast.LENGTH_SHORT).show()
+                    }
 
-        val watchedStatusFirstTime = preferences.getBoolean("watched_status_firsttime", true)
-        if (watchedStatusFirstTime) {
-            presenter.clearCache(this)
-
-            preferences.edit()
-                .putBoolean("watched_status_firsttime", false)
-                .apply()
-        }
-
-        binding.ivUsers.setOnClickListener {
-            startActivity(Intent(this, LoginUserActivity::class.java))
-            finish()
-        }
-
-        presenter.showOrHideUserSelection()
-    }
-
-    override fun onResume() {
-        super.onResume()
-
-        mainMenuContainer.isFocusable = true
-        mainMenuContainer.requestFocusFromTouch()
-    }
-
-    public override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        super.onActivityResult(requestCode, resultCode, data)
-
-        if (resultCode == MAIN_MENU_PREFERENCE_RESULT_CODE) {
-            recreate()
-        }
-    }
-
-    private fun initPreferences() {
-        val config = ServerConfig.getInstance() as? ServerConfig
-        config?.let {
-            preferences.registerOnSharedPreferenceChangeListener((ServerConfig.getInstance() as ServerConfig).getServerConfigChangeListener())
-        }
-    }
-
-    private fun initializeDefaultPlayer() {
-        val initialRun = preferences.getBoolean("serenity_first_run", true)
-        if (initialRun) {
-            val editor = preferences.edit()
-            if (!androidHelper.isAndroidTV &&
-                !androidHelper.isAmazonFireTV &&
-                !androidHelper.isLeanbackSupported
-            ) {
-                editor.putBoolean("external_player", false)
+                    is BrowseEffect.HeroMetadataSelected -> Unit
+                }
             }
-            editor.putBoolean("serenity_first_run", false)
-            editor.apply()
+            .launchIn(lifecycleScope)
+
+        setContent {
+            val state = viewModel.state.collectAsState()
+            ImmersiveBrowseScreen(
+                state = state.value,
+                onSelectMenuItem = { item -> viewModel.processIntent(BrowseIntent.SelectMenuItem(item)) },
+                onFocusItem = { item -> viewModel.processIntent(BrowseIntent.FocusItem(item)) },
+                onSelectItem = { item -> viewModel.processIntent(BrowseIntent.SelectItem(item)) },
+                onRetry = { viewModel.processIntent(BrowseIntent.Retry) },
+            )
         }
     }
 
-    override fun hideMultipleUsersOption() {
-        binding.ivUsers.isVisible = false
-    }
-
-    override fun showMultipleUsersOption() {
-        binding.ivUsers.isVisible = true
+    override fun onSearchRequested(): Boolean {
+        startActivity(Intent(this, SearchComposeActivity::class.java))
+        return true
     }
 
     companion object {

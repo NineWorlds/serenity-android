@@ -40,6 +40,16 @@ package "us.nineworlds.serenity" {
             class ServerSelectionViewModel
             class ServerSelectionScreen <<Composable>>
         }
+        package "ui.search (standalone screen)" {
+            interface SearchContract
+            class SearchViewModel
+            class SearchScreen <<Composable>>
+        }
+        package "ui.browse (standalone screen)" {
+            interface BrowseContract
+            class BrowseViewModel
+            class ImmersiveBrowseScreen <<Composable>>
+        }
         package "ui.compose (empty; sub-component staging)" {
         }
         package "ui.views.tvclock (sub-component, slice)" {
@@ -76,6 +86,8 @@ package "us.nineworlds.serenity" {
     package "activity (one package per Activity shell)" {
         package "ui.activity (compose hosts)" {
             class ServerSelectionComposeActivity <<Activity shell>>
+            class SearchComposeActivity <<Activity shell>>
+            class MainActivity <<Activity shell>>
         }
         package "ui.preferences (compose hosts)" {
             class TvSettingsComposeActivity <<Activity shell>>

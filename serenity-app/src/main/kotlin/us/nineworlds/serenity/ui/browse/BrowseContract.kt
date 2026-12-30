@@ -1,0 +1,56 @@
+package us.nineworlds.serenity.ui.browse
+
+import us.nineworlds.serenity.common.mvi.MviEffect
+import us.nineworlds.serenity.common.mvi.MviIntent
+import us.nineworlds.serenity.common.mvi.MviViewState
+import us.nineworlds.serenity.core.menus.MenuItem
+import us.nineworlds.serenity.core.model.CategoryInfo
+import us.nineworlds.serenity.core.model.VideoContentInfo
+
+/**
+ * SPEC-003 Phase 3 (Slice 2) — MVI contract for ImmersiveBrowseScreen,
+ * strangling legacy `MainMenuVideoContentVerticalGridFragment.kt` +
+ * `MainMenuFragment.kt` + `MainMenuPresenter.kt`.
+ */
+
+data class BrowseCategoryRow(
+    val category: CategoryInfo,
+    val items: List<VideoContentInfo> = emptyList(),
+)
+
+sealed interface BrowseState : MviViewState {
+
+    data object Loading : BrowseState
+
+    data class Content(
+        val menuItems: List<MenuItem> = emptyList(),
+        val selectedMenuItem: MenuItem? = null,
+        val categories: List<CategoryInfo> = emptyList(),
+        val rows: List<BrowseCategoryRow> = emptyList(),
+        val focusedItem: VideoContentInfo? = null,
+    ) : BrowseState
+
+    data class Error(val message: String) : BrowseState
+}
+
+sealed interface BrowseIntent : MviIntent {
+
+    data object LoadMenu : BrowseIntent
+
+    data class SelectMenuItem(val menuItem: MenuItem) : BrowseIntent
+
+    data class FocusItem(val item: VideoContentInfo) : BrowseIntent
+
+    data class SelectItem(val item: VideoContentInfo) : BrowseIntent
+
+    data object Retry : BrowseIntent
+}
+
+sealed interface BrowseEffect : MviEffect {
+
+    data class NavigateToDetail(val item: VideoContentInfo) : BrowseEffect
+
+    data class HeroMetadataSelected(val item: VideoContentInfo) : BrowseEffect
+
+    data class ShowError(val message: String) : BrowseEffect
+}

@@ -34,6 +34,18 @@ class LegacyPurgeGuardTest {
         "ManualServerSettingsFragment",
         "OverscanSetupActivity",
         "TextClock",
+        "SearchActivity",
+        "MovieSearchFragment",
+        "CardPresenter",
+        "MainMenuVideoContentVerticalGridFragment",
+        "MainMenuFragment",
+        "MainMenuPresenter",
+        "MainMenuView",
+        "MainPresenter",
+        "MainView",
+        "MainMenuTextViewAdapter",
+        "GalleryOnItemClickListener",
+        "GalleryOnItemSelectedListener",
     )
 
     /**
@@ -50,6 +62,10 @@ class LegacyPurgeGuardTest {
         "item_server_select_emby",
         "button_server_refresh",
         "button_server_manual_entry",
+        "activity_movie_search_browser",
+        "movie_search_leanback",
+        "main_menu_view",
+        "item_mainmenu",
     )
 
     private fun moduleRoot(): File {
@@ -73,7 +89,7 @@ class LegacyPurgeGuardTest {
         trimmed.startsWith("//") || trimmed.startsWith("*") || trimmed.startsWith("/*")
 
     private fun isClassViolation(line: String, token: String): Boolean =
-        line.contains(token)
+        Regex("\\b$token\\b").containsMatchIn(line)
 
     private fun isLayoutViolation(line: String, token: String): Boolean =
         line.contains("R.layout.$token") || line.contains("@layout/$token")

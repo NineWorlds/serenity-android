@@ -30,7 +30,6 @@ import us.nineworlds.serenity.common.domain.repository.ServerRepositoryImpl;
 import us.nineworlds.serenity.core.logger.Logger;
 import us.nineworlds.serenity.core.logger.TimberLogger;
 import us.nineworlds.serenity.core.util.TimeUtil;
-import us.nineworlds.serenity.fragments.mainmenu.MainMenuPresenter;
 import us.nineworlds.serenity.injection.ForMediaServers;
 import us.nineworlds.serenity.injection.ForVideoQueue;
 import us.nineworlds.serenity.injection.modules.providers.VideoPlayerIntentUtilsProvider;
@@ -54,7 +53,6 @@ public class SerenityModule extends Module {
         .providesSingleton();
     bind(OkHttpClient.class).toInstance(new OkHttpClient.Builder().build());
     bind(Logger.class).toInstance(new TimberLogger());
-    bind(MainMenuPresenter.class).to(MainMenuPresenter.class);
     bind(DetailsMVPPresenter.class).to(DetailsMVPPresenter.class);
     bind(ServerRepository.class).to(ServerRepositoryImpl.class);
     bind(PreferencesRepository.class).to(PreferencesRepositoryImpl.class);

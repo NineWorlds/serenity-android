@@ -4,6 +4,7 @@ import toothpick.Toothpick
 import us.nineworlds.serenity.common.annotations.InjectionConstants
 import us.nineworlds.serenity.common.domain.repository.PreferencesRepository
 import us.nineworlds.serenity.common.domain.repository.ServerRepository
+import us.nineworlds.serenity.core.repository.SearchRepository
 import us.nineworlds.serenity.core.repository.SettingsRepository
 
 /**
@@ -27,5 +28,13 @@ internal object ServiceLocator {
 
     val settingsRepository: SettingsRepository by lazy {
         scope.getInstance(SettingsRepository::class.java)
+    }
+
+    val searchRepository: SearchRepository by lazy {
+        scope.getInstance(SearchRepository::class.java)
+    }
+
+    val categoryRepository: us.nineworlds.serenity.core.repository.CategoryRepository by lazy {
+        scope.getInstance(us.nineworlds.serenity.core.repository.CategoryRepository::class.java)
     }
 }

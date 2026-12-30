@@ -50,6 +50,9 @@ tasks.register('jacocoTestReport', JacocoReport) {
             excludes: fileFilter) + fileTree(
             dir: "$buildDir/tmp/kotlin-classes/debug",
             includes: ['us/nineworlds/serenity/**'],
+            excludes: fileFilter) + fileTree(
+            dir: "$buildDir/intermediates/built_in_kotlinc/debug/compileDebugKotlin/classes",
+            includes: ['us/nineworlds/serenity/**'],
             excludes: fileFilter))
 
     // sources

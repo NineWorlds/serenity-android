@@ -105,12 +105,12 @@
                 android:theme="@style/Theme.AppTheme.FullScreen" />
 
         <activity
-                android:name=".ui.leanback.search.SearchActivity"
+                android:name=".ui.activity.SearchComposeActivity"
                 android:hardwareAccelerated="true"
                 android:icon="@drawable/serenity_androidtv_banner"
                 android:label="Search"
                 android:screenOrientation="sensorLandscape"
-                android:theme="@style/Theme.Leanback" />
+                android:theme="@style/Theme.AppTheme.FullScreen" />
 
         <activity
                 android:name=".ui.video.player.ExoplayerVideoActivity"

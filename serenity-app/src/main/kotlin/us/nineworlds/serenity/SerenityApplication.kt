@@ -57,7 +57,6 @@ import us.nineworlds.serenity.emby.server.EmbyServerDiscover
 import us.nineworlds.serenity.injection.ForMediaServers
 import us.nineworlds.serenity.injection.modules.AndroidModule
 import us.nineworlds.serenity.injection.modules.LoginModule
-import us.nineworlds.serenity.injection.modules.MainPresenterModule
 import us.nineworlds.serenity.injection.modules.SerenityModule
 
 /**
@@ -97,7 +96,6 @@ open class SerenityApplication : Application() {
             AndroidModule(this),
             SerenityModule(),
             LoginModule(),
-            MainPresenterModule()
         )
         Toothpick.inject(this, scope)
     }

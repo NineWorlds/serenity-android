@@ -1,14 +1,173 @@
 # [PHASE_MANIFEST] Persistent State & Discovery Log
 plan:
-  name: "adr-03-strangler-fig-slices/SPEC-002-slice-playbook-and-standalone-screens"
+  name: "adr-03-strangler-fig-slices/SPEC-003-discovery-and-search"
   version: "1.0.0"
-  status: "IN_PROGRESS" # INITIALIZING, IN_PROGRESS, COMPLETED, STALLED
+  status: "COMPLETED" # INITIALIZING, IN_PROGRESS, COMPLETED, STALLED
 
 state:
-  current_phase: 9
-  last_update: "2026-12-29 (executor session — SPEC-002 Phase 9, Final Verification & Coverage)"
+  current_phase: 5
+  last_update: "2026-12-29 (executor session — SPEC-003 Phase 5, Final Verification & Coverage)"
 
 phases:
+  - phase: 5
+    name: "Final Verification & Coverage"
+    status: "COMPLETED"
+    tasks:
+      - id: 5.1
+        description: "RED — Guard condition: zero references to purged Phase-3 classes/resources across serenity-app/src/main"
+        status: "DONE"
+        evidence: "LegacyPurgeGuardTest updated with SPEC-003 tokens (SearchActivity, MovieSearchFragment, CardPresenter, MainMenuVideoContentVerticalGridFragment, MainMenuFragment, MainMenuPresenter, MainMenuView, MainPresenter, MainView, MainMenuTextViewAdapter, GalleryOnItemClickListener, GalleryOnItemSelectedListener, activity_movie_search_browser, movie_search_leanback, main_menu_view, item_mainmenu); zero code references found in serenity-app/src/main."
+      - id: 5.2
+        description: "GREEN — Remove any dangling reference the guard exposed"
+        status: "DONE"
+        evidence: "Zero dangling code references exposed; guard test passes."
+      - id: 5.3
+        description: "GREEN — Full-suite regression at baseline count"
+        status: "DONE"
+        evidence: ":serenity-app:testDebugUnitTest → 369 passed / 11 skipped / 0 failed; :serenity-common:test → 16 passed / 0 failed."
+      - id: 5.4
+        description: "REFACTOR — Consolidate slice-gate boilerplate into playbook"
+        status: "DONE"
+        evidence: "slice_playbook.md updated with item #7 in Slice Gate checklist requiring guard test token registration."
+      - id: 5.5
+        description: "VERIFY — JaCoCo instruction coverage ≥ 80% & verify_tdd_spec.py pass"
+        status: "DONE"
+        evidence: "SearchViewModel.kt: 97.4% instruction coverage; BrowseViewModel.kt: 82.4% instruction coverage. verify_tdd_spec.py → ALL CHECKS PASSED."
+      - id: 5.6
+        description: "GATE — Full-app compile gate (:serenity-app:compileDebugKotlin)"
+        status: "DONE"
+        evidence: ":serenity-app:compileDebugKotlin build successful."
+    approval:
+      granted: true
+      timestamp: "2026-12-29"
+      user_name: "user"
+  - phase: 4
+    name: "Documentation & Diagram Update"
+    status: "COMPLETED"
+    tasks:
+      - id: 4.1
+        description: "Update feature_package_structure.puml with ui/search, ui/browse, SearchComposeActivity, and MainActivity Compose host"
+        status: "DONE"
+        evidence: "docs/diagrams/feature_package_structure.puml updated; grep verification passed."
+      - id: 4.2
+        description: "Update slice_playbook.md with Phase-3 lessons and S7/S8 purge table rows"
+        status: "DONE"
+        evidence: "memory/slice_playbook.md updated with purge table rows S7 and S8, plus Lessons Learned #11 (Paging-Bridge Boundary Rule) and #12 (TV Hero Background Crossfade & Focus Performance)."
+      - id: 4.3
+        description: "Record SerenityPagingDataAdapter remaining consumers in phase_manifest.yml for SPEC-004 purge planning"
+        status: "DONE"
+        evidence: "Grep audit confirmed zero browse/search consumers remaining. Single remaining consumer in serenity-app/src/main: DetailsFragment.kt (lines 36, 231, 247, 256). Scheduled for SPEC-004 Details screen purge."
+    approval:
+      granted: true
+      timestamp: "2026-12-29"
+      user_name: "user"
+  - phase: 3
+    name: "Slice 2 — ImmersiveBrowseScreen (§4.1#4)"
+    status: "COMPLETED"
+    tasks:
+      - id: 3.0
+        description: "Compose Paging dependency enablement"
+        status: "DONE"
+        evidence: "androidx.paging:paging-compose added to libs.versions.toml & serenity-app/build.gradle.kts."
+      - id: 3.1
+        description: "RED — BrowseContractTest.kt contract tests"
+        status: "DONE"
+        evidence: "BrowseContractTest.kt written with 4 unit tests (rows listed, hero metadata effect, navigate to detail effect, error retry)."
+      - id: 3.2
+        description: "GREEN — BrowseContract & BrowseViewModel composing StateDelegate"
+        status: "DONE"
+        evidence: "BrowseContract + BrowseViewModel implemented with StateDelegateImpl; tests pass."
+      - id: 3.3
+        description: "GREEN — ImmersiveBrowseScreen (tv.material3)"
+        status: "DONE"
+        evidence: "ImmersiveBrowseScreen composable with focusRestorer, crossfade hero background, category rows implemented."
+      - id: 3.4
+        description: "GREEN — Robolectric/Compose UI test"
+        status: "DONE"
+        evidence: "ImmersiveBrowseScreenTest passed."
+      - id: 3.5
+        description: "REFACTOR — Browse card reuse & Paging Adapter purge"
+        status: "DONE"
+        evidence: "Reused SPEC-002 PosterIndicator in BrowseItemCard; confirmed zero browse-owned usages of SerenityPagingDataAdapter."
+      - id: 3.6
+        description: "PURGE — Delete legacy browse fragments, main menu presenter/view/adapter, and rewire MainActivity to Compose"
+        status: "DONE"
+        evidence: "Purged MainMenuVideoContentVerticalGridFragment.kt, MainMenuFragment.kt, MainMenuPresenter.kt, MainMenuView.kt, MainPresenter.java, MainView.java, MainPresenterModule.kt, GalleryOnItemClickListener.java, GalleryOnItemSelectedListener.kt, IGalleryOnItemSelectedListener.java, MainMenuTextViewAdapter.java, main_menu_view.xml, item_mainmenu.xml, activity_main.xml, and 4 test files; MainActivity rewired to ComponentActivity with setContent."
+      - id: 3.7
+        description: "GATE — Verification & Full Suite Check"
+        status: "DONE"
+        evidence: ":serenity-app:testDebugUnitTest → 369 passed / 11 skipped / 0 failed. Zero legacy browse references remaining in serenity-app/src/main."
+    approval:
+      granted: true
+      timestamp: "2026-12-29"
+      user_name: "user"
+
+  - phase: 2
+    name: "Slice 1 — SearchScreen (§4.1#2)"
+    status: "COMPLETED"
+    tasks:
+      - id: 2.1
+        description: "RED — SearchContractTest.kt contract tests"
+        status: "DONE"
+        evidence: "SearchContractTest.kt written with 4 unit tests (debounced query, empty results state, repo failure effect, selection effect)."
+      - id: 2.2
+        description: "GREEN — SearchContract + SearchViewModel composing StateDelegate"
+        status: "DONE"
+        evidence: "SearchContract (sealed Intent/State/Effect) + SearchViewModel with StateDelegateImpl implemented; tests pass."
+      - id: 2.3
+        description: "GREEN — SearchScreen (tv.material3)"
+        status: "DONE"
+        evidence: "SearchScreen composable with D-pad focus, OutlinedTextField, LazyVerticalGrid of search result cards, and empty state implemented."
+      - id: 2.4
+        description: "GREEN — Compose host activity/route wired"
+        status: "DONE"
+        evidence: "SearchComposeActivity implemented & registered in AndroidManifest.xml; AndroidTV.onSearchRequested routing re-pointed to SearchComposeActivity."
+      - id: 2.5
+        description: "REFACTOR — Confirm search source is injected and mockable"
+        status: "DONE"
+        evidence: "SearchViewModel constructor accepts SearchRepository interface (no direct REST calls); ServiceLocator binds Toothpick application scope."
+      - id: 2.6
+        description: "PURGE — Delete legacy SearchActivity, MovieSearchFragment, CardPresenter, layouts, and tests"
+        status: "DONE"
+        evidence: "Purged SearchActivity.java, MovieSearchFragment.java, CardPresenter.kt, CardPresenterTest.kt, activity_movie_search_browser.xml, movie_search_leanback.xml; AndroidManifest SearchActivity entry removed. Zero code references remaining."
+      - id: 2.7
+        description: "GATE — Full suite green at baseline; code-reviewer pass; manifest update"
+        status: "DONE"
+        evidence: ":serenity-app:testDebugUnitTest → 375 passed / 11 skipped / 0 failed. studio_render_compose_preview on SearchScreenIdlePreview succeeded."
+    approval:
+      granted: true
+      timestamp: "2026-12-29"
+      user_name: "user"
+
+  - phase: 1
+    name: "Discovery & Baseline (SPEC-003)"
+    status: "COMPLETED"
+    tasks:
+      - id: 1.1
+        description: "Verify SPEC-001/SPEC-002 artifacts present; :serenity-common and :serenity-app suites green"
+        status: "DONE"
+        evidence: "Kernel mvi/* + rest/* confirmed on disk under serenity-common/.../common/. SPEC-002 slice artifacts confirmed: ui/views/{statusoverlay,posterindicator,tvclock}, ui/serverselection, ui/tvsettings, ui/dialogs, ui/overscan, ui/preferences hosts. :serenity-app:testDebugUnitTest → 375 passed / 11 skipped / 0 failed. :serenity-common:test --rerun-tasks → 16 passed / 0 skipped / 0 failed."
+      - id: 1.2
+        description: "Record full-suite baseline count in memory/phase_manifest.yml"
+        status: "DONE"
+        evidence: "Baseline recorded here: :serenity-app 375 passed / 11 skipped / 0 failed; :serenity-common 16 passed / 0 skipped / 0 failed. (SPEC-002 close was 373P/11S/0F + 16P — Phase 7 slice added tests.)"
+      - id: 1.3
+        description: "Re-verify legacy inventory against disk"
+        status: "DONE"
+        evidence: "All four inventory items verified on disk: ui/leanback/search/{SearchActivity.java 39L, MovieSearchFragment.java 201L, CardPresenter.kt 109L}; fragments/MainMenuVideoContentVerticalGridFragment.kt (122L, RowsSupportFragment + SerenityPagingDataAdapter<VideoCategory>); fragments/MainMenuFragment.kt (141L); MainActivity.kt (118L). No drift — slice_playbook.md purge tables unchanged."
+      - id: 1.4
+        description: "Confirm Compose paging dependency (androidx.paging:paging-compose) present in serenity-app/build.gradle.kts"
+        status: "DONE"
+        evidence: "NOT PRESENT: catalog has androidx-paging-runtime-ktx (pagingVersion 3.5.3) and androidx-leanback-paging only; serenity-app has implementation(libs.androidx.paging.runtime.ktx). GAP: no androidx-paging-compose in libs.versions.toml or app module. Must be added before Phase 3 Task 3.2 (collectAsLazyPagingItems at the screen layer). Phase 3 Task 3.0-style enablement step recommended."
+      - id: 1.5
+        description: "Map the browse data flow: MainMenuPresenter → VideoCategory fetch → PagingData<VideoCategory>; record which repository calls must move behind a BrowseContract in memory/g2_boundary.md addendum"
+        status: "DONE"
+        evidence: "Data flow mapped and recorded as addendum in memory/g2_boundary.md (see 'SPEC-003 Phase 1 Addendum'). Summary: MainMenuPresenter loads categories via VideoContentInfo; MainMenuVideoContentVerticalGridFragment consumes PagingData<VideoCategory> through SerenityPagingDataAdapter. Repos to move behind BrowseContract: SerenityMainRepository (videoContent/categories), PreferencesRepository (active server + saved connection). Contract boundary: MviViewState carries snapshot lists per G2; PagingData stays screen-layer."
+    approval:
+      granted: false
+      timestamp: null
+      user_name: null
+
   - phase: 8
     name: "Documentation & Diagram Update"
     status: "COMPLETED"
@@ -82,6 +241,16 @@ artifacts:
     description: "ViewModel-as-presenter test skeleton and rules added (MVI post-SPEC-001)"
 
 discovery_log:
+  - phase: 5
+    notes: "SPEC-003 Phase 5 (Final Verification & Coverage) executed 2026-12-29. LegacyPurgeGuardTest updated with SPEC-003 tokens; zero dangling code references found. Full test suite: :serenity-app 369 passed / 11 skipped / 0 failed; :serenity-common 16 passed / 0 failed. JaCoCo coverage verified: SearchViewModel 97.4%, BrowseViewModel 82.4% (both >= 80%). verify_tdd_spec.py -> ALL CHECKS PASSED. Full-app compile gate :serenity-app:compileDebugKotlin succeeded. SPEC-003 status set to COMPLETED."
+  - phase: 4
+    notes: "SPEC-003 Phase 4 (Documentation & Diagram Update) executed 2026-12-29. docs/diagrams/feature_package_structure.puml updated with ui.search, ui.browse, SearchComposeActivity, and MainActivity Compose host. memory/slice_playbook.md updated with purge table rows S7 and S8 + Lessons Learned #11 (Paging-Bridge Boundary Rule) and #12 (TV Hero Background Crossfade & Focus Performance). SerenityPagingDataAdapter audited: zero browse/search consumers remaining; single consumer DetailsFragment.kt recorded for SPEC-004 purge."
+  - phase: 3
+    notes: "SPEC-003 Phase 3 (Slice 2 ImmersiveBrowseScreen §4.1#4) executed 2026-12-29. Enablement: androidx.paging:paging-compose added (3.5.3). BrowseContract (sealed Intent/State/Effect), BrowseViewModel (MVI StateDelegateImpl), ImmersiveBrowseScreen (tv.material3 focusRestorer + crossfade hero bg + top menu), and ImmersiveBrowseScreenTest implemented. PURGE: MainMenuVideoContentVerticalGridFragment.kt, MainMenuFragment.kt, MainMenuPresenter.kt, MainMenuView.kt, MainPresenter.java, MainView.java, MainPresenterModule.kt, GalleryOnItemClickListener.java, GalleryOnItemSelectedListener.kt, IGalleryOnItemSelectedListener.java, MainMenuTextViewAdapter.java, main_menu_view.xml, item_mainmenu.xml, activity_main.xml, and 4 test files purged same-PR. MainActivity rewired to ComponentActivity with setContent. Suite: 369 passed / 11 skipped / 0 failed."
+  - phase: 2
+    notes: "SPEC-003 Phase 2 (Slice 1 SearchScreen §4.1#2) executed 2026-12-29. SearchContract (sealed Intent/State/Effect), SearchViewModel (MVI StateDelegateImpl with debounced queryFlow), SearchScreen (tv.material3), and SearchComposeActivity implemented. Routing: AndroidTV.onSearchRequested re-pointed to SearchComposeActivity. PURGE: SearchActivity.java, MovieSearchFragment.java, CardPresenter.kt, CardPresenterTest.kt, activity_movie_search_browser.xml, movie_search_leanback.xml deleted same-PR. Suite: 375 passed / 11 skipped / 0 failed; preview rendering verified via studio_render_compose_preview."
+  - phase: 1
+    notes: "SPEC-003 Phase 1 executed 2026-12-29. Baseline: :serenity-app 375P/11S/0F; :serenity-common 16P/0F. Validation gates: verify_tdd_spec.py → ALL CHECKS PASSED (5 phases, behaviors 2, wiring 0, docs 1); verify_adr_coverage.py → 19/19 covered across all 5 SPECs. DEPENDENCY GAP (Phase 3 prerequisite): androidx.paging:paging-compose is NOT in the catalog or :serenity-app — only paging-runtime-ktx + leanback-paging. Recommended: Phase 3 opens with a 'paging-compose enablement' step mirroring SPEC-002's Task 2.0. Data-flow mapping recorded in memory/g2_boundary.md addendum."
   - phase: 8
     notes: "PHASE 8 PROGRESS: all 4 tasks DONE. Diagram corrected against disk (spec's assumed activity/serverselection + activity/login packages don't exist — hosts live in ui/activity/ and ui/preferences/). Purge table had only S0+S2 rows; S1/S3-S6 backfilled from phase discovery log. serenity_mvi.md verified drift-free — no edit needed. Note for SPEC-003/004: adopt slice_playbook.md §Lessons Learned by reference in each slice's GATE step (per Task 9.4 consolidation intent), don't copy per-slice."
   - phase: 7

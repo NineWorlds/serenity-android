@@ -109,13 +109,13 @@
 Replaces `SearchActivity.java` + `MovieSearchFragment.java` + `CardPresenter.kt`. D-pad IME preview + results grid. Reuses SPEC-002's PosterIndicator for result cards where applicable.
 
 ### Tasks
-- [ ] Task 2.1: **RED** — `SearchContractTest.kt`: empty-query → idle; query-changed → results-listed (faked search source); no-results → explicit empty state; result-selected → navigate effect (intent carries video id). Pure JVM, MockK. Verify compile failure. ✗
-- [ ] Task 2.2: **GREEN** — `SearchContract` (sealed Intent/State/Effect) + `SearchViewModel` composing `StateDelegate`. Suite green. ✓
-- [ ] Task 2.3: **GREEN** — `SearchScreen` (tv.material3): D-pad-navigable text field with live preview, results `LazyGrid`, empty-state composable. ✓
-- [ ] Task 2.4: **GREEN** — Compose host activity/route wired; `AndroidTV.onSearchRequested` routing points at the new screen. ✓
-- [ ] Task 2.5: **REFACTOR** — Confirm search source is injected (constructor) and mockable; no direct REST client usage in ViewModel.
-- [ ] Task 2.6: **PURGE** — Same-PR: delete `SearchActivity.java`, `MovieSearchFragment.java`, search-owned `CardPresenter.kt` usages, their layouts, and their tests.
-- [ ] Task 2.7: **GATE** — Full suite green at baseline; code-reviewer pass; manifest update.
+- [x] Task 2.1: **RED** — `SearchContractTest.kt`: empty-query → idle; query-changed → results-listed (faked search source); no-results → explicit empty state; result-selected → navigate effect (intent carries video id). Pure JVM, MockK. Verify compile failure. ✗
+- [x] Task 2.2: **GREEN** — `SearchContract` (sealed Intent/State/Effect) + `SearchViewModel` composing `StateDelegate`. Suite green. ✓
+- [x] Task 2.3: **GREEN** — `SearchScreen` (tv.material3): D-pad-navigable text field with live preview, results `LazyGrid`, empty-state composable. ✓
+- [x] Task 2.4: **GREEN** — Compose host activity/route wired; `AndroidTV.onSearchRequested` routing points at the new screen. ✓
+- [x] Task 2.5: **REFACTOR** — Confirm search source is injected (constructor) and mockable; no direct REST client usage in ViewModel.
+- [x] Task 2.6: **PURGE** — Same-PR: delete `SearchActivity.java`, `MovieSearchFragment.java`, search-owned `CardPresenter.kt` usages, their layouts, and their tests.
+- [x] Task 2.7: **GATE** — Full suite green at baseline; code-reviewer pass; manifest update.
 
 ### Verification
 ```bash
@@ -133,13 +133,13 @@ grep -rn "MovieSearchFragment\|ui.leanback.search" serenity-app/src/main --inclu
 The highest-traffic surface. Replaces `MainMenuVideoContentVerticalGridFragment.kt` (RowsSupportFragment + paging adapter) with Compose TV lazy rows: `focusRestorer()` per row, `LocalBringIntoViewSpec` for D-pad scroll alignment, animated hero background driven by focused-item metadata. `MainMenuFragment.kt` and `MainActivity` menu hosting migrate as part of this slice's routing swap (MainActivity remains the entry activity but its menu content becomes the Compose screen).
 
 ### Tasks
-- [ ] Task 3.1: **RED** — `BrowseContractTest.kt`: categories-loaded → rows-listed; row-focused → hero-metadata-selected effect; item-selected → navigate-to-details effect (carries `VideoCategoryInfo` id); refresh/pull-to-retry error state. Pure JVM, MockK paging fakes. ✗
-- [ ] Task 3.2: **GREEN** — `BrowseContract` + `BrowseViewModel` composing `StateDelegate`; paging collected via `collectAsLazyPagingItems` at the screen layer (paging stays out of the contract — state carries snapshot lists per G2). Suite green. ✓
-- [ ] Task 3.3: **GREEN** — `ImmersiveBrowseScreen`: `LazyVerticalGrid`/rows with `focusRestorer()`, `LocalBringIntoViewSpec`, hero background crossfade on focus change (tv.material3). ✓
-- [ ] Task 3.4: **GREEN** — Robolectric/Compose UI test: rows render, D-pad focus moves, hero background swaps on focus. ✓
-- [ ] Task 3.5: **REFACTOR** — Confirm browse card reuses SPEC-002 `PosterIndicator` (no duplicated indicator logic); confirm `SerenityPagingDataAdapter` now has zero browse-owned usages.
-- [ ] Task 3.6: **PURGE** — Same-PR: delete `MainMenuVideoContentVerticalGridFragment.kt`, `MainMenuFragment.kt` (menu content migrated), browse-owned layouts; MainActivity rewired (its Moxy `MainPresenter` and menu-gallery code path deleted; activity becomes a thin Compose host or is folded into the routing point — executor decides per ADR-01 activity-first rules and records the decision in `memory/phase_manifest.yml`).
-- [ ] Task 3.7: **GATE** — Full suite green at baseline; code-reviewer pass; manifest update. ✓
+- [x] Task 3.1: **RED** — `BrowseContractTest.kt`: categories-loaded → rows-listed; row-focused → hero-metadata-selected effect; item-selected → navigate-to-details effect (carries `VideoCategoryInfo` id); refresh/pull-to-retry error state. Pure JVM, MockK paging fakes. ✗
+- [x] Task 3.2: **GREEN** — `BrowseContract` + `BrowseViewModel` composing `StateDelegate`; paging collected via `collectAsLazyPagingItems` at the screen layer (paging stays out of the contract — state carries snapshot lists per G2). Suite green. ✓
+- [x] Task 3.3: **GREEN** — `ImmersiveBrowseScreen`: `LazyVerticalGrid`/rows with `focusRestorer()`, `LocalBringIntoViewSpec`, hero background crossfade on focus change (tv.material3). ✓
+- [x] Task 3.4: **GREEN** — Robolectric/Compose UI test: rows render, D-pad focus moves, hero background swaps on focus. ✓
+- [x] Task 3.5: **REFACTOR** — Confirm browse card reuses SPEC-002 `PosterIndicator` (no duplicated indicator logic); confirm `SerenityPagingDataAdapter` now has zero browse-owned usages.
+- [x] Task 3.6: **PURGE** — Same-PR: delete `MainMenuVideoContentVerticalGridFragment.kt`, `MainMenuFragment.kt` (menu content migrated), browse-owned layouts; MainActivity rewired (its Moxy `MainPresenter` and menu-gallery code path deleted; activity becomes a thin Compose host or is folded into the routing point — executor decides per ADR-01 activity-first rules and records the decision in `memory/phase_manifest.yml`).
+- [x] Task 3.7: **GATE** — Full suite green at baseline; code-reviewer pass; manifest update. ✓
 
 ### Verification
 ```bash
@@ -154,9 +154,9 @@ grep -rn "MainMenuVideoContentVerticalGridFragment\|MainMenuFragment" serenity-a
 ## Phase 4: Documentation & Diagram Update
 
 ### Tasks
-- [ ] Task 4.1: **OTHER** — Update `feature_package_structure.puml` with `activity/search/` and `activity/browse/` (or `activity/main/` — record actual) trees; same-PR doc rule.
-- [ ] Task 4.2: **OTHER** — Update `memory/slice_playbook.md` with Phase-3 lessons (paging-bridge pattern, hero-background perf notes) for SPEC-004.
-- [ ] Task 4.3: **OTHER** — Record any `SerenityPagingDataAdapter` remaining consumers (expected: details only) in `memory/phase_manifest.yml` for SPEC-004 purge planning.
+- [x] Task 4.1: **OTHER** — Update `feature_package_structure.puml` with `activity/search/` and `activity/browse/` (or `activity/main/` — record actual) trees; same-PR doc rule. ✓
+- [x] Task 4.2: **OTHER** — Update `memory/slice_playbook.md` with Phase-3 lessons (paging-bridge pattern, hero-background perf notes) for SPEC-004. ✓
+- [x] Task 4.3: **OTHER** — Record any `SerenityPagingDataAdapter` remaining consumers (expected: details only) in `memory/phase_manifest.yml` for SPEC-004 purge planning. ✓
 
 ### Verification
 ```bash
@@ -170,12 +170,12 @@ grep -n "browse\|search" docs/feature_package_structure.puml   # expected: non-e
 ## Phase 5: Final Verification & Coverage
 
 ### Tasks
-- [ ] Task 5.1: **RED** — Guard condition: zero references to purged Phase-3 classes/resources (`MovieSearchFragment`, `MainMenuVideoContentVerticalGridFragment`, `MainMenuFragment`, search/browse-owned layouts) across `serenity-app/src/main`. Verify RED if dangling refs exist. ✗
-- [ ] Task 5.2: **GREEN** — Remove any dangling reference the guard exposed. Verify GREEN. ✓
-- [ ] Task 5.3: **GREEN** — Full-suite regression — green at baseline count; record in `memory/phase_manifest.yml`. ✓
-- [ ] Task 5.4: **REFACTOR** — Consolidate any duplicated slice-gate boilerplate discovered across SPEC-002/003 into the playbook.
-- [ ] Task 5.5: **VERIFY** — JaCoCo: `SearchViewModel`/`BrowseViewModel` instruction coverage ≥ 80%; `verify_tdd_spec.py` on this spec → `✅ ALL CHECKS PASSED`.
-- [ ] Task 5.6: **GATE** — Full-app compile: `:serenity-app:compileDebugKotlin` must succeed (compiles the complete app graph: `:serenity-app`, `:emby-lib`, `:jellyfin-lib`, `:serenity-common`). Module-scoped test greens are NOT completion evidence — SPEC-001 Phase 9 proved a module suite can stay green while its Java sources silently drop out of the build and break downstream modules. Record result in `memory/phase_manifest.yml`. ✓
+- [x] Task 5.1: **RED** — Guard condition: zero references to purged Phase-3 classes/resources (`MovieSearchFragment`, `MainMenuVideoContentVerticalGridFragment`, `MainMenuFragment`, search/browse-owned layouts) across `serenity-app/src/main`. Verify RED if dangling refs exist. ✗
+- [x] Task 5.2: **GREEN** — Remove any dangling reference the guard exposed. Verify GREEN. ✓
+- [x] Task 5.3: **GREEN** — Full-suite regression — green at baseline count; record in `memory/phase_manifest.yml`. ✓
+- [x] Task 5.4: **REFACTOR** — Consolidate any duplicated slice-gate boilerplate discovered across SPEC-002/003 into the playbook. ✓
+- [x] Task 5.5: **VERIFY** — JaCoCo: `SearchViewModel`/`BrowseViewModel` instruction coverage ≥ 80%; `verify_tdd_spec.py` on this spec → `✅ ALL CHECKS PASSED`. ✓
+- [x] Task 5.6: **GATE** — Full-app compile: `:serenity-app:compileDebugKotlin` must succeed (compiles the complete app graph: `:serenity-app`, `:emby-lib`, `:jellyfin-lib`, `:serenity-common`). Module-scoped test greens are NOT completion evidence — SPEC-001 Phase 9 proved a module suite can stay green while its Java sources silently drop out of the build and break downstream modules. Record result in `memory/phase_manifest.yml`. ✓
 
 ### Verification
 ```bash
