@@ -28,7 +28,14 @@
 # Findings intersecting the change set are written to
 # build/reports/lint-staged-violations.txt (repo-root build dir) in an
 # LLM-friendly format: file, issue id, severity, message, and line number
-# per finding, grouped into BLOCKING and ADVISORY sections.
+# per finding, grouped into BLOCKING, ADVISORY, and CONTEXT sections. Findings
+# in a staged file but outside every staged hunk span are CONTEXT (R4): they
+# never block, whatever their severity.
+#
+# Wiring guard (R6): a staged diff that drops lintChecks(project(":lint-rules"))
+# from a wired module's build file emits a synthetic blocking finding
+# LintWiringRemoved (whole-file content match, not diff-line matching, to keep
+# reformat-only edits from tripping it).
 #
 # Modules with lint enabled. Only the modules that contain staged files are
 # linted. Edit this mapping when the module set changes.
@@ -59,6 +66,9 @@ LINT_MODULE_TASKS = {
 # else is advisory; unknown strings fail open (advisory) with a warning.
 BLOCKING_SEVERITIES = frozenset(("Error", "Fatal"))
 KNOWN_ADVISORY_SEVERITIES = frozenset(("Warning", "Informational"))
+
+# Exact wiring line whose removal blinds the gate (build-file guard, R6).
+LINT_CHECKS_LINE = 'lintChecks(project(":lint-rules"))'
 
 KOTLIN_EXTENSIONS = (".kt", ".kts")
 UNSTAGED_DIFF_FILE = ".git/unstaged-lint-git-hook.diff"
@@ -219,6 +229,49 @@ def parse_lint_report(module, repo_root):
     return findings
 
 
+def lint_wiring_removals():
+    """Staged build files that drop the lintChecks wiring (post-image check).
+
+    Compares the HEAD blob against the staged blob: if the file contained the
+    lintChecks line at HEAD and no longer does in the index, the wiring has
+    been removed. Whole-file content match, chosen over diff-line matching so
+    reformat-only edits cannot false-positive (SPEC-06 R5).
+    """
+    output = git("diff", "--cached", "--no-renames", "--name-only")
+    removed = []
+    for path in output.splitlines():
+        path = path.strip()
+        if os.path.basename(path) not in ("build.gradle.kts", "build.gradle"):
+            continue
+        head = subprocess.run(
+            ["git", "show", "HEAD:{}".format(path)], capture_output=True, text=True
+        )
+        if head.returncode != 0:
+            continue
+        index = subprocess.run(
+            ["git", "show", ":{}".format(path)], capture_output=True, text=True
+        )
+        has_now = index.returncode == 0 and LINT_CHECKS_LINE in index.stdout
+        if LINT_CHECKS_LINE in head.stdout and not has_now:
+            removed.append(path)
+    return removed
+
+
+def wiring_removal_finding(path):
+    """Synthetic BLOCKING finding for a lint-wiring removal (R6)."""
+    return {
+        "path": path,
+        "line": 0,
+        "rule": "LintWiringRemoved",
+        "severity": "Error",
+        "tier": "BLOCKING",
+        "message": (
+            "Staged change removes lintChecks(project(\":lint-rules\")) "
+            "from this build file; the commit-time lint gate would go blind."
+        ),
+    }
+
+
 def staged_hunk_spans():
     """Full new-side line span of every hunk, per staged Kotlin file.
 
@@ -257,7 +310,7 @@ def violation_in_change_set(violation, spans):
     return False
 
 
-def write_report(blocking, advisory, staged_paths):
+def write_report(blocking, advisory, context):
     """Write the LLM-facing findings report. Returns the report text."""
     lines = []
     lines.append("LINT PRE-COMMIT VIOLATIONS")
@@ -278,6 +331,15 @@ def write_report(blocking, advisory, staged_paths):
             )
         )
     lines.append("")
+    lines.append("CONTEXT FINDINGS (staged file, outside changed lines - not blocking)")
+    lines.append("---------------------------------------------------------------------")
+    for finding in sorted(context, key=lambda v: (v["path"], v["line"])):
+        lines.append(
+            "  [CONTEXT] [L{}] [{}] {} | {}".format(
+                finding["line"], finding["severity"], finding["rule"], finding["path"]
+            )
+        )
+    lines.append("")
 
     def emit(findings, tag_for):
         current_file = None
@@ -292,13 +354,8 @@ def write_report(blocking, advisory, staged_paths):
                 )
             )
 
-    def advisory_tag(finding):
-        if finding["path"] not in staged_paths:
-            return "CONTEXT"
-        return "ADVISORY"
-
     emit(blocking, lambda finding: "BLOCKING")
-    emit(advisory, advisory_tag)
+    emit(advisory, lambda finding: "ADVISORY")
     lines.append("")
     if blocking:
         lines.append(
@@ -348,6 +405,8 @@ def main():
     for path in staged:
         print(path)
 
+    wiring_removals = lint_wiring_removals()
+
     stashed = stash_unstaged()
     try:
         if not run_lint(modules):
@@ -359,25 +418,26 @@ def main():
             all_findings.extend(parse_lint_report(module, repo_root))
 
         staged_paths = set(spans.keys())
-        blocking = [
-            f for f in all_findings
-            if f["tier"] == "BLOCKING" and violation_in_change_set(f, spans)
-        ]
+        blocking = []
         advisory = []
+        context = []
         for finding in all_findings:
-            if finding in blocking:
-                continue
-            if finding["path"] not in staged_paths:
-                continue
             if not violation_in_change_set(finding, spans):
-                advisory.append(finding)
-            elif finding["tier"] == "ADVISORY":
+                if finding["path"] in staged_paths:
+                    context.append(finding)
+                continue
+            if finding["tier"] == "BLOCKING":
+                blocking.append(finding)
+            else:
                 advisory.append(finding)
     finally:
         if stashed:
             restore_unstaged()
 
-    write_report(blocking, advisory, staged_paths)
+    for path in wiring_removals:
+        blocking.append(wiring_removal_finding(path))
+
+    write_report(blocking, advisory, context)
 
     if blocking:
         print(
