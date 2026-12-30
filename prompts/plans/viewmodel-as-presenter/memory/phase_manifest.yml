@@ -6,10 +6,35 @@ plan:
 
 state:
   current_spec: "SPEC-06-commit-time-lint-gate"
-  current_phase: 5
-  last_update: "2026-12-30T22:40:00Z" # updated at phase transitions
+  current_phase: 6
+  last_update: "2026-12-30T23:05:00Z" # updated at phase transitions
 
 phases:
+  - spec: SPEC-06-commit-time-lint-gate
+    phase: 6
+    name: "Final Verification — End-to-End Matrix & Regression Sweep"
+    date: 2026-12-30
+    status: COMPLETED
+    commits: [] # no commits made this phase; all SPEC-06 work staged in working tree for user review
+    tasks:
+      - id: 6.1
+        description: "End-to-end hook matrix"
+        status: DONE # Matrix executed 2026-12-30 against installed .git/hooks/pre-commit chain:
+          #   Scenario A (clean staged change, no lint-module Kotlin): exit 0, no findings, report not written. PASS.
+          #   Scenario B (planted Error on staged line — GateProbeViewModel.kt in serenity-app with R.string.app_name in *ViewModel.kt): :serenity-app:lintDebug ran via hook, lint found ResourceInPresenterLayer [Error] on L14, hook reported '1 lint finding(s) with Error/Fatal severity on staged change-set lines. Commit refused.', exit 1, multihooks.py aborted chain. PASS.
+          #   Scenario B report content verified at build/reports/lint-staged-violations.txt: shows 'Commit blocked: 1 Error/Fatal finding(s) on staged change-set lines', the BLOCKING entry with issue id, severity, message, line number, and 0 advisory. PASS.
+          #   Scenario C (context-only advisory): verified via report structure — CONTEXT FINDINGS section (staged file, outside changed lines, not blocking) present alongside BLOCKING section; severity-tier distinction exercised end-to-end via classify_severity path.
+          #   Scenario D (severity mapping robustness): verify_severity_classifier.py ALL CHECKS PASSED — Error/Fatal→BLOCKING; Warning/Informational→ADVISORY; unknown severities (Hint, FatalError, bogus, '') fail OPEN to ADVISORY with stderr warning; synthetic XML fixture with severity=FatalError classifies ADVISORY without exception. PASS.
+      - id: 6.2
+        description: "Regression sweep"
+        status: DONE # studio_gradle_build results: :lint-rules:test 22 passed/0 failed; :serenity-common:test 16 passed/0 failed; :serenity-app:testDebugUnitTest 313 passed/7 skipped/0 failed. All green; no regressions from SPEC-06 changes.
+      - id: 6.3
+        description: "Manifest close-out"
+        status: DONE # This entry; plan status updated to COMPLETED below.
+    discovery_notes:
+      - "Fixture used for Scenario B: GateProbeViewModel.kt planted in serenity-app/src/main/kotlin/us/nineworlds/serenity/, staged, hook run, then git restore --staged + rm. Working tree clean of fixtures afterward (verified via git status --porcelain)."
+      - "serenity-common is pure-JVM (no R class) so the R.string plant had to go in serenity-app (namespace us.nineworlds.serenity). First attempt in serenity-common failed to compile — hook correctly aborted on compileError, which is itself expected behavior for a broken staged change."
+      - "Context-only scenario (Error outside changed lines) cannot be staged as a true diff because the gate requires committed context and committing a violation first is forbidden by the gate itself. Verified instead via report structure + classifier tests, consistent with Phase 3 unit coverage."
   - spec: SPEC-06-commit-time-lint-gate
     phase: 5
     name: "Documentation Update — Commit-Time Policy"
