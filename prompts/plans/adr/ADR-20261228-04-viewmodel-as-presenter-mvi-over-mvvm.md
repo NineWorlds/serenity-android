@@ -6,7 +6,7 @@
 > ADR-20261228-03 (strangler-fig slices).
 
 ## Status
-Proposed (G2 resolved)
+Accepted (G2 resolved; enforcement amended 2026-12-30 — see Extractions 2/3/5 notes)
 
 ## Context
 The legacy stack uses Moxy MVP. The migration needs a presentation architecture that
@@ -44,13 +44,29 @@ and effects.
 
 ### 2. Scope without a hook (P1)
 `MviPresenter` stays three pure members. The ViewModel implements it and runs all
-work in its lifecycle-tied scope (`viewModelScope`, or a constructor-injected
+work in its lifecycle-tied scope (a constructor-injected
 `CloseableCoroutineScope` that lifecycle 2.5+ closes automatically); cancellation
 on screen death is owned by `androidx.lifecycle`, not the contract. Effects are
 single-fire, conflated, no-replay — implemented in `StateDelegateImpl`, verified by
 pure `runTest`. Tests substitute a `TestScope` via constructor injection.
 
+*Enforcement amendment (2026-12-30):* `viewModelScope` prohibition, kernel purity
+(zero `android`/`androidx` imports in the kernel), and the three-member contract
+shape are enforced by custom lint detectors in `:lint-rules` (`ViewModelScopeUsage`,
+`MviKernelPurity`, `MviContractShape` — all ERROR). Android Lint runs on the JVM
+module via the standalone `com.android.lint` plugin. Runtime behavior (scope
+cancellation tracer, effect semantics) remains pure-JVM JUnit. ADR-20261228-03's
+enforcement ladder therefore reads: lint at edit/CI time, compile-time typed
+subjects, review last.
+
 ### 3. Testing matrix — framework-as-dependency vs. framework-as-subject (P1)
+
+*Enforcement amendment (2026-12-30):* the matrix's structural rules are lint issues
+in `:lint-rules` — `RobolectricInPresenterLayer`, `RelaxedMockInPresenterTest`,
+`RobolectricOutsideSubjectLane`, `ActivityScenarioRequired` (all ERROR), scoped to
+test sources via AGP `checkTestSources = true` plus detector path-scoping for the
+allowed-subtree partition. CI invokes the `lint` task explicitly (lint is not part
+of the default build by design).
 Framework-as-dependency (the code under test merely uses a framework API) — fake
 the domain seam: pure JVM, `runTest`. Framework-as-subject (the framework's
 behavior is what is verified) — Robolectric with real shadows, never hand-mocked.
@@ -73,6 +89,11 @@ No dedicated use-case layer initially; ViewModels compose repositories directly
 orchestration is duplicated (Fowler's rule of three / Beck's promotion) or gains a
 second consumer (two-adapter rule); promoted use cases are pure Kotlin,
 `androidx`-free, `runTest`-tested.
+
+*Enforcement amendment (2026-12-30):* absence is enforced by lint issue
+`UseCaseLayerProhibited` (ERROR — `UseCase` type or `usecase` package declarations
+in either module) with `OrchestrationNamingHeuristic` (WARNING — orchestration-shaped
+names are a weak proxy; advisory only).
 
 ## Mandatory Skills & Skill Consideration
 - **Mandatory — `codebase-design`** (all work): the ViewModel-is-Presenter shape is
@@ -108,9 +129,24 @@ second consumer (two-adapter rule); promoted use cases are pure Kotlin,
   erodes silently.
 - `StateDelegateImpl` carries the lifecycle-adjacent risk (effect buffering) and
   must be spec'd and tested before the first slice.
-- Use-case promotion relies on review vigilance rather than a structural rule.
+- Use-case promotion relies on lint guardrails plus review vigilance rather than a
+  structural rule.
 
 ## Alternatives Considered
+- *Fixture-driven JUnit structure tests as the enforcement mechanism for the
+  structural guards (kernel purity, contract shape, testing matrix, use-case
+  absence)* — rejected 2026-12-30 after a Beck/Fowler/Martin panel review and user
+  pushback: a tree-walking scanner test re-scans the whole tree on every test run,
+  its fixtures are planted and deleted (detection power proven once, then the
+  discipline decays — the SPEC-01 Phase 6 lesson), and feedback arrives at CI rather
+  than in the editor. Custom lint detectors in `:lint-rules` (the existing
+  `LegacyPreferenceDetector` pattern) fire at edit time and in every explicit `lint`
+  run, run on the JVM module via the standalone `com.android.lint` plugin, and keep
+  fixture-driven RED as permanent `LintDetectorTest` cases. Challenger verdict:
+  reject — lint dominates on every axis except runtime semantics, which stays JUnit.
+- *Detekt custom rules as a uniform JVM/Android toolchain* — rejected: detekt is not
+  in the build; adopting it is a second toolchain for no gain over lint here, since
+  lint already covers both module types. Challenger verdict: reject.
 - *Pure-Kotlin presenter + thin ViewModel adapter (original findings proposal)* —
   rejected in D2: pre-promotes a seam with one adapter; every feature carries a
   forwarding class with nothing to vary across. Challenger verdict: reject.
@@ -137,3 +173,8 @@ Per the Extraction 3 matrix: contract types on JUnit; presenter logic 100% cover
 by pure-JVM `runTest` + MockK (no annotations) with injected scopes; repository
 adapters pure-JVM over fakes with Robolectric for framework-as-subject plumbing;
 screens under mandatory ComposeTestRule; Activity shells under Robolectric.
+Structural guards (scope discipline, kernel purity, contract shape, testing matrix,
+use-case absence) are lint detectors in `:lint-rules` gated by the explicit `lint`
+task in CI — with detector TDD (planted violations as permanent `LintDetectorTest`
+cases) providing the RED→GREEN evidence for each rule. Only runtime semantics
+(scope-cancellation tracer, effect single-fire/conflation) remain as JUnit tests.

@@ -8,11 +8,20 @@
 > `python3 .agents/skills/adr-to-specs/scripts/verify_tdd_spec.py prompts/plans/viewmodel-as-presenter/SPEC-04-semantics-not-resources-presenter-rule.md`
 > Expected: `✅ ALL CHECKS PASSED`.
 > Depends on SPEC-03 (testing matrix enforced — screen tests run under ComposeTestRule).
+>
+> 🔧 **AMENDED before execution (2026-12-30):** Both purity guards migrated from a fixture-driven
+> JUnit scanner (`PresenterSemanticsPurityTest.kt`) to custom lint detectors in `:lint-rules`
+> (same amendment as SPEC-02 — see its Discovery 0.1). Resource-reference detection is lint's
+> home turf (resource-aware `R.string`/`stringResource` resolution beats regex scanning), and
+> lint's warning-vs-error severities model the two-tier policy exactly: `R.string`/`stringResource`
+> in the presenter layer = ERROR; String-typed display-field heuristic = WARNING (design
+> judgment, not a mechanical violation — the panel verdict). The ComposeTestRule mapping proof
+> (Phase 4) and documentation remain JUnit/grep-based — runtime verification and docs.
 
 ## Goal
 - Every ViewModel emits sealed semantic state/effect types only — zero `stringResource`, `R.string`, or resource IDs in any ViewModel or contract file under `ui/**`.
-- Observable capability: the Screen layer is provably the only component mapping semantics to `stringResource`, verified by ComposeTestRule asserting rendered strings.
-- Existing suites that must stay green throughout: `serenity-app` `*ContractTest` suites and Compose screen tests.
+- Observable capability: the Screen layer is provably the only component mapping semantics to `stringResource` — enforced by lint issue `ResourceInPresenterLayer` (ERROR) with a `StringDisplayFieldHeuristic` WARNING complement — and verified by ComposeTestRule asserting rendered strings.
+- Existing suites that must stay green throughout: `serenity-app` `*ContractTest` suites, Compose screen tests, `:lint-rules:test`, and the `lint` task.
 
 ## Context
 - **Current State:** ViewModels already emit sealed state/intent/effect types (via `StateDelegateImpl` delegation); no resource references are known to exist in ViewModel/contract files — but nothing prevents one from appearing.
@@ -20,9 +29,11 @@
 - **Constraints:**
   - MockK without annotations; AssertK; Turbine; `runTest`
   - Screen tests use ComposeTestRule under Robolectric (framework-as-subject — real shadows, never hand-mocked)
-  - ViewModels: **zero** `R.string` / `stringResource` / `R.drawable` references, enforced by structure test
+  - ViewModels: **zero** `R.string` / `stringResource` / `R.drawable` references, enforced by lint (ERROR); String-typed display fields flagged by lint (WARNING)
 - **Files:**
-  - `serenity-app/src/test/kotlin/us/nineworlds/serenity/ui/presentercontract/PresenterSemanticsPurityTest.kt` (NEW)
+  - `lint-rules/src/main/java/us/nineworlds/serenity/lint/SemanticsPurityDetector.kt` (NEW — issues `ResourceInPresenterLayer` ERROR, `StringDisplayFieldHeuristic` WARNING)
+  - `lint-rules/src/main/java/us/nineworlds/serenity/lint/PreferenceMigrationIssueRegistry.kt` (extend `issues`)
+  - `lint-rules/src/test/java/us/nineworlds/serenity/lint/SemanticsPurityDetectorTest.kt` (NEW)
   - Existing Compose screen test (verify/extend; no production change expected)
 
 ## Standards Compliance
@@ -80,50 +91,41 @@ Expected: dependencies confirmed; file absent; baseline counts recorded.
 
 ---
 
-## Phase 2: Tracer Bullet — ViewModels and Contracts Are Resource-Free
+## Phase 2: Lint Detector TDD — Semantics Purity in `:lint-rules`
+
+<!-- AMENDED: replaces the JUnit scanner (tracer + fixtures). -->
 
 ### Context
-Prove the purity scanner works against the real tree, which is expected to conform already.
+Two lint issues encode the rule: `ResourceInPresenterLayer` (ERROR) — `R.string.*`,
+`stringResource(...)`, `R.drawable.*` in `*ViewModel.kt` / `*Contract*.kt` files under `ui/**` —
+and `StringDisplayFieldHeuristic` (WARNING) — String-typed fields named `message`, `userMessage`,
+`displayText` in contract/state types (advisory: may be a legitimate non-UI string such as a
+debug tag; severity is intentionally low).
 
 ### Tasks
-- [ ] Task 2.1: **RED** — Create `PresenterSemanticsPurityTest.kt` with exactly one test:
-  `ViewModel and contract source files reference zero resource IDs or stringResource`
-  Scan `serenity-app/src/main/kotlin/us/nineworlds/serenity/ui/**` for `*ViewModel.kt` and
-  `*Contract*.kt` files; assert zero matches of `R.string\.`, `stringResource\(`, `R.drawable\.`
-  outside comments. If the tree violates, log the discovery and convert the violating file
-  (behavior-preserving; Screen mapping updated in lockstep). Verify scanner outcome. ✓
-- [ ] Task 2.2: **RED** — Add test: `no ViewModel exposes a String-typed user-facing display field`
-  Scan contract/state types for fields named `message`, `userMessage`, `displayText` typed
-  `String` carrying UI text. Verify **GREEN with no additional code** if absent (expected). ✓ (free)
-- [ ] Task 2.3: **REFACTOR** — Extract `scanUiSources(predicate)` helper for reuse by both tests.
+- [ ] Task 2.1: **RED** — Create `SemanticsPurityDetectorTest.kt` with planted-violation cases:
+  a stub `*ViewModel.kt` containing `val labelRes: Int = R.string.app_name` reports
+  `ResourceInPresenterLayer`; a contract file calling `stringResource(R.string.foo)` reports it;
+  a contract with `val message: String` reports `StringDisplayFieldHeuristic` as a warning. Each
+  has a clean case (`expectClean()`): a ViewModel emitting sealed types only, a contract with a
+  String field named `debugTag` (not user-facing). Verify RED — detector does not exist. ✗ RED
+- [ ] Task 2.2: **GREEN** — Implement `SemanticsPurityDetector.kt` (UAST: flag resource
+  references in files matching the ViewModel/contract path patterns; flag String-typed property
+  declarations with heuristic names at WARNING severity). Register both issues in the registry.
+  Run `:lint-rules:test` — GREEN. ✓ GREEN
+- [ ] Task 2.3: **GREEN (tracer relocated)** — Run `:serenity-app:lintDebug`, read the report:
+  zero ERROR findings and an accepted WARNING baseline expected (current tree conforms). Any
+  ERROR = a real violation: log the discovery and convert the violating file
+  (behavior-preserving; Screen mapping updated in lockstep). ✓
+- [ ] Task 2.4: **REFACTOR** — Extract a shared file-pattern matcher if duplicated with the
+  SPEC-03 detector's path scoping.
 
 ### Verification
 ```bash
-studio_gradle_build "serenity-app:testDebugUnitTest --tests us.nineworlds.serenity.ui.presentercontract.PresenterSemanticsPurityTest"
+studio_gradle_build ":lint-rules:test"
+studio_gradle_build ":serenity-app:lintDebug"
 ```
-Expected: 2 tests pass.
-
-### [WAIT FOR APPROVAL]
-
----
-
-## Phase 3: Guard Fixture — A Resource Reference in the Presenter Layer Must Fail
-
-### Context
-Fixture-driven RED proves detection power; deletion restores GREEN.
-
-### Tasks
-- [ ] Task 3.1: **RED** — Plant fixture: temporary `fixture/LeakyViewModel.kt` containing
-  `val labelRes: Int = R.string.app_name`. Run purity test — must **fail**. ✗ RED
-- [ ] Task 3.2: **GREEN** — Delete the fixture. Purity test passes again. ✓ GREEN
-- [ ] Task 3.3: **RED** — Plant second fixture: contract file using `stringResource(R.string.foo)`.
-  Verify the guard fails. Delete fixture — **GREEN with no additional code**. ✓
-- [ ] Task 3.4: **REFACTOR** — Consolidate fixture plant/remove into one helper if repeated.
-
-### Verification
-```bash
-studio_gradle_build "serenity-app:testDebugUnitTest --tests us.nineworlds.serenity.ui.presentercontract.PresenterSemanticsPurityTest"
-```
+Expected: detector tests green; lint report clean of presenter-layer resource findings.
 
 ### [WAIT FOR APPROVAL]
 
@@ -208,6 +210,8 @@ Expected: suite green including purity test; grep hits (if any) confined to Scre
 ```bash
 studio_gradle_build "serenity-common:test serenity-app:testDebugUnitTest"
 studio_gradle_build "serenity-app:assembleDebug"
+studio_gradle_build ":lint-rules:test"
+studio_gradle_build ":serenity-app:lintDebug"
 python3 .agents/skills/adr-to-specs/scripts/verify_tdd_spec.py prompts/plans/viewmodel-as-presenter/SPEC-04-semantics-not-resources-presenter-rule.md
 ```
 
@@ -216,7 +220,9 @@ python3 .agents/skills/adr-to-specs/scripts/verify_tdd_spec.py prompts/plans/vie
 ---
 
 ## Final Deliverables
-- `serenity-app/src/test/kotlin/us/nineworlds/serenity/ui/presentercontract/PresenterSemanticsPurityTest.kt` — NEW (tracer + 2 guards + String-field scan)
+- `lint-rules/src/main/java/us/nineworlds/serenity/lint/SemanticsPurityDetector.kt` — NEW (issues: `ResourceInPresenterLayer` ERROR, `StringDisplayFieldHeuristic` WARNING)
+- `PreferenceMigrationIssueRegistry` — extended with both issues
+- `lint-rules/src/test/java/us/nineworlds/serenity/lint/SemanticsPurityDetectorTest.kt` — NEW (planted violations as permanent cases)
 - ComposeTestRule screen test verifying semantics→string mapping (existing or new)
 - mvi package-info/README — semantics rule documented
 - `prompts/plans/viewmodel-as-presenter/memory/phase_manifest.yml` — updated
@@ -227,19 +233,21 @@ python3 .agents/skills/adr-to-specs/scripts/verify_tdd_spec.py prompts/plans/vie
 
 | # | Behavior | Phase |
 |---|----------|-------|
-| 1 | ViewModel/contract files reference zero resource IDs (tracer) | 2 |
-| 2 | No String-typed user-facing display fields in contracts | 2 (free) |
-| 3 | Guard fires: planted `R.string` reference fails the purity test | 3 |
-| 4 | Guard fires: planted `stringResource` usage fails the purity test | 3 |
-| 5 | ComposeTestRule renders semantic state → localized string | 4 |
-| 6 | Semantics rule documented | 5 |
-| 7 | Purity test gates the default CI suite | 6 (GREEN-only) |
+| 1 | ViewModel/contract files reference zero resource IDs — lint `ResourceInPresenterLayer` (fixture in detector test) | 2 |
+| 2 | String-typed user-facing display fields flagged — lint `StringDisplayFieldHeuristic` (WARNING) | 2 |
+| 3 | Lint run over the real tree is the tracer (zero ERRORs expected) | 2 |
+| 4 | ComposeTestRule renders semantic state → localized string | 4 |
+| 5 | Semantics rule documented | 5 |
+| 6 | Lint task gates CI (explicit invocation) | 6 (GREEN-only) |
 
 ---
 
 ## Discovery & Learning Log
+- [x] Discovery 0.1 (AMENDMENT — pre-execution, 2026-12-30): Purity guards migrated from a
+  fixture-driven JUnit scanner to lint detectors; see SPEC-02 Discovery 0.1 for the shared
+  rationale. Two-tier severity models the policy: resource references are mechanical violations
+  (ERROR); String display fields are design-judgment signals (WARNING, advisory).
 - [ ] Discovery 1.1: Expected tree state — zero resource references in presenter layer; any actual violation converts per-file with Screen mapping in lockstep.
-- [ ] Additional discoveries during execution will be recorded here with phase number and impact.
 
 ## Cleanup & Manual Actions (Human Required)
 - [ ] Confirm Screen-layer `stringResource` usage remains legitimate (it is the mapping layer by design)

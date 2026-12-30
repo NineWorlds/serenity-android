@@ -8,11 +8,20 @@
 > `python3 .agents/skills/adr-to-specs/scripts/verify_tdd_spec.py prompts/plans/viewmodel-as-presenter/SPEC-05-promotion-triggered-use-cases.md`
 > Expected: `✅ ALL CHECKS PASSED`.
 > Depends on SPEC-04 (presenter rules fully enforced before the absence guard is added).
+>
+> 🔧 **AMENDED before execution (2026-12-30):** Both absence guards migrated from a fixture-driven
+> JUnit scanner (`UseCaseAbsenceTest.kt`) to custom lint detectors in `:lint-rules` (same
+> amendment as SPEC-02 — see its Discovery 0.1). Severity models the two-tier policy from the
+> panel review: `UseCase` type/package declarations are a hard architectural boundary (ERROR);
+> orchestration-shaped names (`Interactor`/`Orchestrator`/`*Manager`) are a heuristic proxy for
+> pass-through orchestration (WARNING — advisory, false-positive-prone; the panel verdict).
+> Because lint covers both the Android module and (via `com.android.lint`, wired in SPEC-02
+> Task 1.6) the JVM module, the two-root coverage the JUnit scanner provided is preserved.
 
 ## Goal
 - No dedicated use-case layer exists in any module — ViewModels compose repositories directly; repositories own business rules.
-- Observable capability: an executable absence guard fails CI the moment a `UseCase` type appears without a documented promotion trigger; promotion rules are documented for the executor who eventually promotes.
-- Existing suites that must stay green throughout: `serenity-app` and `serenity-common` full suites.
+- Observable capability: lint issue `UseCaseLayerProhibited` (ERROR) fails the `lint` task the moment a `UseCase` type or `usecase` package appears in either module; `OrchestrationNamingHeuristic` (WARNING) flags orchestration-shaped names; promotion rules are documented for the executor who eventually promotes.
+- Existing suites that must stay green throughout: `serenity-app` and `serenity-common` full suites, `:lint-rules:test`, and the `lint` task.
 
 ## Context
 - **Current State:** zero `UseCase` types exist in migrated source roots; ViewModels compose repositories directly; repositories own business rules (e.g. D3 port-defaulting).
@@ -22,7 +31,9 @@
   - Promoted use cases (when a trigger fires later) must be pure Kotlin, `androidx`-free, `runTest`-tested — rules documented, not implemented now
   - No production code changes in this spec
 - **Files:**
-  - `serenity-app/src/test/kotlin/us/nineworlds/serenity/ui/presentercontract/UseCaseAbsenceTest.kt` (NEW)
+  - `lint-rules/src/main/java/us/nineworlds/serenity/lint/UseCaseAbsenceDetector.kt` (NEW — issues `UseCaseLayerProhibited` ERROR, `OrchestrationNamingHeuristic` WARNING)
+  - `lint-rules/src/main/java/us/nineworlds/serenity/lint/PreferenceMigrationIssueRegistry.kt` (extend `issues`)
+  - `lint-rules/src/test/java/us/nineworlds/serenity/lint/UseCaseAbsenceDetectorTest.kt` (NEW)
   - `serenity-common/src/main/kotlin/us/nineworlds/serenity/common/mvi/package-info.kt` (or mvi README — docs)
 
 ## Standards Compliance
@@ -79,50 +90,40 @@ Expected: dependencies confirmed; file absent; baseline counts recorded.
 
 ---
 
-## Phase 2: Tracer Bullet — No UseCase Types Exist Anywhere
+## Phase 2: Lint Detector TDD — UseCase Absence in `:lint-rules`
+
+<!-- AMENDED: replaces the JUnit scanner (tracer + fixtures). -->
 
 ### Context
-Prove the absence scanner works against the conformant tree.
+Two lint issues encode the rule: `UseCaseLayerProhibited` (ERROR) — declarations matching
+`(class|interface|object) \w*UseCase\w*` or package declarations `...usecase` in either module —
+and `OrchestrationNamingHeuristic` (WARNING) — orchestration-shaped class names (`Interactor`,
+`Orchestrator`, `*Manager`) in presenter-layer packages (advisory: a name is a weak proxy for
+pass-through orchestration; design judgment required).
 
 ### Tasks
-- [ ] Task 2.1: **RED** — Create `UseCaseAbsenceTest.kt` with exactly one test:
-  `zero UseCase types or usecase packages exist in migrated source roots`
-  Scan `serenity-app/src/main/kotlin/**` and `serenity-common/src/main/kotlin/**` for
-  declarations matching `(class|interface|object)\s+\w*UseCase\w*` and package
-  declarations `package\s+\S*\.usecase\b`. Assert zero matches. Expected GREEN on current tree
-  (self-proving tracer; a RED means the tree already has a violation — log and resolve). ✓
-- [ ] Task 2.2: **RED** — Add test: `ViewModels compose repositories directly — no forwarding orchestration classes`
-  Scan for orchestration-shaped names (`Interactor`, `Orchestrator`, `*Manager`) in
-  presenter-layer packages. Verify **GREEN with no additional code** (expected absent). ✓ (free)
-- [ ] Task 2.3: **REFACTOR** — Extract `scanSourceRoots(predicate)` helper shared with SPEC-03/04 scanners if duplicated.
+- [ ] Task 2.1: **RED** — Create `UseCaseAbsenceDetectorTest.kt` with planted-violation cases:
+  a file declaring `class PlaybackLoadUseCase` reports `UseCaseLayerProhibited`; a file declaring
+  `package us.nineworlds.serenity.ui.usecase` reports it; a class named `UserSessionManager` in a
+  presenter package reports `OrchestrationNamingHeuristic` as a warning. Each has a clean case
+  (`expectClean()`): a repository class, a legitimately-named class in a non-presenter package.
+  Verify RED — detector does not exist. ✗ RED
+- [ ] Task 2.2: **GREEN** — Implement `UseCaseAbsenceDetector.kt` (UAST: class/object/interface
+  name matching + package-directive check; name-heuristic check scoped to presenter packages;
+  severities ERROR/WARNING as specified). Register both issues in the registry. Run
+  `:lint-rules:test` — GREEN. ✓ GREEN
+- [ ] Task 2.3: **GREEN (tracer relocated)** — Run `:serenity-app:lintDebug` and
+  `:serenity-common:lint`, read both reports: zero findings expected on the current tree
+  (self-proving tracer; a finding means the tree already violates — log and resolve). ✓
+- [ ] Task 2.4: **REFACTOR** — Extract a shared name-pattern helper if duplicated with the
+  SPEC-03/04 detectors.
 
 ### Verification
 ```bash
-studio_gradle_build "serenity-app:testDebugUnitTest --tests us.nineworlds.serenity.ui.presentercontract.UseCaseAbsenceTest"
+studio_gradle_build ":lint-rules:test"
+studio_gradle_build ":serenity-app:lintDebug :serenity-common:lint"
 ```
-Expected: 2 tests pass.
-
-### [WAIT FOR APPROVAL]
-
----
-
-## Phase 3: Guard Fixture — A Planted UseCase Must Fail the Absence Test
-
-### Context
-Fixture-driven RED proves the absence guard actually fires.
-
-### Tasks
-- [ ] Task 3.1: **RED** — Plant fixture: temporary `fixture/PlaybackLoadUseCase.kt` declaring
-  `class PlaybackLoadUseCase(...)`. Run absence test — must **fail**. ✗ RED
-- [ ] Task 3.2: **GREEN** — Delete the fixture. Absence test passes again. ✓ GREEN
-- [ ] Task 3.3: **RED** — Plant second fixture: a `package us.nineworlds.serenity.ui.usecase`
-  declaration in a temp file. Verify guard fails. Delete fixture — **GREEN with no additional code**. ✓
-- [ ] Task 3.4: **REFACTOR** — Consolidate fixture plant/remove into one helper if repeated.
-
-### Verification
-```bash
-studio_gradle_build "serenity-app:testDebugUnitTest --tests us.nineworlds.serenity.ui.presentercontract.UseCaseAbsenceTest"
-```
+Expected: detector tests green; both lint reports clean.
 
 ### [WAIT FOR APPROVAL]
 
@@ -160,16 +161,18 @@ The absence guard must run in CI's default unit-test task.
 
 ### Tasks
 - [ ] Task 5.1: **Baseline GREEN** — Full suite before change; record counts. ✓
-- [ ] Task 5.2: **GREEN** — Confirm `UseCaseAbsenceTest` runs in default `testDebugUnitTest` (no tag exclusion). ✓
+- [ ] Task 5.2: **GREEN** — Confirm `:serenity-app:lintDebug` and `:serenity-common:lint` run
+  the absence detectors and pass on the current tree (zero ERROR findings). ✓
 - [ ] Task 5.3: **VERIFY** — `studio_grep pattern "class \\w*UseCase|interface \\w*UseCase" path serenity-app/src/main`
   — expected: empty. ✓
 
 ### Verification
 ```bash
 studio_gradle_build "serenity-app:testDebugUnitTest"
+studio_gradle_build ":serenity-app:lintDebug :serenity-common:lint"
 studio_grep pattern "class \\w*UseCase|interface \\w*UseCase" path serenity-app/src/main
 ```
-Expected: suite green including absence guard; grep empty.
+Expected: suite green; both lint reports clean; grep empty.
 
 ### [WAIT FOR APPROVAL]
 
@@ -186,8 +189,10 @@ Expected: suite green including absence guard; grep empty.
 
 ### Verification
 ```bash
-studio_gradle_build "serenity-common:test serency-app:testDebugUnitTest"
+studio_gradle_build "serenity-common:test serenity-app:testDebugUnitTest"
 studio_gradle_build "serenity-app:assembleDebug"
+studio_gradle_build ":lint-rules:test"
+studio_gradle_build ":serenity-app:lintDebug :serenity-common:lint"
 python3 .agents/skills/adr-to-specs/scripts/verify_tdd_spec.py prompts/plans/viewmodel-as-presenter/SPEC-05-promotion-triggered-use-cases.md
 ```
 
@@ -196,7 +201,9 @@ python3 .agents/skills/adr-to-specs/scripts/verify_tdd_spec.py prompts/plans/vie
 ---
 
 ## Final Deliverables
-- `serenity-app/src/test/kotlin/us/nineworlds/serenity/ui/presentercontract/UseCaseAbsenceTest.kt` — NEW (tracer + orchestration scan + 2 guards)
+- `lint-rules/src/main/java/us/nineworlds/serenity/lint/UseCaseAbsenceDetector.kt` — NEW (issues: `UseCaseLayerProhibited` ERROR, `OrchestrationNamingHeuristic` WARNING)
+- `PreferenceMigrationIssueRegistry` — extended with both issues
+- `lint-rules/src/test/java/us/nineworlds/serenity/lint/UseCaseAbsenceDetectorTest.kt` — NEW (planted violations as permanent cases)
 - mvi package-info/README — promotion triggers + purity rules documented
 - `prompts/plans/viewmodel-as-presenter/memory/phase_manifest.yml` — updated
 
@@ -206,17 +213,21 @@ python3 .agents/skills/adr-to-specs/scripts/verify_tdd_spec.py prompts/plans/vie
 
 | # | Behavior | Phase |
 |---|----------|-------|
-| 1 | Zero UseCase types/packages in migrated source roots (tracer) | 2 |
-| 2 | No forwarding orchestration classes in presenter layer | 2 (free) |
-| 3 | Guard fires: planted UseCase class fails the absence test | 3 |
-| 4 | Guard fires: planted usecase package fails the absence test | 3 |
-| 5 | Promotion triggers and purity rules documented | 4 |
-| 6 | Absence guard gates the default CI suite | 5 (GREEN-only) |
+| 1 | Zero UseCase types/packages in either module — lint `UseCaseLayerProhibited` (fixture in detector test) | 2 |
+| 2 | Orchestration-shaped names flagged in presenter layer — lint `OrchestrationNamingHeuristic` (WARNING) | 2 |
+| 3 | Lint runs over both real modules are the tracer (zero findings expected) | 2 |
+| 4 | Promotion triggers and purity rules documented | 4 |
+| 5 | Lint task gates CI for both modules (explicit invocation) | 5 (GREEN-only) |
 
 ---
 
 ## Discovery & Learning Log
-- [ ] Discovery 1.1: Scanner matches declarations only (not comments) to avoid false positives; confirm exclusions during Phase 2.
+- [x] Discovery 0.1 (AMENDMENT — pre-execution, 2026-12-30): Absence guards migrated from a
+  fixture-driven JUnit scanner to lint detectors; see SPEC-02 Discovery 0.1 for the shared
+  rationale. Two-tier severity per the panel: type/package declarations = ERROR (hard
+  boundary), orchestration names = WARNING (weak proxy). Two-root coverage preserved via
+  `com.android.lint` on the JVM module (wired in SPEC-02 Task 1.6).
+- [ ] Discovery 1.1: Detector matches declarations only (not comments) to avoid false positives; confirm exclusions during Phase 2.
 - [ ] Additional discoveries during execution will be recorded here with phase number and impact.
 
 ## Cleanup & Manual Actions (Human Required)

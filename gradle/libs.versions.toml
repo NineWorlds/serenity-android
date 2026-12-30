@@ -177,6 +177,7 @@ coil-compose = { module = "io.coil-kt:coil-compose", version.ref = "coilComposeV
 [plugins]
 ksp = { id = "com.google.devtools.ksp", version.ref = "kotlinKSPVersion" }
 android-application = { id = "com.android.application", version.ref = "agpVersion" }
+android-lint = { id = "com.android.lint", version.ref = "agpVersion" }
 builtInKotlin = { id = "com.android.built-in-kotlin", version.ref = "agpVersion" }
 composeCompiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlinVersion" }
 legacyKapt = { id = "com.android.legacy-kapt", version.ref = "agpVersion" }

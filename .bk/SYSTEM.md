@@ -147,25 +147,30 @@ modification is incidental output redirection to a log/temp file outside the
 project tree (e.g. `gradle test > /tmp/out.log`). Anything targeting a project
 file falls under this prohibition.
 
-#### 5.2 Buffer desync from out-of-band tool usage — remediation required
+#### 5.2 Buffer desync from out-of-band tool usage — rare exception, remediation still mandatory
 
 The IDE keeps a virtual-file buffer per file. The file tools (`edit_file`,
 `write_file`, `studio_replace_file_content`, `read_file`) validate against and
-write through that buffer. **Any out-of-band access to a project file — shell
-`sed`/`cat`/`grep`, external processes, or any other non-IDE tool — desyncs the
-buffer:** the IDE's cached copy goes stale, and subsequent IDE-tool edits then
-validate `targetContent` against the stale copy. Observed symptom: edit tools
-report success while the file is unchanged, or `targetContent` "not found"
-despite the content visibly existing in the file.
+write through that buffer.
 
-**If out-of-band access occurred, resync BEFORE the next IDE-tool edit on that
-file — force the buffers to refresh (via the IDE's refresh/synchronize action,
-e.g. VFS refresh or re-opening the file). Treat the resync as mandatory, not
-optional; skipping it is what produces the silent no-op edits.**
+The Android Studio tooling extension blocks non-buffer-safe shell commands
+(`sed`, `awk`, `cat`, `grep`, `find`, redirection writes, etc.) at runtime, so
+out-of-band modification of project files should not occur through ordinary
+tool use. Desync can still be introduced by the narrow commands the extension
+permits — `rm` on project files, external processes writing into the tree
+(generators, build tasks touching tracked sources), or scripts executed via
+`studio_run_shell_command` that write files. When one of those demonstrably
+writes to a project file, resync before the next IDE-tool edit on that file
+(VFS refresh or re-open). Treat that resync as mandatory.
 
-This desync is itself evidence of §5.1's rule: had the shell tools never
-touched the file, the buffer would never have gone stale. Prevention (use only
-IDE tools) is always cheaper than remediation (resync + re-read + re-edit).
+Prevention remains the rule — only IDE tools touch project files — but the
+expected frequency is now *exceptional*, not routine. Do not preemptively
+resync after every permitted shell call; resync only when a permitted command
+verifiably wrote to a project file, or when an edit tool reports
+`targetContent` "not found" on content you have verifiably seen. Observed
+symptom of a real desync: edit tools report success while the file is
+unchanged, or `targetContent` "not found" despite the content visibly existing
+in the file.
 
 ### 6. MCP, Extension, & Custom Tool Usage Rules
 - **Schema First**: Consult the exact JSON schema provided in the prompt before invoking any custom server, MCP, or extension tool.
