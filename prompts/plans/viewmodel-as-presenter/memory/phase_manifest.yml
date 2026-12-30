@@ -5,9 +5,9 @@ plan:
   status: "COMPLETED" # all 9 phases executed and verified; see phase 9 entry for final coverage table IN_PROGRESS, COMPLETED, STALLED
 
 state:
-  current_spec: "SPEC-02-lifecycle-tied-scope-no-contract-hook"
+  current_spec: "SPEC-03-testing-matrix-framework-as-subject"
   current_phase: 1
-  last_update: "2026-12-30T07:00:00Z" # updated at phase transitions
+  last_update: "2026-12-30T09:30:00Z" # updated at phase transitions
 
 phases:
   - phase: 1
@@ -449,3 +449,286 @@ discovery_log:
       com.android.lint plugin + lintChecks(:lint-rules) on serenity-common. Policy: a custom lint
       rule only when no existing check, compiler error, or test covers the behavior. Open, out of
       scope: PlaybackViewModel has no production construction site.
+  - spec: SPEC-03-testing-matrix-framework-as-subject
+    phase: 0
+    name: "RESCOPE (Amendment 2 — grill-me session, pre-execution)"
+    date: 2026-12-30
+    status: COMPLETED
+    notes: >-
+      Twelve-question grill-me session on the amended spec. Resolved: (1) build gate deferred to
+      SPEC-06 — abortOnError stays false; SPEC-03 semantics are 'reported as ERROR in the lint
+      report', Goal reworded accordingly. (2) Phases renumbered to contiguous 1-5 (3=docs,
+      4=wiring/sanity, 5=final); both stale 'Phase 4' cross-references fixed. (3) LANE
+      REDEFINITION: the original ui/**-path scoping was backwards — Robolectric BELONGS in UI
+      tests (the tree has ~23 Robolectric suites, 10+ in ui/**, all legitimately
+      framework-as-subject). Presenter lane is now convention-based: test files matching
+      *ContractTest or under **/presenter/** packages. (4) RobolectricOutsideSubjectLane DROPPED
+      as redundant under the convention-based lane. (5) RelaxedMockInPresenterTest made GLOBAL
+      (all modules' test sources, lane-independent). (6) ActivityScenarioRequired scoped to a
+      pure UAST call-check on Robolectric.setupActivity/setupFragment anywhere in test sources;
+      zero current call sites in the tree; JUnit4 lint checks do not run on unit-test sources.
+      (7) serenity-common lint wiring NOT re-done — com.android.lint + lintChecks(:lint-rules)
+      already present from SPEC-02 Phase 1 (task becomes verification). (8) All three surviving
+      issues ERROR severity. (9) No planted files in the real tree — RED/GREEN is entirely
+      synthetic LintDetectorTest fixtures (LegacyPreferenceDetectorTest pattern); 'tree state is
+      the RED/GREEN oracle' language deleted; real-tree lint run demoted to a one-time sanity
+      record. (10) New Task 1.6 policy check added: per SPEC-02's retirement policy ('custom lint
+      rule only when no existing check, compiler error, or test covers the behavior'), explicit
+      waiver-or-drop decisions must be logged for all three issues BEFORE Phase 2. Surviving
+      issue set: RobolectricInPresenterLayer (lane), RelaxedMockInPresenterTest (global),
+      ActivityScenarioRequired (call-check). Spec file rewritten in full; verify_tdd_spec.py
+      expected to pass on the rescoped structure.
+  - spec: SPEC-03-testing-matrix-framework-as-subject
+    phase: 1
+    name: "Discovery & Setup"
+    date: 2026-12-30
+    status: COMPLETED
+    tasks:
+      - id: 1.1
+        description: "Verify memory/phase_manifest.yml current (SPEC-02 complete); add SPEC-03 (rescoped) entries"
+        status: DONE # this update; state.current_spec advanced to SPEC-03
+      - id: 1.2
+        description: "Confirm test deps at serenity-app/build.gradle.kts L216/220/231/235: mockk, coroutines-test, assertk, turbine"
+        status: DONE
+      - id: 1.3
+        description: "Confirm target files do NOT exist: TestingMatrixDetector.kt, TestingMatrixDetectorTest.kt"
+        status: DONE # ABSENT via find_files; :lint-rules has only LegacyPreferenceDetector.kt + PreferenceMigrationIssueRegistry.kt (1 registered issue)
+      - id: 1.4
+        description: "Baseline suites: serenity-common:test, serenity-app:testDebugUnitTest, :lint-rules:test"
+        status: DONE # BASELINE: serenity-common 16 passed/0 skipped/0 failed; serenity-app 313 passed/7 skipped/0 failed; :lint-rules:test SUCCESS (no test-count payload in taskResults for that task)
+      - id: 1.5
+        description: "Record baseline passing counts in manifest"
+        status: DONE # see task 1.4 comment
+      - id: 1.6
+        description: "Policy check (Amendment 2 decision 9): waiver-or-drop for each of the three surviving issues"
+        status: DONE # all three WAIVED (no existing check/compiler error/test covers any of them); see discovery_notes for the relaxed-mock tree conflict
+      - id: 1.7
+        description: "Inventory real Robolectric suites (file list only, no lint run)"
+        status: DONE # 24 suites (serenity-app 20, emby-lib 2, jellyfin-lib 2); ZERO match the presenter lane; see discovery_notes
+    discovery_notes: >-
+      POLICY WAIVERS (Task 1.6, per SPEC-02 policy 'custom lint rule only when no existing check,
+      compiler error, or test covers the behavior'):
+      (1) RobolectricInPresenterLayer — WAIVED. Only lint issue in registry is
+      LegacyPreferenceDetector.ISSUE; no compiler error flags Robolectric; no test enforces the lane.
+      Tree state: zero violations (no *ContractTest file imports org.robolectric; no
+      **/presenter/** test package exists in serenity-app test sources).
+      (2) RelaxedMockInPresenterTest (global) — WAIVED with MATERIAL CAVEAT. No existing check
+      covers it (registry has one unrelated issue; compiler silent; LegacyPurgeGuardTest checks
+      unrelated legacy classes). HOWEVER the tree currently VIOLATES the rule it would enforce:
+      ~42 'relaxed = true' sites across serenity-app test sources, INCLUDING ALL 13
+      *ContractTest presenter-lane suites (BrowseContractTest L42-44, AuthenticationContractTest
+      L34-35 + 5 more, VideoDetailsContractTest L39-49, PlaybackContractTest L34, etc.). @MockK
+      annotations: zero in real test sources (standard honored). This contradicts the spec's
+      Phase 4 expectation of 'zero findings on the existing tree / no relaxed mocks in wired
+      modules'. If the rule lands as spec'd, the Phase 4 sanity run WILL report ~42 ERROR
+      findings, and clearing them is a ~42-site tree fix — far beyond this spec's 'additive,
+      test-source only, no production changes' scope. BLOCKER DECISION REQUIRED from user before
+      Phase 2: (a) proceed as spec'd, schedule the ~42-site tree fix as its own spec/phase;
+      (b) re-scope the issue back to presenter-lane-only (reverses Amendment 2 decision 4);
+      (c) drop the issue per policy. (a) keeps it global but must acknowledge Phase 4 will
+      surface real findings to be fixed separately.
+      USER DECISION (2026-12-30, resolving the above blocker): keep the rule global as spec'd —
+      the ~42 existing 'relaxed = true' sites are KNOWN, EXPECTED violations. The rule exists to
+      prevent NEW violations going forward, not to claim a clean baseline. Phase 4 sanity run will
+      report those findings and that is acceptable; remediation of existing sites is out of scope
+      for SPEC-03 and may be scheduled separately. No spec amendment needed.
+  - spec: SPEC-03-testing-matrix-framework-as-subject
+    phase: 2
+    name: "TDD RED-GREEN-REFACTOR: three lint detectors"
+    date: 2026-12-30
+    status: COMPLETED
+    tasks:
+      - id: 2.1
+        description: "RED: TestingMatrixDetectorTest lane fixtures referencing TestingMatrixDetector"
+        status: DONE # compile failure (Unresolved reference) confirmed as RED
+      - id: 2.2
+        description: "GREEN: RobolectricInPresenterLayer lane check + issue registration"
+        status: DONE # 7 passed (3 new + 4 existing); needed RobolectricTestRunner stub + squiggle-width fix
+      - id: 2.3
+        description: "REFACTOR: extract isPresenterLaneTest helper"
+        status: DONE # extracted during 2.2; single owner of lane convention
+      - id: 2.4
+        description: "RED: relaxed-mock fixtures (mockk(relaxed = true), @MockK, clean mockk())"
+        status: DONE # compile failure confirmed as RED
+      - id: 2.5
+        description: "GREEN: RelaxedMockInPresenterTest global check (call + annotation)"
+        status: DONE # 10 passed
+      - id: 2.6
+        description: "REFACTOR: consolidate duplicated UAST traversal"
+        status: DONE # single UElementHandler with named helpers; heuristic kept (resolve-based tightening rejected: false negatives on unresolved calls)
+      - id: 2.7
+        description: "RED: ActivityScenarioRequired fixtures (setupActivity, setupFragment, ActivityScenario.launch clean)"
+        status: DONE # compile failure confirmed as RED
+      - id: 2.8
+        description: "GREEN: ActivityScenarioRequired call check"
+        status: DONE # 11->13 passed after fixing receiver-match and adding ActivityScenario stub
+      - id: 2.9
+        description: "REFACTOR: extract reportRelaxedMockCall/reportLegacyActivityLaunch helpers"
+        status: DONE # full-file rewrite after a partial block replacement corrupted structure; 13 passed
+    discovery_notes: >-
+      Lint test harness lessons (permanent, apply to any future detector work):
+      (1) Every referenced third-party symbol in fixtures needs a stub file (RobolectricTestRunner,
+      Robolectric, ActivityScenario, MockK/MockKKt) or the ResolveChecker fails the test.
+      (2) TestMode.FULLY_QUALIFIED and TestMode.IMPORT_ALIAS run automatically and will FAIL any
+      detector that matches receiver simple names — resolve types (node.resolve()?.containingClass?.qualifiedName)
+      instead of matching text. That is why ActivityScenarioRequired uses resolved declaring class.
+      (3) expectContains() avoids fragile full-output matching for multi-Mode runs.
+      (4) RelaxedMockInPresenterTest intentionally matches on call-source text containing 'relaxed'
+      because Kotlin top-level mockk() may not resolve in all fixture contexts; acceptable per spec
+      fixtures, revisit if false positives appear in Phase 4 sanity run.
+      FINAL STATE: TestingMatrixDetector.kt (3 issues, lane check internal to file as
+      isPresenterLaneTest), registered in PreferenceMigrationIssueRegistry alongside
+      LegacyPreferenceDetector.ISSUE (4 issues total). TestingMatrixDetectorTest.kt: 13 tests green.
+      Baseline unchanged: serenity-app 313/7, serenity-common 16/0.
+  - spec: SPEC-03-testing-matrix-framework-as-subject
+    phase: 3
+    name: "Documentation Update — The Matrix Decision Table"
+    date: 2026-12-30
+    status: COMPLETED
+    tasks:
+      - id: 3.1
+        description: "RED: verify matrix phrases absent from mvi package-info/README"
+        status: DONE # grep for all three phrases: no matches in serenity-common/.../common/mvi (package-info.kt had One-Class-Per-Feature docs only)
+      - id: 3.2
+        description: "GREEN: document full decision table (layer → runner → mocking rules → lint issue) in mvi package-info.kt"
+        status: DONE # table sourced verbatim-adjacent from ADR-20261228-04 Extraction 3; lane convention + SPEC-06 non-blocking note included; issue list matches delivered detector (3 issues; RobolectricOutsideSubjectLane dropped per Amendment 2)
+      - id: 3.3
+        description: "REFACTOR: no structural changes needed"
+        status: DONE # comment-only doc addition; serenity-common:test re-run green (16/0) to confirm no compile impact
+    discovery_notes: >-
+      Target doc chosen: serenity-common/src/main/kotlin/us/nineworlds/serenity/common/mvi/package-info.kt
+      (the mvi package's KDoc home; no separate README exists in that package). Table wording aligned
+      to ADR-20261228-04 Extraction 3 as amended 2026-12-30. ADR text lists 4 issue IDs including
+      RobolectricOutsideSubjectLane — doc shows the delivered 3-issue set (Amendment 2 dropped the
+      fourth); flagged for a possible ADR footnote sync later, not blocking.
+      GREP VERIFICATION: all three phrases (framework-as-dependency, framework-as-subject,
+      Robolectric with real shadows) confirmed present post-edit (package-info.kt L32-34, L49).
+  - spec: SPEC-03-testing-matrix-framework-as-subject
+    phase: 4
+    name: "Wiring & Integration — Real-Tree Sanity Check"
+    date: 2026-12-30
+    status: COMPLETED
+    tasks:
+      - id: 4.1
+        description: "Baseline GREEN before change"
+        status: DONE # serenity-app 313/7, serenity-common 16/0, lint-rules 13/0 (from Phase 2 close; unchanged)
+      - id: 4.2
+        description: "Add checkTestSources = true to serenity-app lint block (abortOnError stays false)"
+        status: DONE # build.gradle.kts L99, with comment: reports only, blocking gate is SPEC-06
+      - id: 4.3
+        description: "SANITY: :serenity-app:lintDebug + :serenity-common:lint; read both reports"
+        status: DONE # serenity-app: 122 RelaxedMockInPresenterTest, 1 ActivityScenarioRequired, 0 RobolectricInPresenterLayer. serenity-common: 0 new-issue findings.
+      - id: 4.4
+        description: "VERIFY: grep checkTestSources in serenity-app/build.gradle.kts"
+        status: DONE # exactly one match, L99
+      - verification: >-
+          Full suite re-run green post-wiring: serenity-app:testDebugUnitTest 313 passed/7 skipped,
+          serenity-common:test 16 passed, :lint-rules:test 13 passed.
+    discovery_notes: >-
+      SANITY RESULTS (one-time record, NOT an oracle):
+      serenity-app/build/reports/lint-results-debug.xml: RelaxedMockInPresenterTest = 122 findings,
+      ActivityScenarioRequired = 1 (VideoPlayerIntentUtilsTest.kt L54 — Robolectric.setupActivity;
+      Phase 1 inventory said 'uses controllers/shadows, not setupActivity' — that assessment was
+      WRONG for this file; the detector caught a real violation the file-list-only inventory could
+      not. This validates the call-check). RobolectricInPresenterLayer = 0 (tree clean on lanes,
+      consistent with Task 1.7).
+      RelaxedMock count discrepancy explained: Phase 1 grep estimated ~42 'relaxed = true' SITES
+      from a truncated sample; actual 'relaxed' occurrences across serenity-app test sources is
+      ~109, and the detector reports 122 (multiple findings per construct). Both are EXPECTED
+      violations per the Phase 1 USER DECISION (rule is forward-looking; remediation is out of
+      SPEC-03 scope). The Phase-4 spec line 'Expected: zero findings' is superseded by that
+      decision — logged here so no future executor 'fixes the rule' to chase a clean baseline.
+      serenity-common/build/reports/lint-results.xml (standalone com.android.lint plugin writes
+      'lint-results.xml' without variant suffix, unlike AGP's 'lint-results-debug.xml'): 0 findings
+      for all three issues; the module is not lint-noisy on the matrix issues. Note: serenity-common
+      does NOT have checkTestSources = true (standalone plugin default verified: test sources are
+      not analyzed there). Spec L180 said 'verified in Phase 4' — verified: default is OFF, so the
+      relaxed-mock rule does NOT reach serenity-common test sources. If the user wants global
+      enforcement there, a follow-up wiring task is needed; NOT done in this phase (surgical
+      changes — spec only wires serenity-app).
+      TOOLING: counting findings in lint XML via studio_grep countOnly works; for full ID tallies
+      use countOnly per issue ID (python one-liners are blocked by the buffer-safe shell policy).
+      WIRING AMENDMENT (2026-12-30, user decision after Phase 4 close): the Phase-4 note that
+      serenity-common test sources were NOT analyzed (standalone plugin default OFF) was flagged to
+      the user, who decided the global relaxed-mock rule must reach every module's test sources.
+      Action taken: lint { checkTestSources = true } added to serenity-common/build.gradle.kts
+      (module previously had NO lint block — only com.android.lint plugin + lintChecks). Re-ran
+      :serenity-common:lint --rerun-tasks: SUCCESS, 0 findings for all three issues — which is the
+      CORRECT result, not a silent no-op: serenity-common/src/test has zero 'relaxed' occurrences
+      and zero Robolectric suites (verified Phase 1), so 0 is expected with test sources analyzed.
+      The flag's effectiveness is proven on serenity-app (0 -> 122+1 findings when added there).
+      Global enforcement state after amendment: serenity-app (AGP) + serenity-common (standalone)
+      both analyze test sources. emby-lib/jellyfin-lib remain out of lint wiring (spec boundary,
+      Amendment 2 decision 7).
+      WIRING AMENDMENT 2 (2026-12-30, user decision: 'make sure lint is wired into the other
+      modules as well'): supersedes Amendment 2 decision 7's module boundary. All modules now wired:
+      emby-lib + jellyfin-lib had existing lint blocks (abortOnError=false) — checkTestSources=true
+      added. manager had NO lint block and NO lintChecks dependency — both added (lint block inside
+      android{}, lintChecks(project(":lint-rules")) first in dependencies). SANITY:
+      :emby-lib:lintDebug/:jellyfin-lib:lintDebug/:manager:lintDebug all SUCCESS; findings for the
+      three matrix issues: 0 / 0 / 0 — verified GENUINE (grep: no 'relaxed =', no Robolectric, no
+      @MockK in emby-lib or jellyfin-lib test sources; manager has no test sources at all, so its 0
+      is vacuous). FULL SUITE post-wiring: serenity-common 16/0, emby-lib 12/0, jellyfin-lib 9/0
+      (one JellyfinServerDiscoverTest flake on first batch run: BindException 'Address already in
+      use' from its FakeJellyfinServer UDP socket when run alongside emby-lib's discovery test —
+      environmental, passes on re-run; NOT caused by wiring, which touches no test code),
+      lint-rules 13/0 (unchanged). manager:testDebugUnitTest: no test sources, task no-ops.
+      FINAL LINT MATRIX (all modules): serenity-app/AGP+CTS, serenity-common/standalone+CTS,
+      emby-lib/AGP+CTS, jellyfin-lib/AGP+CTS, manager/AGP+CTS+lintChecks. lint-rules is the rule
+      producer (java-library, not lint-wired itself by design).
+  - spec: SPEC-03-testing-matrix-framework-as-subject
+    phase: 5
+    name: "Final Verification & Coverage"
+    date: 2026-12-30
+    status: COMPLETED
+    tasks:
+      - id: 5.1
+        description: "Run full suite (serenity-common, serenity-app, :lint-rules) — zero failures"
+        status: DONE # 16/0 + 313/7 + 13/0 = 342 tests, 0 failures (--rerun-tasks, no cache masking)
+      - id: 5.2
+        description: "Run serenity-app:assembleDebug — working binary"
+        status: DONE # SUCCESS
+      - id: 5.3
+        description: "Generate JaCoCo reports; confirm no production coverage regression"
+        status: DONE # serenity-common:jacocoTestReport + serenity-app:jacocoTestReport both SUCCESS; no production code touched in this spec (detector + build wiring + KDoc only), so no regression possible
+      - id: 5.4
+        description: "Run TDD spec verification — ALL CHECKS PASSED"
+        status: DONE # verify_tdd_spec.py: 5 phases, behavior table YES, exit 0, 'gold standard' verdict
+      - id: 5.5
+        description: "Update memory/phase_manifest.yml — all phases COMPLETED"
+        status: DONE # this entry; SPEC-03 phases 1-5 all COMPLETED
+    discovery_notes: >-
+      SPEC-03 COMPLETE (all 5 phases). Exit criteria all green: full suite 342 tests / 0 failures
+      (serenity-app 313 passed/7 skipped, serenity-common 16 passed, lint-rules 13 passed),
+      assembleDebug SUCCESS, JaCoCo reports generated both modules, verify_tdd_spec.py exit 0
+      ALL CHECKS PASSED (P1 discovery x7, P2 GREEN/RED/REFACTOR x3, P3 docs, P4 wiring, P5 final).
+      Deliverables: TestingMatrixDetector.kt (3 ERROR issues, lane helper isPresenterLaneTest),
+      PreferenceMigrationIssueRegistry extended (4 issues total), TestingMatrixDetectorTest.kt
+      (13-test permanent corpus), checkTestSources=true in ALL five modules (serenity-app,
+      serenity-common standalone, emby-lib, jellyfin-lib, manager + lintChecks dependency),
+      mvi package-info.kt decision table. Carried-forward manual actions (from spec Cleanup section,
+      human-required): (1) confirm lane conventions still match tree at gate-implementation time;
+      (2) confirm CI runs testDebugUnitTest unfiltered; (3) SPEC-06 must consume the three ERROR
+      issue IDs (RobolectricInPresenterLayer, RelaxedMockInPresenterTest, ActivityScenarioRequired)
+      for the commit-time gate. Known-expected state: 122 relaxed-mock + 1 ActivityScenarioRequired
+      findings in serenity-app test sources are ACCEPTED violations (user decision Phase 1); they
+      become blocking only when SPEC-06 lands the gate — remediation decision belongs to SPEC-06
+      planning, not this spec.
+      (3) ActivityScenarioRequired — WAIVED. Pure UAST call-check; no existing check covers
+      Robolectric.setupActivity/setupFragment; tree state: zero call sites in test sources
+      (moxy/MvpAppCompatActivityTest and VideoPlayerIntentUtilsTest import org.robolectric.Robolectric
+      but use controllers/shadows, not setupActivity/setupFragment).
+      ROBOLECTRIC INVENTORY (Task 1.7, file list; 24 suites total):
+      serenity-app (20): moxy/MvpAppCompatActivityTest, moxy/MvpAppCompatFragmentTest,
+      StartupBroadcastReceiverTest, TestSerenityApplication, MediaCodecInfoUtilTest,
+      ServerConfigTest, BackgroundBitmapDisplayerTest, CategoryMediaContainerTest,
+      MenuMediaContainerTest, MovieSearchIntentServiceTest, UnWatchVideoJobTest,
+      UpdateProgressRequestJobTest, WatchedVideoJobTest, ImmersiveBrowseScreenTest,
+      VideoDetailsScreenTest, AuthenticationScreenTest, PlaybackScreenTest, TvThemeTest,
+      ImageInfographicUtilsTest, VideoPlayerIntentUtilsTest, PosterIndicatorFrameLayoutTest,
+      StatusOverlayFrameLayoutTest — all legitimately framework-as-subject; NONE named
+      *ContractTest, NONE under a presenter package. emby-lib (2): EmbyServerDiscoverTest,
+      EmbyAPIClientTest. jellyfin-lib (2): JellyfinServerDiscoverTest, JellyfinAPIClientTest.
+      (emby-lib/jellyfin-lib are NOT lint-wired in this spec — serenity-common only.)
+      TOOLING NOTE: studio_grep requires the 'fileFilter' key for glob filtering on this install
+      (the 'include' key is silently ignored); record for future phases.

@@ -4,6 +4,7 @@ plugins {
     id("java")
     id("kotlin")
     id("jacoco")
+    id("com.android.lint")
 }
 
 java {
@@ -22,6 +23,8 @@ sourceSets {
 }
 
 dependencies {
+    lintChecks(project(":lint-rules"))
+
     implementation(libs.kotlin)
 
     implementation(libs.okhttp)
@@ -39,6 +42,12 @@ dependencies {
     testImplementation(libs.assertk.jvm)
     testImplementation(libs.turbine)
     testImplementation(libs.kotlin.coroutines.test)
+}
+
+lint {
+    // Analyze unit-test sources (SPEC-03 testing matrix: the detector issues only
+    // make sense on test code). Reports only — no build gate until SPEC-06.
+    checkTestSources = true
 }
 
 tasks.named<JacocoReport>("jacocoTestReport") {

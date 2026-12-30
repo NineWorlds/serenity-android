@@ -26,5 +26,30 @@
  * New features should start from [StateDelegateImpl], which supplies the
  * `state`/`effect` plumbing so the feature class only maps intents to state
  * transitions and effects.
+ *
+ * ## The Testing Matrix (ADR-20261228-04, Extraction 3)
+ *
+ * Framework-as-dependency (the code under test merely *uses* a framework API):
+ * fake the domain seam — pure JVM, `runTest`. Framework-as-subject (the
+ * framework's *behavior* is what is verified): Robolectric with real shadows,
+ * never hand-mocked.
+ *
+ * | Layer / subject | Runner | Mocking rules | Lint issue (all ERROR) |
+ * |-----------------|--------|---------------|------------------------|
+ * | Contract types | JUnit | none | — |
+ * | ViewModel-as-Presenter logic | `runTest`, pure JVM | MockK without annotations, explicit stubs only, injected scope | `RelaxedMockInPresenterTest` |
+ * | Repository-adapter logic over faked ports | pure JVM | fakes for ports | `RelaxedMockInPresenterTest` |
+ * | Adapter framework plumbing (DataStore files, multicast lock, `ContentResolver`) | Robolectric | real shadows, never hand-mocked | `RelaxedMockInPresenterTest` |
+ * | Compose screens | ComposeTestRule under Robolectric | real shadows | `RelaxedMockInPresenterTest` |
+ * | Activity shells | Robolectric `ActivityScenario.launch` | real shadows | `ActivityScenarioRequired` |
+ *
+ * Presenter-lane tests — a test file whose simple name matches `*ContractTest`
+ * or whose package path contains a `presenter` segment — are pure JVM and must
+ * not import Robolectric (`RobolectricInPresenterLayer`). Framework subjects
+ * belong in a dedicated framework-as-subject suite instead.
+ *
+ * These rules are lint issues in `:lint-rules` (`TestingMatrixDetector`),
+ * scoped to test sources via AGP `checkTestSources = true`. Findings are
+ * reported only; the blocking commit-time gate arrives with SPEC-06.
  */
 package us.nineworlds.serenity.common.mvi

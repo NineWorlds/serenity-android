@@ -63,6 +63,10 @@ android {
 
     lint {
         abortOnError = false
+
+        // Analyze unit-test sources too (SPEC-03 testing matrix). Reports only —
+        // no build gate until SPEC-06.
+        checkTestSources = true
     }
 }
 

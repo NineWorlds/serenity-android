@@ -7,7 +7,12 @@ import com.android.tools.lint.detector.api.Issue
 
 class PreferenceMigrationIssueRegistry : IssueRegistry() {
     override val issues: List<Issue>
-        get() = listOf(LegacyPreferenceDetector.ISSUE)
+        get() = listOf(
+            LegacyPreferenceDetector.ISSUE,
+            TestingMatrixDetector.ISSUE_ROBOLECTRIC_IN_PRESENTER_LAYER,
+            TestingMatrixDetector.ISSUE_RELAXED_MOCK_IN_PRESENTER_TEST,
+            TestingMatrixDetector.ISSUE_ACTIVITY_SCENARIO_REQUIRED
+        )
 
     override val api: Int
         get() = CURRENT_API

@@ -21,6 +21,14 @@ android {
         }
     }
 
+    lint {
+        abortOnError = false
+
+        // Analyze unit-test sources too (SPEC-03 testing matrix). Reports only —
+        // no build gate until SPEC-06.
+        checkTestSources = true
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
@@ -45,6 +53,8 @@ android {
 }
 
 dependencies {
+    lintChecks(project(":lint-rules"))
+
     implementation(libs.kotlin)
     implementation(libs.kotlin.coroutines.android)
     implementation(libs.kotlin.coroutines.core)

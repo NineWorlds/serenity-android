@@ -93,6 +93,11 @@ android {
         checkReleaseBuilds = false
         abortOnError = false
 
+        // Analyze unit-test sources too (SPEC-03 testing matrix: the detector
+        // issues only make sense on test code). Reports only — no build gate
+        // until SPEC-06.
+        checkTestSources = true
+
         // Enable reports
         htmlReport = true
         xmlReport = true
@@ -258,4 +263,4 @@ tasks.whenTaskAdded {
     }
 }
 
-//apply(plugin = "com.google.gms.google-services")
+// apply(plugin = "com.google.gms.google-services")
