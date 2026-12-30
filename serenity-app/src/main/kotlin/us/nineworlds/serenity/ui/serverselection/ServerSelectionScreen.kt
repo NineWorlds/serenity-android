@@ -1,34 +1,51 @@
 package us.nineworlds.serenity.ui.serverselection
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.focusable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Devices
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import us.nineworlds.serenity.R
 import us.nineworlds.serenity.common.domain.model.EmbyServer
+import us.nineworlds.serenity.ui.theme.TvTheme
 
 /**
- * SPEC-002 Phase 5 (Task 5.2) — Compose re-implementation of the
- * server-selection screen, strangling legacy `ServerSelectionActivity.kt`
- * (199 lines): a D-pad-navigable list of discovered servers, an empty state
- * with retry, and a Connect action emitting [ServerSelectionEffect.NavigateToServer].
+ * Compose TV server-selection screen replacing legacy `ServerSelectionActivity.kt`
+ * and `layout-large/activity_server_selection.xml`.
  */
 @Composable
 fun ServerSelectionScreen(
@@ -37,23 +54,82 @@ fun ServerSelectionScreen(
     onConnect: () -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
+    onManualEntry: () -> Unit = {},
 ) {
-    when (state) {
-        ServerSelectionState.Loading -> Column(
-            modifier = modifier.fillMaxSize(),
+    TvTheme {
+        Column(
+            modifier = modifier
+                .fillMaxSize()
+                .background(colorResource(android.R.color.background_dark))
+                .padding(horizontal = 48.dp, vertical = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
         ) {
-            CircularProgressIndicator()
-        }
+            Text(
+                text = stringResource(R.string.select_a_media_server_to_connect),
+                color = Color.White,
+                fontSize = 24.sp,
+                fontWeight = FontWeight.Medium,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 20.dp),
+            )
 
-        is ServerSelectionState.Ready -> ServerSelectionReady(
-            state = state,
-            onSelect = onSelect,
-            onConnect = onConnect,
-            onRetry = onRetry,
-            modifier = modifier,
-        )
+            when {
+                state is ServerSelectionState.Loading ||
+                    (state is ServerSelectionState.Ready && state.isDiscovering) -> {
+                    DiscoveringContent(
+                        onManualEntry = onManualEntry,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+
+                state is ServerSelectionState.Ready -> {
+                    ServerSelectionReady(
+                        state = state,
+                        onSelect = onSelect,
+                        onConnect = onConnect,
+                        onRetry = onRetry,
+                        onManualEntry = onManualEntry,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DiscoveringContent(
+    onManualEntry: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val manualFocusRequester = remember { FocusRequester() }
+    LaunchedEffect(Unit) {
+        runCatching { manualFocusRequester.requestFocus() }
+    }
+
+    Box(
+        modifier = modifier.fillMaxSize(),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(24.dp),
+        ) {
+            CircularProgressIndicator(color = Color.White)
+            Text(
+                text = "Discovering media servers…",
+                color = Color.LightGray,
+                fontSize = 16.sp,
+            )
+            ServerActionButton(
+                label = stringResource(R.string.manual_server_entry),
+                containerColor = colorResource(R.color.grey),
+                onClick = onManualEntry,
+                modifier = Modifier.focusRequester(manualFocusRequester),
+            )
+        }
     }
 }
 
@@ -63,126 +139,146 @@ private fun ServerSelectionReady(
     onSelect: (Int) -> Unit,
     onConnect: () -> Unit,
     onRetry: () -> Unit,
+    onManualEntry: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier = modifier.fillMaxSize().padding(24.dp)) {
-        Text(
-            text = "Select a server",
-            style = MaterialTheme.typography.headlineMedium,
-        )
+    val initialFocusRequester = remember { FocusRequester() }
+    LaunchedEffect(state.servers.size) {
+        runCatching { initialFocusRequester.requestFocus() }
+    }
 
-        if (state.servers.isEmpty()) {
-            EmptyState(onRetry = onRetry)
-            return@Column
+    LazyColumn(
+        modifier = modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        contentPadding = PaddingValues(vertical = 12.dp),
+    ) {
+        item(key = "manual_entry") {
+            ServerActionButton(
+                label = stringResource(R.string.manual_server_entry),
+                containerColor = colorResource(R.color.grey),
+                onClick = onManualEntry,
+                modifier = Modifier.focusRequester(initialFocusRequester),
+            )
         }
 
-        LazyColumn(
-            modifier = Modifier.fillMaxWidth().weight(1f),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            items(state.servers.size) { index ->
-                ServerCard(
-                    server = state.servers[index],
-                    isSelected = state.servers[index] == state.selected,
-                    onClick = { onSelect(index) },
-                    modifier = Modifier.fillMaxWidth(),
+        if (state.servers.isEmpty()) {
+            item(key = "empty_hint") {
+                Text(
+                    text = "No servers found on the local network",
+                    color = Color.LightGray,
+                    fontSize = 16.sp,
+                    modifier = Modifier.padding(vertical = 12.dp),
+                )
+            }
+        } else {
+            items(
+                count = state.servers.size,
+                key = { index -> "${state.servers[index].ipAddress}:${state.servers[index].port}:$index" },
+            ) { index ->
+                val server = state.servers[index]
+                ServerActionButton(
+                    label = server.name.ifBlank { server.ipAddress },
+                    subtitle = "${server.ipAddress}:${server.port}",
+                    containerColor = colorResource(R.color.emby_green),
+                    onClick = {
+                        onSelect(index)
+                        onConnect()
+                    },
                 )
             }
         }
 
-        Button(
-            onClick = onConnect,
-            enabled = state.selected != null,
-            modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
-        ) {
-            Text("Connect")
+        item(key = "refresh_servers") {
+            Spacer(modifier = Modifier.height(4.dp))
+            ServerActionButton(
+                label = stringResource(R.string.refresh_servers),
+                containerColor = colorResource(R.color.grey),
+                onClick = onRetry,
+            )
         }
     }
 }
 
 @Composable
-private fun ServerCard(
-    server: EmbyServer,
-    isSelected: Boolean,
+private fun ServerActionButton(
+    label: String,
+    containerColor: Color,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    subtitle: String? = null,
 ) {
-    Card(
+    var isFocused by remember { mutableStateOf(false) }
+
+    OutlinedButton(
         onClick = onClick,
-        modifier = modifier,
-        border = if (isSelected) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
-        colors = CardDefaults.cardColors(
-            containerColor = if (isSelected) {
-                MaterialTheme.colorScheme.primaryContainer
-            } else {
-                MaterialTheme.colorScheme.surfaceVariant
-            },
+        shape = RoundedCornerShape(8.dp),
+        border = BorderStroke(
+            width = if (isFocused) 3.dp else 1.dp,
+            color = if (isFocused) Color.White else Color.White.copy(alpha = 0.4f),
         ),
+        colors = ButtonDefaults.outlinedButtonColors(
+            containerColor = containerColor,
+            contentColor = Color.White,
+        ),
+        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp),
+        modifier = modifier
+            .width(400.dp)
+            .scale(if (isFocused) 1.04f else 1f)
+            .onFocusChanged { isFocused = it.isFocused },
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
-                text = server.name,
-                style = MaterialTheme.typography.titleMedium,
+                text = label,
+                fontSize = 20.sp,
+                color = Color.White,
+                textAlign = TextAlign.Center,
             )
-            Text(
-                text = "${server.ipAddress}:${server.port}",
-                style = MaterialTheme.typography.bodyMedium,
-            )
+            if (!subtitle.isNullOrBlank()) {
+                Text(
+                    text = subtitle,
+                    fontSize = 14.sp,
+                    color = Color.White.copy(alpha = 0.85f),
+                    textAlign = TextAlign.Center,
+                )
+            }
         }
     }
 }
 
-@Composable
-private fun EmptyState(onRetry: () -> Unit) {
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text(
-            text = "No servers found",
-            style = MaterialTheme.typography.bodyLarge,
-        )
-        Button(onClick = onRetry, modifier = Modifier.padding(top = 16.dp)) {
-            Text("Retry")
-        }
-    }
-}
-
-@Preview(name = "ServerSelection — Ready")
+@Preview(name = "Server Selection — Ready", device = Devices.TV_1080p)
 @Composable
 private fun ServerSelectionReadyPreview() {
-    MaterialTheme {
-        ServerSelectionScreen(
-            state = ServerSelectionState.Ready(
-                servers = listOf(
-                    EmbyServer(name = "living-room", ipAddress = "192.168.1.10", port = "8096"),
-                    EmbyServer(name = "den", ipAddress = "192.168.1.11", port = "11"),
-                ),
-                selected = EmbyServer(name = "living-room", ipAddress = "192.168.1.10", port = "8096"),
-                savedConnection = null,
-                isDiscovering = false,
+    ServerSelectionScreen(
+        state = ServerSelectionState.Ready(
+            servers = listOf(
+                EmbyServer(name = "Emby - Living Room", ipAddress = "192.168.1.10", port = "8096"),
+                EmbyServer(name = "Emby - Den", ipAddress = "192.168.1.11", port = "8096"),
             ),
-            onSelect = {},
-            onConnect = {},
-            onRetry = {},
-        )
-    }
+            selected = EmbyServer(name = "Emby - Living Room", ipAddress = "192.168.1.10", port = "8096"),
+            savedConnection = null,
+            isDiscovering = false,
+        ),
+        onSelect = {},
+        onConnect = {},
+        onRetry = {},
+        onManualEntry = {},
+    )
 }
 
-@Preview(name = "ServerSelection — Empty")
+@Preview(name = "Server Selection — Empty", device = Devices.TV_1080p)
 @Composable
 private fun ServerSelectionEmptyPreview() {
-    MaterialTheme {
-        ServerSelectionScreen(
-            state = ServerSelectionState.Ready(
-                servers = emptyList(),
-                selected = null,
-                savedConnection = null,
-                isDiscovering = false,
-            ),
-            onSelect = {},
-            onConnect = {},
-            onRetry = {},
-        )
-    }
+    ServerSelectionScreen(
+        state = ServerSelectionState.Ready(
+            servers = emptyList(),
+            selected = null,
+            savedConnection = null,
+            isDiscovering = false,
+        ),
+        onSelect = {},
+        onConnect = {},
+        onRetry = {},
+        onManualEntry = {},
+    )
 }

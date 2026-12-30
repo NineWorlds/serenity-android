@@ -9,8 +9,9 @@
  * <p.The above copyright notice and this permission notice shall be included in all copies or
  * substantial portions of the Software.
  *
- * <p>THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING
- * BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+ * <p>THE
+ * SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT
+ * LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
  * NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
  * DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
  * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
@@ -18,11 +19,14 @@
 package us.nineworlds.serenity.ui.util;
 
 import android.app.Activity;
+import android.content.Intent;
 import android.content.SharedPreferences;
 import android.widget.Toast;
 import java.util.LinkedList;
+import us.nineworlds.serenity.core.SerenityConstants;
 import us.nineworlds.serenity.core.model.VideoContentInfo;
 import us.nineworlds.serenity.core.util.TimeUtil;
+import us.nineworlds.serenity.ui.activity.PlaybackComposeActivity;
 
 public class VideoPlayerIntentUtils {
   protected LinkedList<VideoContentInfo> videoQueue;
@@ -54,5 +58,10 @@ public class VideoPlayerIntentUtils {
       VideoContentInfo videoInfo, Activity activity, boolean autoResume) {
 
     videoQueue.add(videoInfo);
+
+    Intent vpIntent = new Intent(activity, PlaybackComposeActivity.class);
+    vpIntent.putExtra("autoResume", autoResume);
+
+    activity.startActivityForResult(vpIntent, SerenityConstants.BROWSER_RESULT_CODE);
   }
 }

@@ -1,11 +1,27 @@
 package us.nineworlds.serenity.ui.browse
 
 import android.content.Context
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.focus.FocusManager
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.WindowInfo
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.test.core.app.ApplicationProvider
 import assertk.assertThat
+import assertk.assertions.isGreaterThan
+import assertk.assertions.isLessThanOrEqualTo
 import assertk.assertions.isTrue
 import coil.Coil
 import coil.ImageLoader
@@ -16,6 +32,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import us.nineworlds.serenity.common.rest.Types
 import us.nineworlds.serenity.core.menus.MenuItem
 import us.nineworlds.serenity.core.model.CategoryInfo
 import us.nineworlds.serenity.core.model.VideoContentInfo
@@ -38,7 +55,7 @@ class ImmersiveBrowseScreenTest {
                 return coil.request.SuccessResult(
                     drawable = drawable,
                     request = chain.request,
-                    dataSource = coil.decode.DataSource.MEMORY_CACHE,
+                    dataSource = coil.decode.DataSource.MEMORY_CACHE
                 )
             }
         }
@@ -56,7 +73,10 @@ class ImmersiveBrowseScreenTest {
 
     @Test
     fun `content state renders menu items and category rows`() {
-        val menuItem = MenuItem().apply { title = "Movies"; type = "movies" }
+        val menuItem = MenuItem().apply {
+            title = "Movies"
+            type = "movies"
+        }
         val categoryInfo = CategoryInfo().apply { category = "Popular Movies" }
         val movieItem = video("1", "Inception")
 
@@ -64,7 +84,7 @@ class ImmersiveBrowseScreenTest {
             menuItems = listOf(menuItem),
             selectedMenuItem = menuItem,
             categories = listOf(categoryInfo),
-            rows = listOf(BrowseCategoryRow(category = categoryInfo, items = listOf(movieItem))),
+            rows = listOf(BrowseCategoryRow(category = categoryInfo, items = listOf(movieItem)))
         )
 
         var selectedMenu: MenuItem? = null
@@ -76,13 +96,59 @@ class ImmersiveBrowseScreenTest {
                 onSelectMenuItem = { selectedMenu = it },
                 onFocusItem = {},
                 onSelectItem = { selectedVideo = it },
-                onRetry = {},
+                onRetry = {}
             )
         }
 
         composeTestRule.onNodeWithText("Movies").assertExists()
         composeTestRule.onNodeWithText("Popular Movies").assertExists()
-        composeTestRule.onNodeWithText("Inception").assertExists()
+        composeTestRule.onNodeWithContentDescription("Inception").assertExists()
+    }
+
+    @Test
+    fun `selected menu item acquires focus when window gains focus`() {
+        var windowFocused by mutableStateOf(false)
+        val fakeWindowInfo = object : WindowInfo {
+            override val isWindowFocused: Boolean
+                get() = windowFocused
+        }
+
+        val movies = MenuItem().apply {
+            title = "Movies"
+            type = "movies"
+        }
+        val tvShows = MenuItem().apply {
+            title = "TV shows"
+            type = "tvshows"
+        }
+        val contentState = BrowseState.Content(
+            menuItems = listOf(movies, tvShows),
+            selectedMenuItem = movies
+        )
+
+        lateinit var focusManager: FocusManager
+
+        composeTestRule.setContent {
+            focusManager = LocalFocusManager.current
+            CompositionLocalProvider(LocalWindowInfo provides fakeWindowInfo) {
+                ImmersiveBrowseScreen(
+                    state = contentState,
+                    onSelectMenuItem = {},
+                    onFocusItem = {},
+                    onSelectItem = {},
+                    onRetry = {}
+                )
+            }
+        }
+        composeTestRule.waitForIdle()
+
+        composeTestRule.runOnIdle {
+            focusManager.clearFocus(force = true)
+            windowFocused = true
+        }
+        composeTestRule.waitForIdle()
+
+        composeTestRule.onNodeWithText("Movies").assertIsFocused()
     }
 
     @Test
@@ -95,7 +161,7 @@ class ImmersiveBrowseScreenTest {
                 onSelectMenuItem = {},
                 onFocusItem = {},
                 onSelectItem = {},
-                onRetry = { retried = true },
+                onRetry = { retried = true }
             )
         }
 
@@ -103,5 +169,99 @@ class ImmersiveBrowseScreenTest {
         composeTestRule.onNodeWithText("Retry").performClick()
 
         assertThat(retried).isTrue()
+    }
+
+    @Test
+    fun `focused hero metadata stays visible above category rows without overlapping`() {
+        val movies = MenuItem().apply {
+            title = "Movies"
+            type = "movies"
+        }
+        val cat1 = CategoryInfo().apply { category = "All" }
+        val cat2 = CategoryInfo().apply { category = "Recently Added" }
+        val cat3 = CategoryInfo().apply { category = "Action" }
+        val focusedMovie = video("1", "Three Amigos").apply {
+            every { getSummary() } returns "Three unemployed actors accept an invitation to a Mexican village."
+        }
+
+        val contentState = BrowseState.Content(
+            menuItems = listOf(movies),
+            selectedMenuItem = movies,
+            focusedItem = focusedMovie,
+            categories = listOf(cat1, cat2, cat3),
+            rows = listOf(
+                BrowseCategoryRow(cat1, listOf(focusedMovie)),
+                BrowseCategoryRow(cat2, listOf(video("2", "Dune"))),
+                BrowseCategoryRow(cat3, listOf(video("3", "Inception")))
+            )
+        )
+
+        composeTestRule.setContent {
+            ImmersiveBrowseScreen(
+                state = contentState,
+                onSelectMenuItem = {},
+                onFocusItem = {},
+                onSelectItem = {},
+                onRetry = {}
+            )
+        }
+        composeTestRule.waitForIdle()
+
+        val heroBottom = composeTestRule.onNodeWithText("Three Amigos").getUnclippedBoundsInRoot().bottom
+        val firstRowTop = composeTestRule.onNodeWithText("All").getUnclippedBoundsInRoot().top
+        assertThat(heroBottom).isLessThanOrEqualTo(firstRowTop)
+
+        composeTestRule.onAllNodes(hasScrollToIndexAction())[1].performScrollToIndex(2)
+        composeTestRule.waitForIdle()
+
+        composeTestRule.onNodeWithText("Action").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Three Amigos").assertIsDisplayed()
+    }
+
+    @Test
+    fun `episode item renders landscape card with title overlay and shows seriesName in hero`() {
+        val tvShows = MenuItem().apply {
+            title = "TV shows"
+            type = "tvshows"
+        }
+        val onDeck = CategoryInfo().apply { category = "ondeck" }
+        val episode = video("ep-1", "The Homecoming").apply {
+            every { getType() } returns Types.EPISODE
+            every { seriesName } returns "Star Trek: Deep Space Nine"
+            every { seasonNumber } returns 2
+            every { episodeNumber } returns 1
+            every { getSummary() } returns "Kira and O'Brien try to rescue a Bajoran resistance fighter."
+        }
+
+        val contentState = BrowseState.Content(
+            menuItems = listOf(tvShows),
+            selectedMenuItem = tvShows,
+            focusedItem = episode,
+            categories = listOf(onDeck),
+            rows = listOf(BrowseCategoryRow(onDeck, listOf(episode)))
+        )
+
+        composeTestRule.setContent {
+            ImmersiveBrowseScreen(
+                state = contentState,
+                onSelectMenuItem = {},
+                onFocusItem = {},
+                onSelectItem = {},
+                onRetry = {}
+            )
+        }
+        composeTestRule.waitForIdle()
+
+        // Hero displays seriesName + S02E01
+        composeTestRule.onNodeWithText("Star Trek: Deep Space Nine • S02E01").assertIsDisplayed()
+
+        // Episode card is landscape (width > height)
+        val cardBounds = composeTestRule.onNodeWithContentDescription("The Homecoming").getUnclippedBoundsInRoot()
+        assertThat(cardBounds.right - cardBounds.left).isGreaterThan(cardBounds.bottom - cardBounds.top)
+
+        // Episode card displays both seriesName and episode title
+        composeTestRule.onNodeWithText("Star Trek: Deep Space Nine").assertIsDisplayed()
+        val titleNodes = composeTestRule.onAllNodes(androidx.compose.ui.test.hasText("The Homecoming")).fetchSemanticsNodes()
+        assertThat(titleNodes.size).isGreaterThan(1)
     }
 }

@@ -23,6 +23,7 @@ sealed interface VideoDetailsState : MviViewState {
         val seasonEpisodes: Map<String, List<VideoContentInfo>> = emptyMap(),
         val similarItems: List<VideoContentInfo> = emptyList(),
         val cast: List<String> = emptyList(),
+        val focusedEpisode: VideoContentInfo? = null
     ) : VideoDetailsState
 
     data class Error(val message: String) : VideoDetailsState
@@ -30,44 +31,26 @@ sealed interface VideoDetailsState : MviViewState {
 
 sealed interface VideoDetailsIntent : MviIntent {
 
-    data class LoadDetails(
-        val itemId: String,
-        val itemType: String,
-        val initialVideo: ContentInfo? = null,
-    ) : VideoDetailsIntent
+    data class LoadDetails(val itemId: String, val itemType: String, val initialVideo: ContentInfo? = null) : VideoDetailsIntent
 
-    data class PlayVideo(
-        val video: VideoContentInfo,
-        val resumeFromPosition: Boolean = false,
-    ) : VideoDetailsIntent
+    data class PlayVideo(val video: VideoContentInfo, val resumeFromPosition: Boolean = false) : VideoDetailsIntent
 
-    data class SelectEpisode(
-        val episode: VideoContentInfo,
-    ) : VideoDetailsIntent
+    data class SelectEpisode(val episode: VideoContentInfo) : VideoDetailsIntent
 
-    data class AddToQueue(
-        val video: VideoContentInfo,
-    ) : VideoDetailsIntent
+    data class FocusEpisode(val episode: VideoContentInfo) : VideoDetailsIntent
 
-    data class SelectSeason(
-        val season: SeriesContentInfo,
-    ) : VideoDetailsIntent
+    data class AddToQueue(val video: VideoContentInfo) : VideoDetailsIntent
+
+    data class SelectSeason(val season: SeriesContentInfo) : VideoDetailsIntent
 
     data object Retry : VideoDetailsIntent
 }
 
 sealed interface VideoDetailsEffect : MviEffect {
 
-    data class PlayVideoEffect(
-        val video: VideoContentInfo,
-        val position: Long = 0L,
-    ) : VideoDetailsEffect
+    data class PlayVideoEffect(val video: VideoContentInfo, val position: Long = 0L) : VideoDetailsEffect
 
-    data class AddedToQueueEffect(
-        val video: VideoContentInfo,
-    ) : VideoDetailsEffect
+    data class AddedToQueueEffect(val video: VideoContentInfo) : VideoDetailsEffect
 
-    data class ShowError(
-        val message: String,
-    ) : VideoDetailsEffect
+    data class ShowError(val message: String) : VideoDetailsEffect
 }

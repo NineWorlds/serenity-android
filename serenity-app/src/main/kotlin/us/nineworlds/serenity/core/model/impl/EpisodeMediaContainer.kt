@@ -6,6 +6,7 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.runBlocking
 import us.nineworlds.serenity.common.media.model.IMediaContainer
 import us.nineworlds.serenity.common.media.model.IVideo
+import us.nineworlds.serenity.common.rest.Types
 import us.nineworlds.serenity.core.model.VideoContentInfo
 
 class EpisodeMediaContainer(mc: IMediaContainer) : MovieMediaContainer(mc) {
@@ -58,9 +59,13 @@ class EpisodeMediaContainer(mc: IMediaContainer) : MovieMediaContainer(mc) {
                 }
             )
 
+            setType(Types.EPISODE)
             setImageURL(episode.thumbNailImageKey?.let { "$baseUrl${it.replaceFirst("/", "")}" } ?: "")
             setTitle(episode.title)
             seriesTitle = episode.grandParentTitle ?: mc.title1
+            seriesName = episode.seriesName ?: episode.grandParentTitle ?: mc.title1
+            seasonNumber = episode.season?.toIntOrNull() ?: mc.parentIndex?.toIntOrNull() ?: 0
+            episodeNumber = episode.episode?.toIntOrNull() ?: 0
             contentRating = episode.contentRating
         }
 

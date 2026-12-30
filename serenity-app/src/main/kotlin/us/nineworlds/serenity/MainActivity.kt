@@ -9,6 +9,8 @@ import androidx.compose.runtime.collectAsState
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
+import us.nineworlds.serenity.common.rest.Types
+import us.nineworlds.serenity.ui.activity.AuthenticationComposeActivity
 import us.nineworlds.serenity.ui.activity.SearchComposeActivity
 import us.nineworlds.serenity.ui.activity.ServiceLocator
 import us.nineworlds.serenity.ui.activity.VideoDetailsComposeActivity
@@ -22,7 +24,7 @@ open class MainActivity : ComponentActivity() {
     private val viewModel by lazy {
         BrowseViewModel(
             categoryRepository = ServiceLocator.categoryRepository,
-            scope = lifecycleScope,
+            scope = lifecycleScope
         )
     }
 
@@ -33,9 +35,13 @@ open class MainActivity : ComponentActivity() {
             .onEach { effect ->
                 when (effect) {
                     is BrowseEffect.NavigateToDetail -> {
+                        val videoType = when (effect.item.getType()) {
+                            Types.SERIES, Types.SEASON -> "tvshows"
+                            else -> "movies"
+                        }
                         val intent = Intent(this, VideoDetailsComposeActivity::class.java).apply {
                             putExtra("itemId", effect.item.id())
-                            putExtra("videoType", effect.item.getType() ?: "movies")
+                            putExtra("videoType", videoType)
                         }
                         startActivity(intent)
                     }
@@ -57,6 +63,10 @@ open class MainActivity : ComponentActivity() {
                 onFocusItem = { item -> viewModel.processIntent(BrowseIntent.FocusItem(item)) },
                 onSelectItem = { item -> viewModel.processIntent(BrowseIntent.SelectItem(item)) },
                 onRetry = { viewModel.processIntent(BrowseIntent.Retry) },
+                onSelectUser = {
+                    startActivity(Intent(this, AuthenticationComposeActivity::class.java))
+                    finish()
+                }
             )
         }
     }

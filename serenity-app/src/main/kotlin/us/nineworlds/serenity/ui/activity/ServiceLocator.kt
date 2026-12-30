@@ -55,4 +55,16 @@ internal object ServiceLocator {
     val vpUtils: us.nineworlds.serenity.ui.util.VideoPlayerIntentUtils by lazy {
         scope.getInstance(us.nineworlds.serenity.ui.util.VideoPlayerIntentUtils::class.java)
     }
+
+    val playbackRepository: us.nineworlds.serenity.ui.video.player.PlaybackRepository by lazy {
+        scope.getInstance(us.nineworlds.serenity.ui.video.player.PlaybackRepository::class.java)
+    }
+
+    @Suppress("UNCHECKED_CAST")
+    val videoQueue: java.util.LinkedList<us.nineworlds.serenity.core.model.VideoContentInfo> by lazy {
+        scope.getInstance(
+            java.util.LinkedList::class.java,
+            us.nineworlds.serenity.injection.ForVideoQueue::class.java.name
+        ) as java.util.LinkedList<us.nineworlds.serenity.core.model.VideoContentInfo>
+    }
 }

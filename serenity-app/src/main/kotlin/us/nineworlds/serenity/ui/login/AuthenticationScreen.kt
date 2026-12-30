@@ -1,5 +1,6 @@
 package us.nineworlds.serenity.ui.login
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,17 +13,23 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusRestorer
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.tv.material3.Border
 import androidx.tv.material3.Button
 import androidx.tv.material3.CardDefaults
 import androidx.tv.material3.CompactCard
@@ -47,44 +54,46 @@ fun AuthenticationScreen(
     modifier: Modifier = Modifier,
     userImageUrlProvider: ((SerenityUser) -> String?)? = null,
 ) {
-    Surface(
-        modifier = modifier.fillMaxSize(),
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 48.dp, vertical = 32.dp),
-            contentAlignment = Alignment.Center,
+    TvTheme {
+        Surface(
+            modifier = modifier.fillMaxSize(),
         ) {
-            when (state) {
-                is AuthenticationState.Loading -> {
-                    TvText(
-                        text = "Loading profiles...",
-                        style = MaterialTheme.typography.bodyLarge,
-                    )
-                }
-
-                is AuthenticationState.Content -> {
-                    AuthenticationProfilesContent(
-                        profiles = state.profiles,
-                        onSelectProfile = onSelectProfile,
-                        userImageUrlProvider = userImageUrlProvider,
-                    )
-                }
-
-                is AuthenticationState.Error -> {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center,
-                    ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 48.dp, vertical = 32.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                when (state) {
+                    is AuthenticationState.Loading -> {
                         TvText(
-                            text = state.message,
+                            text = "Loading profiles...",
                             style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.error,
                         )
-                        Spacer(modifier = Modifier.height(16.dp))
-                        Button(onClick = onRetry) {
-                            TvText(text = "Retry")
+                    }
+
+                    is AuthenticationState.Content -> {
+                        AuthenticationProfilesContent(
+                            profiles = state.profiles,
+                            onSelectProfile = onSelectProfile,
+                            userImageUrlProvider = userImageUrlProvider,
+                        )
+                    }
+
+                    is AuthenticationState.Error -> {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center,
+                        ) {
+                            TvText(
+                                text = state.message,
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.error,
+                            )
+                            Spacer(modifier = Modifier.height(16.dp))
+                            Button(onClick = onRetry) {
+                                TvText(text = "Retry")
+                            }
                         }
                     }
                 }
@@ -100,10 +109,12 @@ private fun AuthenticationProfilesContent(
     userImageUrlProvider: ((SerenityUser) -> String?)?,
 ) {
     val firstCardFocusRequester = remember { FocusRequester() }
+    val isWindowFocused = LocalWindowInfo.current.isWindowFocused
 
-    LaunchedEffect(profiles) {
-        if (profiles.isNotEmpty()) {
-            firstCardFocusRequester.requestFocus()
+    LaunchedEffect(profiles, isWindowFocused) {
+        if (isWindowFocused && profiles.isNotEmpty()) {
+            withFrameNanos { }
+            runCatching { firstCardFocusRequester.requestFocus() }
         }
     }
 
@@ -122,8 +133,12 @@ private fun AuthenticationProfilesContent(
             horizontalArrangement = Arrangement.spacedBy(24.dp),
             verticalArrangement = Arrangement.spacedBy(24.dp),
             contentPadding = PaddingValues(16.dp),
+            modifier = Modifier.focusRestorer(firstCardFocusRequester),
         ) {
-            itemsIndexed(profiles) { index, profile ->
+            itemsIndexed(
+                items = profiles,
+                key = { index, profile -> profile.userId ?: profile.userName ?: index },
+            ) { index, profile ->
                 val cardModifier = if (index == 0) {
                     Modifier.focusRequester(firstCardFocusRequester)
                 } else {
@@ -137,7 +152,10 @@ private fun AuthenticationProfilesContent(
                     image = {
                         AsyncImage(
                             model = ImageRequest.Builder(LocalContext.current)
-                                .data(imageUrl ?: R.drawable.ic_generic_user)
+                                .data(imageUrl)
+                                .placeholder(R.drawable.ic_generic_user)
+                                .error(R.drawable.ic_generic_user)
+                                .fallback(R.drawable.ic_generic_user)
                                 .crossfade(true)
                                 .build(),
                             contentDescription = profile.userName,
@@ -149,8 +167,15 @@ private fun AuthenticationProfilesContent(
                         TvText(
                             text = profile.userName ?: "",
                             style = MaterialTheme.typography.titleMedium,
+                            modifier = Modifier.padding(8.dp),
                         )
                     },
+                    border = CardDefaults.border(
+                        focusedBorder = Border(
+                            border = BorderStroke(3.dp, Color.White),
+                            shape = RoundedCornerShape(8.dp),
+                        ),
+                    ),
                     scale = CardDefaults.scale(focusedScale = 1.1f),
                     modifier = cardModifier.size(width = 160.dp, height = 200.dp),
                 )

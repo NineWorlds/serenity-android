@@ -24,11 +24,12 @@ import okhttp3.OkHttpClient;
 import toothpick.config.Module;
 import us.nineworlds.serenity.common.Server;
 import us.nineworlds.serenity.common.domain.repository.PreferencesRepository;
-import us.nineworlds.serenity.common.domain.repository.PreferencesRepositoryImpl;
 import us.nineworlds.serenity.common.domain.repository.ServerRepository;
 import us.nineworlds.serenity.common.domain.repository.ServerRepositoryImpl;
 import us.nineworlds.serenity.core.logger.Logger;
 import us.nineworlds.serenity.core.logger.TimberLogger;
+import us.nineworlds.serenity.core.repository.EmbyServerDiscoveryAdapter;
+import us.nineworlds.serenity.core.repository.SharedPrefsPreferencesRepository;
 import us.nineworlds.serenity.core.util.TimeUtil;
 import us.nineworlds.serenity.injection.ForMediaServers;
 import us.nineworlds.serenity.injection.ForVideoQueue;
@@ -44,15 +45,15 @@ public class SerenityModule extends Module {
     bind(LinkedList.class).withName(ForVideoQueue.class).toInstance(new LinkedList());
     bind(TimeUtil.class).toInstance(new TimeUtil());
     bind(VideoQueueHelper.class).toProvider(VideoQueueHelperProvider.class).providesSingleton();
-    bind(Map.class)
-        .withName(ForMediaServers.class)
-        .toInstance(new ConcurrentHashMap<String, Server>());
+    Map<String, Server> mediaServers = new ConcurrentHashMap<>();
+    bind(Map.class).withName(ForMediaServers.class).toInstance(mediaServers);
     bind(VideoPlayerIntentUtils.class)
         .toProvider(VideoPlayerIntentUtilsProvider.class)
         .providesSingleton();
     bind(OkHttpClient.class).toInstance(new OkHttpClient.Builder().build());
     bind(Logger.class).toInstance(new TimberLogger());
-    bind(ServerRepository.class).to(ServerRepositoryImpl.class);
-    bind(PreferencesRepository.class).to(PreferencesRepositoryImpl.class);
+    bind(ServerRepository.class)
+        .toInstance(new ServerRepositoryImpl(new EmbyServerDiscoveryAdapter(mediaServers)));
+    bind(PreferencesRepository.class).to(SharedPrefsPreferencesRepository.class).singleton();
   }
 }

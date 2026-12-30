@@ -4,6 +4,8 @@ import android.app.Activity
 import android.content.SharedPreferences
 import assertk.assertThat
 import assertk.assertions.contains
+import assertk.assertions.isEqualTo
+import assertk.assertions.isNotNull
 import io.mockk.mockk
 import java.util.LinkedList
 import org.junit.After
@@ -12,10 +14,12 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import us.nineworlds.serenity.MockkTestingModule
 import us.nineworlds.serenity.core.model.VideoContentInfo
 import us.nineworlds.serenity.core.util.TimeUtil
 import us.nineworlds.serenity.test.InjectingTest
+import us.nineworlds.serenity.ui.activity.PlaybackComposeActivity
 
 @RunWith(RobolectricTestRunner::class)
 class VideoPlayerIntentUtilsTest : InjectingTest() {
@@ -52,5 +56,10 @@ class VideoPlayerIntentUtilsTest : InjectingTest() {
         videoPlayerIntentUtils.playVideo(activity, mockVideoContentInfo, false)
 
         assertThat(videoQueue).contains(mockVideoContentInfo)
+
+        val startedIntent = shadowOf(activity).nextStartedActivity
+        assertThat(startedIntent).isNotNull()
+        assertThat(startedIntent.component?.className).isEqualTo(PlaybackComposeActivity::class.java.name)
+        assertThat(startedIntent.getBooleanExtra("autoResume", true)).isEqualTo(false)
     }
 }

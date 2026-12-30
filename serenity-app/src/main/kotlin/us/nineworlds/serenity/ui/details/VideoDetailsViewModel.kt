@@ -25,7 +25,7 @@ class VideoDetailsViewModel(
     private val videoRepository: VideoRepository,
     private val scope: CoroutineScope,
     private val delegate: StateDelegate<VideoDetailsState, VideoDetailsEffect> =
-        StateDelegateImpl(VideoDetailsState.Loading),
+        StateDelegateImpl(VideoDetailsState.Loading)
 ) : MviPresenter<VideoDetailsIntent, VideoDetailsState, VideoDetailsEffect>,
     StateDelegate<VideoDetailsState, VideoDetailsEffect> by delegate {
 
@@ -36,6 +36,7 @@ class VideoDetailsViewModel(
             is VideoDetailsIntent.LoadDetails -> loadDetails(intent)
             is VideoDetailsIntent.PlayVideo -> playVideo(intent)
             is VideoDetailsIntent.SelectEpisode -> selectEpisode(intent)
+            is VideoDetailsIntent.FocusEpisode -> focusEpisode(intent)
             is VideoDetailsIntent.AddToQueue -> addToQueue(intent)
             is VideoDetailsIntent.SelectSeason -> selectSeason(intent)
             is VideoDetailsIntent.Retry -> retry()
@@ -51,7 +52,7 @@ class VideoDetailsViewModel(
             VideoDetailsState.Content(
                 videoInfo = intent.initialVideo,
                 resumePosition = resumePos,
-                cast = castList,
+                cast = castList
             )
         } else {
             VideoDetailsState.Loading
@@ -61,7 +62,8 @@ class VideoDetailsViewModel(
         scope.launch {
             try {
                 val result = videoRepository.fetchItemById(intent.itemId)
-                if (intent.itemType == "tvshows") {
+                val isSeries = intent.itemType.lowercase() in setOf("tvshows", "series", "show", "season")
+                if (isSeries) {
                     val seriesList = SeriesMediaContainer(result).createSeries()
                     val seriesInfo = seriesList.firstOrNull()
 
@@ -77,11 +79,17 @@ class VideoDetailsViewModel(
                         }
                     }
 
+                    val firstEpisode = seasons
+                        .firstNotNullOfOrNull { season ->
+                            seasonEpisodesMap[season.getTitle().orEmpty()]?.firstOrNull()
+                        }
+
                     updateState {
                         VideoDetailsState.Content(
                             videoInfo = seriesInfo ?: intent.initialVideo,
                             seasons = seasons,
                             seasonEpisodes = seasonEpisodesMap,
+                            focusedEpisode = firstEpisode
                         )
                     }
                 } else {
@@ -102,7 +110,7 @@ class VideoDetailsViewModel(
                             videoInfo = videoInfo,
                             resumePosition = resumePos,
                             similarItems = similarItems,
-                            cast = castList,
+                            cast = castList
                         )
                     }
                 }
@@ -126,6 +134,11 @@ class VideoDetailsViewModel(
             val pos = intent.episode.resumeOffset.toLong()
             emitEffect(VideoDetailsEffect.PlayVideoEffect(intent.episode, position = pos))
         }
+    }
+
+    private fun focusEpisode(intent: VideoDetailsIntent.FocusEpisode) {
+        val current = currentState as? VideoDetailsState.Content ?: return
+        updateState { current.copy(focusedEpisode = intent.episode) }
     }
 
     private fun addToQueue(intent: VideoDetailsIntent.AddToQueue) {

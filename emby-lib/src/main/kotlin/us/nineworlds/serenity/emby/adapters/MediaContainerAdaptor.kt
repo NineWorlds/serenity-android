@@ -151,7 +151,8 @@ class MediaContainerAdaptor {
             video.seriesName = item.seriesName
 
             if (item.type != null && item.type == "Episode") {
-                video.backgroundImageKey = "/emby/Items/${item.parentId}/Images/Backdrop"
+                val backdropId = item.seriesId ?: item.parentId
+                video.backgroundImageKey = "/emby/Items/$backdropId/Images/Backdrop"
                 video.parentThumbNailImageKey = "/emby/Items/${item.parentId}/Images/Primary"
             } else {
                 video.backgroundImageKey = "/emby/Items/${item.id}/Images/Backdrop"

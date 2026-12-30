@@ -19,10 +19,10 @@ import org.junit.Test
 import toothpick.Toothpick
 import toothpick.config.Module
 import us.nineworlds.serenity.common.annotations.InjectionConstants
-import us.nineworlds.serenity.common.mvi.MviPresenter
 import us.nineworlds.serenity.common.media.model.IDirectory
 import us.nineworlds.serenity.common.media.model.IMediaContainer
 import us.nineworlds.serenity.common.media.model.IVideo
+import us.nineworlds.serenity.common.mvi.MviPresenter
 import us.nineworlds.serenity.common.rest.SerenityClient
 import us.nineworlds.serenity.core.model.SeriesContentInfo
 import us.nineworlds.serenity.core.model.VideoContentInfo
@@ -98,11 +98,10 @@ class VideoDetailsContractTest {
         return container
     }
 
-    private fun TestScope.underTest(): MviPresenter<VideoDetailsIntent, VideoDetailsState, VideoDetailsEffect> =
-        VideoDetailsViewModel(
-            videoRepository = videoRepository,
-            scope = backgroundScope,
-        )
+    private fun TestScope.underTest(): MviPresenter<VideoDetailsIntent, VideoDetailsState, VideoDetailsEffect> = VideoDetailsViewModel(
+        videoRepository = videoRepository,
+        scope = backgroundScope
+    )
 
     @Test
     fun `loadDetails for movie sets Content state with poster backdrop and cast metadata`() = runTest {
@@ -193,5 +192,50 @@ class VideoDetailsContractTest {
             assertThat(effect).isInstanceOf(VideoDetailsEffect.AddedToQueueEffect::class)
             assertThat((effect as VideoDetailsEffect.AddedToQueueEffect).video).isEqualTo(videoItem)
         }
+    }
+
+    @Test
+    fun `loadDetails with SERIES itemType loads series info, seasons, and episodes`() = runTest {
+        val seriesContainer = mockSeriesContainer("s99", "The Boys")
+        val seasonsContainer = mockSeriesContainer("season-1", "Season 1")
+        val episodeItem = video("ep-1")
+
+        coEvery { videoRepository.fetchItemById("s99") } returns seriesContainer
+        coEvery { videoRepository.fetchSeasons("s99") } returns seasonsContainer
+        coEvery { videoRepository.fetchEpisodes("season-1") } returns listOf(episodeItem)
+
+        val underTest = underTest()
+        underTest.processIntent(VideoDetailsIntent.LoadDetails(itemId = "s99", itemType = "SERIES"))
+        runCurrent()
+        advanceUntilIdle()
+
+        val state = underTest.state.value as VideoDetailsState.Content
+        assertThat(state.videoInfo?.getTitle()).isEqualTo("The Boys")
+        assertThat(state.seasons.size).isEqualTo(1)
+        assertThat(state.seasonEpisodes["Season 1"]).isEqualTo(listOf(episodeItem))
+    }
+
+    @Test
+    fun `series load defaults focusedEpisode to first episode and FocusEpisode updates it`() = runTest {
+        val seriesContainer = mockSeriesContainer("s99", "The Boys")
+        val seasonsContainer = mockSeriesContainer("season-1", "Season 1")
+        val ep1 = video("ep-1")
+        val ep2 = video("ep-2")
+
+        coEvery { videoRepository.fetchItemById("s99") } returns seriesContainer
+        coEvery { videoRepository.fetchSeasons("s99") } returns seasonsContainer
+        coEvery { videoRepository.fetchEpisodes("season-1") } returns listOf(ep1, ep2)
+
+        val underTest = underTest()
+        underTest.processIntent(VideoDetailsIntent.LoadDetails(itemId = "s99", itemType = "tvshows"))
+        runCurrent()
+        advanceUntilIdle()
+
+        assertThat((underTest.state.value as VideoDetailsState.Content).focusedEpisode).isEqualTo(ep1)
+
+        underTest.processIntent(VideoDetailsIntent.FocusEpisode(ep2))
+        runCurrent()
+
+        assertThat((underTest.state.value as VideoDetailsState.Content).focusedEpisode).isEqualTo(ep2)
     }
 }

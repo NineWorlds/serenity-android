@@ -5,8 +5,9 @@ plan:
   status: "COMPLETED" # all 9 phases executed and verified; see phase 9 entry for final coverage table IN_PROGRESS, COMPLETED, STALLED
 
 state:
-  current_phase: 9
-  last_update: "2026-12-30T05:30:00Z" # updated at phase transitions
+  current_spec: "SPEC-02-lifecycle-tied-scope-no-contract-hook"
+  current_phase: 1
+  last_update: "2026-12-30T07:00:00Z" # updated at phase transitions
 
 phases:
   - phase: 1
@@ -381,3 +382,70 @@ discovery_log:
       Turbine lesson recorded: process effects-triggering intents INSIDE effect.test {} —
       an intent processed outside the collector leaves its effect unconsumed and fails.
       SPEC-01 COMPLETE — all 9 phases executed, verified, and recorded.
+  - phase: post-PLAN
+    date: 2026-12-30
+    notes: >-
+      AMENDMENT (pre-execution, SPEC-02 through SPEC-05): all structural guards migrated from
+      fixture-driven JUnit structure tests to custom lint detectors in :lint-rules. Basis: (a)
+      Android Lint runs on non-Android modules via the standalone com.android.lint plugin — the
+      earlier claim that lint cannot reach serenity-common was wrong and was corrected after a
+      Beck/Fowler/Martin panel review and user pushback; (b) a tree-walking scanner test rescans
+      the whole tree on every test run, while lint fires in-editor at write time and scales
+      incrementally; (c) fixture-driven RED survives as permanent LintDetectorTest cases (the
+      existing LegacyPreferenceDetectorTest pattern) — detection power is proven continuously,
+      not planted-and-deleted; (d) only runtime semantics stay JUnit: scope-cancellation tracer,
+      effect single-fire/no-replay, state conflation — no static analyzer can verify them.
+      New lint issues: ViewModelScopeUsage, MviKernelPurity, MviContractShape (SPEC-02);
+      RobolectricInPresenterLayer, RelaxedMockInPresenterTest, RobolectricOutsideSubjectLane,
+      ActivityScenarioRequired (SPEC-03, via checkTestSources = true); ResourceInPresenterLayer
+      (ERROR) + StringDisplayFieldHeuristic (WARNING) (SPEC-04); UseCaseLayerProhibited (ERROR)
+      + OrchestrationNamingHeuristic (WARNING) (SPEC-05). Build wiring: standalone
+      com.android.lint plugin + lintChecks(project(":lint-rules")) on serenity-common;
+      checkTestSources = true in serenity-app lint block. CI gates the explicit lint task.
+      All four amended specs re-verified: verify_tdd_spec.py ALL CHECKS PASSED.
+      ADR-20261228-04 updated: status Accepted, Extractions 2/3/5 enforcement notes, two new
+      rejected alternatives (JUnit scanner tests; Detekt adoption), Testing Strategy updated.
+  - spec: SPEC-02-lifecycle-tied-scope-no-contract-hook
+    phase: 1
+    name: "Discovery & Setup"
+    date: 2026-12-30
+    status: COMPLETED
+    tasks:
+      - id: 1.1
+        description: "Verify memory/phase_manifest.yml current from SPEC-01; add SPEC-02 phase entries"
+        status: DONE
+      - id: 1.2
+        description: "Verify androidx.lifecycle 2.5+ available to serenity-app (CloseableCoroutineScope)"
+        status: DONE # androidx-lifecycle-runtime (lifecycle-runtime-ktx 2.11.1) at serenity-app/build.gradle.kts L148
+      - id: 1.3
+        description: "Confirm ScopeDisciplineTest.kt and KernelPurityTest.kt do NOT exist"
+        status: DONE # Both verified ABSENT via studio_find_files (clean slate)
+      - id: 1.4
+        description: "Baseline suites: serenity-common:test, serenity-app:testDebugUnitTest, :lint-rules:test"
+        status: DONE # BASELINE: serenity-common:test = 16/16/0; serenity-app:testDebugUnitTest = 308/0 fail/7 skipped; :lint-rules:test = 4/4/0. All green
+      - id: 1.5
+        description: "Discovery: per-ViewModel scope declarations in serenity-app ui/"
+        status: DONE # 8 ViewModels declare constructor 'private val scope: CoroutineScope'; 5 (TvClock, PasswordDialog, Overscan, StatusOverlay, PosterIndicator) declare none; 0 use viewModelScope
+      - id: 1.6
+        description: "Wire standalone com.android.lint + lintChecks(:lint-rules) into serenity-common"
+        status: DONE # id("com.android.lint") (bare, rides buildscript-classpath AGP 9.5.3 — versioned alias conflicts with unversioned buildscript classpath); lintChecks(project(":lint-rules")). :serenity-common:lint SUCCESS
+    discovery_notes: >-
+      android-lint alias added to libs.versions.toml L180 during attempt but is UNUSED — left
+      in place for future root-build migration to plugins {} block. IDE errors during wiring
+      were pre-sync model staleness, resolved after successful sync.
+  - spec: SPEC-02-lifecycle-tied-scope-no-contract-hook
+    phase: 2-8
+    name: "RETIRED"
+    date: 2026-12-30
+    status: RETIRED
+    notes: >-
+      Retired in a grill-me session at the start of Phase 2; no code written. Reasons: androidx
+      CloseableCoroutineScope is internal; no ViewModel extends androidx.lifecycle.ViewModel and
+      all 7 wiring sites pass lifecycleScope (already lifecycle-cancelled), so the tracer and
+      Phase 6 wiring add nothing; effect single-fire/no-replay is already covered by
+      StateDelegateImplTest; all three lint rules are already enforced by the compiler
+      (MviKernelPurity, ViewModelScopeUsage) or by review and implementer pressure
+      (MviContractShape). The lint checks index has no viewModelScope check. KEPT: Phase 1
+      com.android.lint plugin + lintChecks(:lint-rules) on serenity-common. Policy: a custom lint
+      rule only when no existing check, compiler error, or test covers the behavior. Open, out of
+      scope: PlaybackViewModel has no production construction site.

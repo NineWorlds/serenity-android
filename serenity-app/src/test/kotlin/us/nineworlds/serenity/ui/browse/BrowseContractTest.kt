@@ -1,5 +1,7 @@
 package us.nineworlds.serenity.ui.browse
 
+import android.content.SharedPreferences
+import android.content.res.Resources
 import app.cash.turbine.test
 import assertk.assertThat
 import assertk.assertions.isEqualTo
@@ -13,8 +15,6 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import android.content.SharedPreferences
-import android.content.res.Resources
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
@@ -64,11 +64,10 @@ class BrowseContractTest {
         every { getBackgroundURL() } returns "http://bg/$id.jpg"
     }
 
-    private fun TestScope.underTest(): MviPresenter<BrowseIntent, BrowseState, BrowseEffect> =
-        BrowseViewModel(
-            categoryRepository = categoryRepository,
-            scope = backgroundScope,
-        )
+    private fun TestScope.underTest(): MviPresenter<BrowseIntent, BrowseState, BrowseEffect> = BrowseViewModel(
+        categoryRepository = categoryRepository,
+        scope = backgroundScope
+    )
 
     private fun mockMainMenuEvent(): MainMenuEvent {
         val event = mockk<MainMenuEvent>()
@@ -166,5 +165,46 @@ class BrowseContractTest {
         advanceUntilIdle()
 
         assertThat(underTest.state.value).isInstanceOf(BrowseState.Content::class)
+    }
+
+    @Test
+    fun `switching menu item replaces stale focusedItem with first item of newly loaded section`() = runTest {
+        val menuEvent = mockMainMenuEvent()
+        val tvCategory = CategoryInfo().apply { category = "all" }
+        val movieCategory = CategoryInfo().apply { category = "all" }
+        val tvShow = video("tv-1")
+        val movie = video("movie-1")
+
+        coEvery { categoryRepository.loadMainMenu() } returns Result.Success(menuEvent)
+        coEvery { categoryRepository.retrieveCategories("1") } returns Result.Success(listOf(movieCategory))
+        coEvery { categoryRepository.fetchItemsByCategory("all", "1", "movie") } returns Result.Success(listOf(movie))
+        coEvery { categoryRepository.retrieveCategories("2") } returns Result.Success(listOf(tvCategory))
+        coEvery { categoryRepository.fetchItemsByCategory("all", "2", "tvshows") } returns Result.Success(listOf(tvShow))
+
+        val underTest = underTest()
+        runCurrent()
+        advanceUntilIdle()
+
+        val moviesMenuItem = (underTest.state.value as BrowseState.Content).menuItems.first { it.type == "movie" }
+        val tvMenuItem = us.nineworlds.serenity.core.menus.MenuItem().apply {
+            section = "2"
+            title = "TV Shows"
+            type = "tvshows"
+        }
+
+        // Switch to TV shows and focus a TV show
+        underTest.processIntent(BrowseIntent.SelectMenuItem(tvMenuItem))
+        advanceUntilIdle()
+        underTest.processIntent(BrowseIntent.FocusItem(tvShow))
+        advanceUntilIdle()
+        assertThat((underTest.state.value as BrowseState.Content).focusedItem).isEqualTo(tvShow)
+
+        // Switch back to Movies without navigating down into a row
+        underTest.processIntent(BrowseIntent.SelectMenuItem(moviesMenuItem))
+        runCurrent()
+        advanceUntilIdle()
+
+        val afterSwitch = underTest.state.value as BrowseState.Content
+        assertThat(afterSwitch.focusedItem).isEqualTo(movie)
     }
 }

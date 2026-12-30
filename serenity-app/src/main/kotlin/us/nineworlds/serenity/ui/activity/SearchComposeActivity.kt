@@ -9,6 +9,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
+import us.nineworlds.serenity.common.rest.Types
 import us.nineworlds.serenity.ui.search.SearchEffect
 import us.nineworlds.serenity.ui.search.SearchIntent
 import us.nineworlds.serenity.ui.search.SearchScreen
@@ -36,7 +37,7 @@ class SearchComposeActivity : ComponentActivity() {
 
     private val viewModel = SearchViewModel(
         searchRepository = searchRepository,
-        scope = lifecycleScope,
+        scope = lifecycleScope
     )
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -56,7 +57,7 @@ class SearchComposeActivity : ComponentActivity() {
             SearchScreen(
                 state = state.value,
                 onQueryChanged = { query -> viewModel.processIntent(SearchIntent.Query(query)) },
-                onSelect = { index -> viewModel.processIntent(SearchIntent.Select(index)) },
+                onSelect = { index -> viewModel.processIntent(SearchIntent.Select(index)) }
             )
         }
     }
@@ -67,9 +68,13 @@ class SearchComposeActivity : ComponentActivity() {
     }
 
     private fun navigateToDetail(effect: SearchEffect.NavigateToDetail) {
+        val videoType = when (effect.item.getType()) {
+            Types.SERIES, Types.SEASON -> "tvshows"
+            else -> "movies"
+        }
         val intent = Intent(this, VideoDetailsComposeActivity::class.java)
         intent.putExtra("itemId", effect.item.id())
-        intent.putExtra("videoType", effect.item.getType() ?: "movies")
+        intent.putExtra("videoType", videoType)
         startActivity(intent)
     }
 
@@ -77,4 +82,3 @@ class SearchComposeActivity : ComponentActivity() {
         Toast.makeText(this, effect.message, Toast.LENGTH_SHORT).show()
     }
 }
-

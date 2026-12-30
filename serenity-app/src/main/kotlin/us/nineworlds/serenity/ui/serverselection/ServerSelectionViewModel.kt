@@ -31,7 +31,7 @@ class ServerSelectionViewModel(
     private val preferencesRepository: PreferencesRepository,
     private val scope: CoroutineScope,
     private val delegate: StateDelegate<ServerSelectionState, ServerSelectionEffect> =
-        StateDelegateImpl(ServerSelectionState.Loading),
+        StateDelegateImpl(ServerSelectionState.Loading)
 ) : MviPresenter<ServerSelectionIntent, ServerSelectionState, ServerSelectionEffect>,
     StateDelegate<ServerSelectionState, ServerSelectionEffect> by delegate {
 
@@ -40,8 +40,9 @@ class ServerSelectionViewModel(
             combine(
                 serverRepository.servers,
                 preferencesRepository.serverConnection,
-            ) { servers, savedConnection ->
-                combineState(servers, savedConnection)
+                serverRepository.isDiscovering
+            ) { servers, savedConnection, isDiscovering ->
+                combineState(servers, savedConnection, isDiscovering)
             }.collect { ready ->
                 updateState { ready }
             }
@@ -56,10 +57,7 @@ class ServerSelectionViewModel(
         }
     }
 
-    private fun combineState(
-        servers: List<EmbyServer>,
-        savedConnection: ServerConnection?,
-    ): ServerSelectionState.Ready {
+    private fun combineState(servers: List<EmbyServer>, savedConnection: ServerConnection?, isDiscovering: Boolean): ServerSelectionState.Ready {
         val previous = currentState as? ServerSelectionState.Ready
         val selected = previous?.selected
             ?: servers.firstOrNull { savedConnection?.ipAddress == it.ipAddress && savedConnection.port == it.port }
@@ -68,7 +66,7 @@ class ServerSelectionViewModel(
             servers = servers,
             selected = selected,
             savedConnection = savedConnection,
-            isDiscovering = serverRepository.isDiscovering.value,
+            isDiscovering = isDiscovering
         )
     }
 
@@ -86,7 +84,7 @@ class ServerSelectionViewModel(
         val connection = ServerConnection(
             clientType = ClientType.Emby,
             ipAddress = selected.ipAddress,
-            port = selected.port,
+            port = selected.port
         )
         scope.launch {
             preferencesRepository.saveServerConnection(connection)

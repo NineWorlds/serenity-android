@@ -26,7 +26,7 @@ class BrowseViewModel(
     private val categoryRepository: CategoryRepository,
     private val scope: CoroutineScope,
     private val delegate: StateDelegate<BrowseState, BrowseEffect> =
-        StateDelegateImpl(BrowseState.Loading),
+        StateDelegateImpl(BrowseState.Loading)
 ) : MviPresenter<BrowseIntent, BrowseState, BrowseEffect>,
     StateDelegate<BrowseState, BrowseEffect> by delegate {
 
@@ -58,7 +58,7 @@ class BrowseViewModel(
 
                     val initialState = BrowseState.Content(
                         menuItems = menuItems,
-                        selectedMenuItem = firstCategoryItem,
+                        selectedMenuItem = firstCategoryItem
                     )
                     updateState { initialState }
 
@@ -78,7 +78,14 @@ class BrowseViewModel(
 
     private fun selectMenuItem(menuItem: MenuItem) {
         val current = currentState as? BrowseState.Content ?: return
-        updateState { current.copy(selectedMenuItem = menuItem, categories = emptyList(), rows = emptyList()) }
+        updateState {
+            current.copy(
+                selectedMenuItem = menuItem,
+                categories = emptyList(),
+                rows = emptyList(),
+                focusedItem = null
+            )
+        }
         loadCategoriesForMenuItem(menuItem)
     }
 
@@ -93,18 +100,24 @@ class BrowseViewModel(
                         val itemsResult = categoryRepository.fetchItemsByCategory(
                             categoryId = category.category.orEmpty(),
                             itemId = itemId,
-                            type = type,
+                            type = type
                         )
                         val items = if (itemsResult is Success) itemsResult.data else emptyList()
                         BrowseCategoryRow(category = category, items = items)
                     }
+                    val firstItem = rows.firstOrNull { it.items.isNotEmpty() }?.items?.firstOrNull()
                     updateState {
                         val c = currentState as? BrowseState.Content
-                        c?.copy(categories = categories, rows = rows) ?: BrowseState.Content(
+                        c?.copy(
+                            categories = categories,
+                            rows = rows,
+                            focusedItem = firstItem
+                        ) ?: BrowseState.Content(
                             menuItems = listOf(menuItem),
                             selectedMenuItem = menuItem,
                             categories = categories,
                             rows = rows,
+                            focusedItem = firstItem
                         )
                     }
                 }

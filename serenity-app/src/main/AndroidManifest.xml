@@ -125,6 +125,11 @@
             android:theme="@style/Theme.AppCompat.NoActionBar.FullScreen"
             />
 
+        <activity
+            android:name=".ui.activity.PlaybackComposeActivity"
+            android:screenOrientation="sensorLandscape"
+            android:theme="@style/Theme.AppCompat.NoActionBar.FullScreen" />
+
         <service android:name=".core.services.MovieSearchIntentService" />
 
         <receiver android:name=".StartupBroadcastReceiver"

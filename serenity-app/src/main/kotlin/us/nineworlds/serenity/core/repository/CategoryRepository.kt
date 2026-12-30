@@ -11,6 +11,7 @@ import us.nineworlds.serenity.common.rest.Types
 import us.nineworlds.serenity.core.model.CategoryInfo
 import us.nineworlds.serenity.core.model.VideoContentInfo
 import us.nineworlds.serenity.core.model.impl.CategoryMediaContainer
+import us.nineworlds.serenity.core.model.impl.EpisodeMediaContainer
 import us.nineworlds.serenity.core.model.impl.MovieMediaContainer
 import us.nineworlds.serenity.events.MainMenuEvent
 
@@ -57,8 +58,14 @@ class CategoryRepository constructor(private val client: SerenityClient) {
             }
             val result = client.retrieveItemByIdCategory(itemId, categoryId, contentType, startIndex, limit)
 
-            val movies = MovieMediaContainer(result)
-            val posterList: List<VideoContentInfo> = movies.createVideos()
+            val isEpisodeCategory = contentType == Types.SERIES &&
+                (categoryId == "ondeck" || categoryId == "recentlyAdded")
+            val container = if (isEpisodeCategory) {
+                EpisodeMediaContainer(result)
+            } else {
+                MovieMediaContainer(result)
+            }
+            val posterList: List<VideoContentInfo> = container.createVideos()
             Success(posterList)
         } catch (ex: Exception) {
             Error(ex)

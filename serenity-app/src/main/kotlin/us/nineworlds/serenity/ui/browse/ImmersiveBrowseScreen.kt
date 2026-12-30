@@ -2,6 +2,9 @@ package us.nineworlds.serenity.ui.browse
 
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,36 +14,55 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.tv.material3.MaterialTheme as TvMaterialTheme
+import androidx.tv.material3.Border
+import androidx.tv.material3.ClickableSurfaceDefaults
+import androidx.tv.material3.SelectableSurfaceDefaults
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text as TvText
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
+import us.nineworlds.serenity.R
+import us.nineworlds.serenity.common.rest.Types
 import us.nineworlds.serenity.core.menus.MenuItem
 import us.nineworlds.serenity.core.model.VideoContentInfo
+import us.nineworlds.serenity.ui.theme.TvTheme
 import us.nineworlds.serenity.ui.views.posterindicator.PosterIndicatorScreen
 import us.nineworlds.serenity.ui.views.posterindicator.PosterIndicatorState
 
@@ -57,43 +79,53 @@ fun ImmersiveBrowseScreen(
     onSelectItem: (VideoContentInfo) -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
+    onSelectUser: () -> Unit = {},
 ) {
-    when (state) {
-        BrowseState.Loading -> {
-            Box(
-                modifier = modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center,
-            ) {
-                CircularProgressIndicator()
-            }
-        }
-
-        is BrowseState.Content -> {
-            ImmersiveBrowseContent(
-                state = state,
-                onSelectMenuItem = onSelectMenuItem,
-                onFocusItem = onFocusItem,
-                onSelectItem = onSelectItem,
-                modifier = modifier,
-            )
-        }
-
-        is BrowseState.Error -> {
-            Box(
-                modifier = modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center,
-            ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    TvText(
-                        text = state.message,
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                    androidx.compose.material3.Button(
-                        onClick = onRetry,
-                        modifier = Modifier.padding(top = 16.dp),
+    TvTheme {
+        Box(
+            modifier = modifier
+                .fillMaxSize()
+                .background(colorResource(android.R.color.background_dark)),
+        ) {
+            when (state) {
+                BrowseState.Loading -> {
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center,
                     ) {
-                        Text(text = "Retry")
+                        CircularProgressIndicator(color = Color.White)
+                    }
+                }
+
+                is BrowseState.Content -> {
+                    ImmersiveBrowseContent(
+                        state = state,
+                        onSelectMenuItem = onSelectMenuItem,
+                        onFocusItem = onFocusItem,
+                        onSelectItem = onSelectItem,
+                        onSelectUser = onSelectUser,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+
+                is BrowseState.Error -> {
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            TvText(
+                                text = state.message,
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.error,
+                            )
+                            androidx.compose.material3.Button(
+                                onClick = onRetry,
+                                modifier = Modifier.padding(top = 16.dp),
+                            ) {
+                                Text(text = "Retry")
+                            }
+                        }
                     }
                 }
             }
@@ -107,6 +139,7 @@ private fun ImmersiveBrowseContent(
     onSelectMenuItem: (MenuItem) -> Unit,
     onFocusItem: (VideoContentInfo) -> Unit,
     onSelectItem: (VideoContentInfo) -> Unit,
+    onSelectUser: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Box(modifier = modifier.fillMaxSize()) {
@@ -118,33 +151,55 @@ private fun ImmersiveBrowseContent(
                 .fillMaxSize()
                 .padding(top = 16.dp),
         ) {
-            // Top Menu Bar
-            if (state.menuItems.isNotEmpty()) {
-                TopMenuBar(
-                    menuItems = state.menuItems,
-                    selectedMenuItem = state.selectedMenuItem,
-                    onSelectMenuItem = onSelectMenuItem,
-                )
-            }
+            // Top Menu Bar + User Switcher Icon
+            TopMenuBar(
+                menuItems = state.menuItems,
+                selectedMenuItem = state.selectedMenuItem,
+                onSelectMenuItem = onSelectMenuItem,
+                onSelectUser = onSelectUser,
+            )
 
-            // Focused item details / title
+            // Focused item details / title (reserved height so rows never jitter)
             val focused = state.focusedItem
-            if (focused != null) {
-                Column(modifier = Modifier.padding(horizontal = 24.dp, vertical = 12.dp)) {
-                    TvText(
-                        text = focused.getTitle() ?: "",
-                        style = MaterialTheme.typography.headlineMedium.copy(
-                            fontWeight = FontWeight.Bold,
-                        ),
-                    )
-                    if (!focused.getSummary().isNullOrEmpty()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(116.dp)
+                    .padding(horizontal = 24.dp, vertical = 8.dp),
+            ) {
+                if (focused != null) {
+                    Column {
+                        val seriesLabel = formatEpisodeEyebrow(focused)
+                        if (seriesLabel != null) {
+                            TvText(
+                                text = seriesLabel,
+                                color = Color.LightGray,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                style = MaterialTheme.typography.titleSmall.copy(
+                                    fontWeight = FontWeight.SemiBold,
+                                ),
+                            )
+                        }
                         TvText(
-                            text = focused.getSummary() ?: "",
-                            style = MaterialTheme.typography.bodySmall,
-                            maxLines = 3,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f),
-                            modifier = Modifier.padding(top = 4.dp),
+                            text = focused.getTitle() ?: "",
+                            color = Color.White,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            style = MaterialTheme.typography.headlineMedium.copy(
+                                fontWeight = FontWeight.Bold,
+                            ),
                         )
+                        if (!focused.getSummary().isNullOrEmpty()) {
+                            TvText(
+                                text = focused.getSummary() ?: "",
+                                style = MaterialTheme.typography.bodySmall,
+                                maxLines = if (focused.seriesName.isNullOrBlank()) 3 else 2,
+                                overflow = TextOverflow.Ellipsis,
+                                color = Color.White.copy(alpha = 0.85f),
+                                modifier = Modifier.padding(top = 4.dp),
+                            )
+                        }
                     }
                 }
             }
@@ -152,8 +207,8 @@ private fun ImmersiveBrowseContent(
             // Category rows
             LazyColumn(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .padding(top = 8.dp),
+                    .fillMaxWidth()
+                    .weight(1f),
                 contentPadding = PaddingValues(bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
@@ -171,22 +226,29 @@ private fun ImmersiveBrowseContent(
 
 @Composable
 private fun HeroBackground(bgUrl: String?, modifier: Modifier = Modifier) {
-    Crossfade(
-        targetState = bgUrl,
-        animationSpec = tween(durationMillis = 500),
-        label = "hero_bg_crossfade",
-    ) { url ->
-        if (!url.isNullOrEmpty()) {
-            AsyncImage(
-                model = ImageRequest.Builder(LocalContext.current)
-                    .data(url)
-                    .crossfade(true)
-                    .build(),
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = modifier.fillMaxSize(),
-            )
+    Box(modifier = modifier.fillMaxSize()) {
+        Crossfade(
+            targetState = bgUrl,
+            animationSpec = tween(durationMillis = 500),
+            label = "hero_bg_crossfade",
+        ) { url ->
+            if (!url.isNullOrEmpty()) {
+                AsyncImage(
+                    model = ImageRequest.Builder(LocalContext.current)
+                        .data(url)
+                        .crossfade(true)
+                        .build(),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
         }
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color.Black.copy(alpha = 0.5f)),
+        )
     }
 }
 
@@ -195,23 +257,97 @@ private fun TopMenuBar(
     menuItems: List<MenuItem>,
     selectedMenuItem: MenuItem?,
     onSelectMenuItem: (MenuItem) -> Unit,
+    onSelectUser: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    LazyRow(
+    val initialMenuFocusRequester = remember { FocusRequester() }
+    val isWindowFocused = LocalWindowInfo.current.isWindowFocused
+    val targetIndex = remember(menuItems, selectedMenuItem) {
+        val idx = menuItems.indexOf(selectedMenuItem)
+        if (idx >= 0) idx else 0
+    }
+
+    LaunchedEffect(menuItems, isWindowFocused) {
+        if (isWindowFocused && menuItems.isNotEmpty()) {
+            withFrameNanos { }
+            runCatching { initialMenuFocusRequester.requestFocus() }
+        }
+    }
+
+    Row(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 24.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        items(menuItems) { item ->
-            Surface(
-                onClick = { onSelectMenuItem(item) },
-                selected = item == selectedMenuItem,
+        val chipShape = RoundedCornerShape(12.dp)
+        LazyRow(
+            modifier = Modifier
+                .weight(1f)
+                .focusRestorer(initialMenuFocusRequester),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            itemsIndexed(
+                items = menuItems,
+                key = { index, item -> "${item.type}_${item.title}_$index" },
+            ) { index, item ->
+                val itemModifier = if (index == targetIndex) {
+                    Modifier.focusRequester(initialMenuFocusRequester)
+                } else {
+                    Modifier
+                }
+                Surface(
+                    onClick = { onSelectMenuItem(item) },
+                    selected = item == selectedMenuItem,
+                    shape = SelectableSurfaceDefaults.shape(shape = chipShape),
+                    border = SelectableSurfaceDefaults.border(
+                        focusedBorder = Border(
+                            border = BorderStroke(2.dp, Color.White),
+                            shape = chipShape,
+                        ),
+                        focusedSelectedBorder = Border(
+                            border = BorderStroke(2.dp, Color.White),
+                            shape = chipShape,
+                        ),
+                    ),
+                    modifier = itemModifier,
+                ) {
+                    TvText(
+                        text = item.title,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                }
+            }
+        }
+
+        Surface(
+            onClick = onSelectUser,
+            shape = ClickableSurfaceDefaults.shape(shape = CircleShape),
+            colors = ClickableSurfaceDefaults.colors(
+                containerColor = Color.Black.copy(alpha = 0.4f),
+                focusedContainerColor = Color.White.copy(alpha = 0.2f),
+            ),
+            border = ClickableSurfaceDefaults.border(
+                focusedBorder = Border(
+                    border = BorderStroke(2.dp, Color.White),
+                    shape = CircleShape,
+                ),
+            ),
+            modifier = Modifier.size(45.dp),
+        ) {
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center,
             ) {
-                TvText(
-                    text = item.title,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                    style = MaterialTheme.typography.titleMedium,
+                Image(
+                    painter = painterResource(R.drawable.ic_generic_user),
+                    contentDescription = "Switch User",
+                    contentScale = ContentScale.Fit,
+                    colorFilter = ColorFilter.tint(Color.White),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(8.dp),
                 )
             }
         }
@@ -228,6 +364,7 @@ private fun CategoryRow(
     Column(modifier = modifier.fillMaxWidth()) {
         TvText(
             text = row.category.category ?: "",
+            color = Color.White,
             style = MaterialTheme.typography.titleLarge.copy(
                 fontSize = 20.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -261,54 +398,102 @@ private fun BrowseItemCard(
     modifier: Modifier = Modifier,
 ) {
     var isFocused by remember { mutableStateOf(false) }
+    val isEpisode = item.getType() == Types.EPISODE
+    val cardWidth = if (isEpisode) 240.dp else 140.dp
+    val cardHeight = if (isEpisode) 135.dp else 210.dp
+    val cardShape = RoundedCornerShape(8.dp)
     Surface(
         onClick = onClick,
+        shape = ClickableSurfaceDefaults.shape(shape = cardShape),
+        colors = ClickableSurfaceDefaults.colors(
+            containerColor = Color.Transparent,
+            focusedContainerColor = Color.Transparent,
+            pressedContainerColor = Color.Transparent,
+        ),
+        border = ClickableSurfaceDefaults.border(
+            focusedBorder = Border(
+                border = BorderStroke(3.dp, Color.White),
+                shape = cardShape,
+            ),
+        ),
         modifier = modifier
-            .width(140.dp)
-            .height(210.dp)
+            .width(cardWidth)
+            .height(cardHeight)
             .onFocusChanged {
                 isFocused = it.isFocused
                 if (it.isFocused) onFocus()
             },
     ) {
-        Column(modifier = Modifier.fillMaxSize()) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(170.dp),
-            ) {
-                PosterIndicatorScreen(
-                    state = PosterIndicatorState.Visible(
-                        posterUrl = item.getImageURL() ?: "",
-                        title = item.getTitle() ?: "",
-                        progressFraction = if (item.duration > 0 && item.resumeOffset > 0) {
-                            item.resumeOffset.toFloat() / item.duration.toFloat()
-                        } else null,
-                        isWatched = item.isWatched,
-                        isFocused = isFocused,
-                    ),
-                )
-            }
-            Text(
-                text = item.getTitle() ?: "",
-                style = MaterialTheme.typography.bodySmall,
-                maxLines = 1,
-                modifier = Modifier.padding(4.dp),
+        Box(modifier = Modifier.fillMaxSize()) {
+            PosterIndicatorScreen(
+                state = PosterIndicatorState.Visible(
+                    posterUrl = item.getImageURL() ?: "",
+                    title = item.getTitle() ?: "",
+                    progressFraction = if (item.duration > 0 && item.resumeOffset > 0) {
+                        (item.resumeOffset.toFloat() / item.duration.toFloat()).coerceIn(0.1f, 1f)
+                    } else null,
+                    isWatched = item.isWatched,
+                    isFocused = isFocused,
+                ),
             )
+            if (isEpisode && (!item.seriesName.isNullOrBlank() || !item.getTitle().isNullOrBlank())) {
+                Column(
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .fillMaxWidth()
+                        .background(
+                            Brush.verticalGradient(
+                                colors = listOf(Color.Transparent, Color.Black.copy(alpha = 0.85f)),
+                            ),
+                        )
+                        .padding(start = 8.dp, end = 8.dp, top = 16.dp, bottom = 10.dp),
+                ) {
+                    if (!item.seriesName.isNullOrBlank()) {
+                        TvText(
+                            text = item.seriesName.orEmpty(),
+                            color = Color.LightGray,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontWeight = FontWeight.SemiBold,
+                            ),
+                        )
+                    }
+                    if (!item.getTitle().isNullOrBlank()) {
+                        TvText(
+                            text = item.getTitle().orEmpty(),
+                            color = Color.White,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                fontWeight = FontWeight.Medium,
+                            ),
+                        )
+                    }
+                }
+            }
         }
     }
+}
+
+private fun formatEpisodeEyebrow(item: VideoContentInfo): String? {
+    val series = item.seriesName?.takeIf { it.isNotBlank() }
+    val episodeCode = if (item.seasonNumber > 0 && item.episodeNumber > 0) {
+        "S%02dE%02d".format(item.seasonNumber, item.episodeNumber)
+    } else {
+        null
+    }
+    return listOfNotNull(series, episodeCode).joinToString(" • ").ifBlank { null }
 }
 
 @Preview(name = "ImmersiveBrowseScreen — Loading")
 @Composable
 private fun ImmersiveBrowseScreenLoadingPreview() {
-    TvMaterialTheme {
-        ImmersiveBrowseScreen(
-            state = BrowseState.Loading,
-            onSelectMenuItem = {},
-            onFocusItem = {},
-            onSelectItem = {},
-            onRetry = {},
-        )
-    }
+    ImmersiveBrowseScreen(
+        state = BrowseState.Loading,
+        onSelectMenuItem = {},
+        onFocusItem = {},
+        onSelectItem = {},
+        onRetry = {},
+    )
 }

@@ -4,12 +4,12 @@ import app.cash.turbine.test
 import assertk.assertThat
 import assertk.assertions.isEqualTo
 import assertk.assertions.isInstanceOf
+import io.mockk.Runs
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
-import io.mockk.Runs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -42,7 +42,7 @@ class ServerSelectionContractTest {
 
     private fun TestScope.underTest(
         servers: List<EmbyServer>,
-        savedConnection: ServerConnection = ServerConnection(ClientType.Emby, "192.168.1.1", "8096"),
+        savedConnection: ServerConnection = ServerConnection(ClientType.Emby, "192.168.1.1", "8096")
     ): MviPresenter<ServerSelectionIntent, ServerSelectionState, ServerSelectionEffect> {
         every { serverRepository.servers } returns MutableStateFlow(servers)
         every { serverRepository.isDiscovering } returns MutableStateFlow(false)
@@ -52,7 +52,7 @@ class ServerSelectionContractTest {
         return ServerSelectionViewModel(
             serverRepository = serverRepository,
             preferencesRepository = preferencesRepository,
-            scope = backgroundScope,
+            scope = backgroundScope
         )
     }
 
@@ -60,7 +60,7 @@ class ServerSelectionContractTest {
     fun `initial state collects servers and selects saved server`() = runTest {
         val underTest = underTest(
             servers = listOf(server("living-room"), server("den")),
-            savedConnection = ServerConnection(ClientType.Emby, "192.168.1.1", "8096"),
+            savedConnection = ServerConnection(ClientType.Emby, "192.168.1.1", "8096")
         )
         runCurrent()
 
@@ -84,7 +84,7 @@ class ServerSelectionContractTest {
     fun `Connect emits NavigateToServer effect with typed connection`() = runTest {
         val underTest = underTest(
             servers = listOf(server("a"), server("b")),
-            savedConnection = ServerConnection(ClientType.Emby, "192.168.1.9", "8096"),
+            savedConnection = ServerConnection(ClientType.Emby, "192.168.1.9", "8096")
         )
         runCurrent()
         underTest.processIntent(ServerSelectionIntent.Select(index = 1))
@@ -109,5 +109,31 @@ class ServerSelectionContractTest {
         runCurrent()
 
         coVerify { serverRepository.refresh() }
+    }
+
+    @Test
+    fun `isDiscovering updates reactively in state`() = runTest {
+        val discovering = MutableStateFlow(true)
+        every { serverRepository.servers } returns MutableStateFlow(emptyList())
+        every { serverRepository.isDiscovering } returns discovering
+        coEvery { serverRepository.refresh() } returns Result.Success(Unit)
+        every { preferencesRepository.serverConnection } returns flowOf(
+            ServerConnection(ClientType.Emby, "", "8096")
+        )
+        coEvery { preferencesRepository.saveServerConnection(any()) } just Runs
+
+        val underTest = ServerSelectionViewModel(
+            serverRepository = serverRepository,
+            preferencesRepository = preferencesRepository,
+            scope = backgroundScope
+        )
+        runCurrent()
+
+        assertThat((underTest.state.value as ServerSelectionState.Ready).isDiscovering).isEqualTo(true)
+
+        discovering.value = false
+        runCurrent()
+
+        assertThat((underTest.state.value as ServerSelectionState.Ready).isDiscovering).isEqualTo(false)
     }
 }

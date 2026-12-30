@@ -25,7 +25,7 @@ class VideoDetailsComposeActivity : ComponentActivity() {
     private val viewModel by lazy {
         VideoDetailsViewModel(
             videoRepository = videoRepository,
-            scope = lifecycleScope,
+            scope = lifecycleScope
         )
     }
 
@@ -67,12 +67,15 @@ class VideoDetailsComposeActivity : ComponentActivity() {
                 onSelectEpisode = { episode ->
                     viewModel.processIntent(VideoDetailsIntent.SelectEpisode(episode))
                 },
+                onFocusEpisode = { episode ->
+                    viewModel.processIntent(VideoDetailsIntent.FocusEpisode(episode))
+                },
                 onAddToQueue = { video ->
                     viewModel.processIntent(VideoDetailsIntent.AddToQueue(video))
                 },
                 onRetry = {
                     viewModel.processIntent(VideoDetailsIntent.Retry)
-                },
+                }
             )
         }
     }
