@@ -6,12 +6,6 @@
 .DS_Store
 *.iml
 
-# Gradle and Build Artifacts
-.gradle/
-build/
-**/build/
-captures/
-.externalNativeBuild/
 
 # Sensitive Configuration & Secrets (Priority per AGENTS.md)
 # Prevents AI from reading or accidentally suggesting edits to secrets
