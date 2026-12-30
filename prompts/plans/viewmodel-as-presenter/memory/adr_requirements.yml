@@ -1,0 +1,61 @@
+# ADR Requirements Manifest
+# Source: prompts/plans/adr/ADR-20261228-04-viewmodel-as-presenter-mvi-over-mvvm.md
+# Generated: 2026-12-29 by .agents/skills/adr-to-specs/scripts/extract_adr_requirements.py
+#
+# Each entry MUST have:
+#   id:          unique identifier (R-NNN)
+#   section:     ADR section reference
+#   description: human-readable requirement statement
+#   keywords:    list of specific token strings — at least ONE must appear verbatim
+#                in at least ONE spec file for the requirement to be considered covered.
+#
+# Run:  python3 .agents/skills/adr-to-specs/scripts/verify_adr_coverage.py \
+#         prompts/plans/viewmodel-as-presenter/memory/adr_requirements.yml \
+#         prompts/plans/viewmodel-as-presenter/SPEC-*.md
+
+plan:
+  name: "viewmodel-as-presenter"
+  adr: "prompts/plans/adr/ADR-20261228-04-viewmodel-as-presenter-mvi-over-mvvm.md"
+  extracted_by: .agents/skills/adr-to-specs/scripts/extract_adr_requirements.py
+  extraction_date: "2026-12-29"
+
+requirements:
+
+  # ── §2 ──────────────────────────────────────────────────────────────────
+
+  - id: R-001
+    section: "§2"
+    category: "DI_SCOPE"
+    description: "CloseableCoroutineScope DI scope defined"
+    keywords:
+      - "CloseableCoroutineScope"
+      - "annotation class CloseableCoroutineScope"
+
+  - id: R-002
+    section: "§2"
+    category: "DI_SCOPE"
+    description: "TestScope DI scope defined"
+    keywords:
+      - "TestScope"
+      - "annotation class TestScope"
+
+  # ── §3 ──────────────────────────────────────────────────────────────────
+
+  - id: R-003
+    section: "§3"
+    category: "NAMING"
+    description: "ViewModel reaching for viewModelScope directly instead of the injected scope"
+    keywords:
+      - "ViewModel"
+      - "viewModelScope"
+
+  # ── §4 ──────────────────────────────────────────────────────────────────
+
+  - id: R-004
+    section: "§4"
+    category: "BEHAVIORAL_INVARIANT"
+    description: "ViewModels emit sealed semantic types, never strings or resource IDs; the Screen"
+    keywords:
+      - "ViewModels"
+      - "Screen"
+    context: "behavior"
