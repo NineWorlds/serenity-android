@@ -11,7 +11,9 @@ class PreferenceMigrationIssueRegistry : IssueRegistry() {
             LegacyPreferenceDetector.ISSUE,
             TestingMatrixDetector.ISSUE_ROBOLECTRIC_IN_PRESENTER_LAYER,
             TestingMatrixDetector.ISSUE_RELAXED_MOCK_IN_PRESENTER_TEST,
-            TestingMatrixDetector.ISSUE_ACTIVITY_SCENARIO_REQUIRED
+            TestingMatrixDetector.ISSUE_ACTIVITY_SCENARIO_REQUIRED,
+            SemanticsPurityDetector.ISSUE_RESOURCE_IN_PRESENTER_LAYER,
+            SemanticsPurityDetector.ISSUE_STRING_DISPLAY_FIELD_HEURISTIC
         )
 
     override val api: Int
