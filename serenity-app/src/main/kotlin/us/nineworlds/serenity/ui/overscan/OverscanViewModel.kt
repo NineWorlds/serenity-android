@@ -1,5 +1,6 @@
 package us.nineworlds.serenity.ui.overscan
 
+import us.nineworlds.serenity.common.mvi.MviPresenter
 import us.nineworlds.serenity.common.mvi.StateDelegate
 import us.nineworlds.serenity.common.mvi.StateDelegateImpl
 import us.nineworlds.serenity.core.repository.SettingsRepository
@@ -7,6 +8,10 @@ import us.nineworlds.serenity.core.repository.SettingsRepository
 /**
  * SPEC-002 Phase 7 (Task 7.4) — overscan kernel, strangling legacy
  * `OverscanSetupActivity`. Persistence is repository-only (Task 7.7).
+ *
+ * SPEC-01 — implements the kernel presenter contract directly (one class per
+ * feature owns state, intents, effects); [StateDelegateImpl] delegation
+ * supplies the [MviPresenter] surface.
  */
 class OverscanViewModel(
     private val settingsRepository: SettingsRepository,
@@ -19,9 +24,10 @@ class OverscanViewModel(
                 bottom = OverscanState.DEFAULT_OFFSET,
             ),
         ),
-) : StateDelegate<OverscanState, OverscanEffect> by delegate {
+) : MviPresenter<OverscanIntent, OverscanState, OverscanEffect>,
+    StateDelegate<OverscanState, OverscanEffect> by delegate {
 
-    fun processIntent(intent: OverscanIntent) {
+    override fun processIntent(intent: OverscanIntent) {
         when (intent) {
             is OverscanIntent.NudgeLeft -> updateState { it.copy(left = clamp(it.left - intent.decrement)) }
             is OverscanIntent.NudgeTop -> updateState { it.copy(top = clamp(it.top - intent.decrement)) }

@@ -8,6 +8,7 @@ import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
+import us.nineworlds.serenity.common.mvi.MviPresenter
 import us.nineworlds.serenity.common.rest.Types
 import us.nineworlds.serenity.core.model.VideoContentInfo
 
@@ -37,14 +38,14 @@ class StatusOverlayContractTest {
 
     @Test
     fun `initial state is idle`() = runTest {
-        val underTest = StatusOverlayViewModel()
+        val underTest: MviPresenter<StatusOverlayIntent, StatusOverlayState, StatusOverlayEffect> = StatusOverlayViewModel()
 
         assertThat(underTest.state.value).isEqualTo(StatusOverlayState.Idle)
     }
 
     @Test
     fun `BindContent transitions idle to visible with poster url and watched state`() = runTest {
-        val underTest = StatusOverlayViewModel()
+        val underTest: MviPresenter<StatusOverlayIntent, StatusOverlayState, StatusOverlayEffect> = StatusOverlayViewModel()
         every { video.isWatched } returns true
 
         underTest.processIntent(StatusOverlayIntent.BindContent(video))
@@ -57,7 +58,7 @@ class StatusOverlayContractTest {
 
     @Test
     fun `BindContent for movie hides series title line`() = runTest {
-        val underTest = StatusOverlayViewModel()
+        val underTest: MviPresenter<StatusOverlayIntent, StatusOverlayState, StatusOverlayEffect> = StatusOverlayViewModel()
         every { video.getType() } returns Types.MOVIES
 
         underTest.processIntent(StatusOverlayIntent.BindContent(video))
@@ -68,7 +69,7 @@ class StatusOverlayContractTest {
 
     @Test
     fun `partially watched video floors progress percent at 10`() = runTest {
-        val underTest = StatusOverlayViewModel()
+        val underTest: MviPresenter<StatusOverlayIntent, StatusOverlayState, StatusOverlayEffect> = StatusOverlayViewModel()
         every { video.isPartiallyWatched } returns true
         every { video.resumeOffset } returns 90000 // 5% of 30min → floored to 10
 
@@ -80,7 +81,7 @@ class StatusOverlayContractTest {
 
     @Test
     fun `partially watched video computes progress percent normally above floor`() = runTest {
-        val underTest = StatusOverlayViewModel()
+        val underTest: MviPresenter<StatusOverlayIntent, StatusOverlayState, StatusOverlayEffect> = StatusOverlayViewModel()
         every { video.isPartiallyWatched } returns true
         every { video.resumeOffset } returns 900000 // 50% of 30min
 
@@ -92,7 +93,7 @@ class StatusOverlayContractTest {
 
     @Test
     fun `partially watched video never shows watched indicator`() = runTest {
-        val underTest = StatusOverlayViewModel()
+        val underTest: MviPresenter<StatusOverlayIntent, StatusOverlayState, StatusOverlayEffect> = StatusOverlayViewModel()
         every { video.isPartiallyWatched } returns true
         every { video.isWatched } returns true // legacy quirk: partial wins over watched
 
@@ -104,7 +105,7 @@ class StatusOverlayContractTest {
 
     @Test
     fun `Refresh rebinds content into visible state`() = runTest {
-        val underTest = StatusOverlayViewModel()
+        val underTest: MviPresenter<StatusOverlayIntent, StatusOverlayState, StatusOverlayEffect> = StatusOverlayViewModel()
         every { video.isWatched } returns true
 
         underTest.processIntent(StatusOverlayIntent.BindContent(video))
@@ -116,7 +117,7 @@ class StatusOverlayContractTest {
 
     @Test
     fun `Hide transitions back to idle`() = runTest {
-        val underTest = StatusOverlayViewModel()
+        val underTest: MviPresenter<StatusOverlayIntent, StatusOverlayState, StatusOverlayEffect> = StatusOverlayViewModel()
 
         underTest.processIntent(StatusOverlayIntent.BindContent(video))
         underTest.processIntent(StatusOverlayIntent.Hide)
@@ -126,7 +127,7 @@ class StatusOverlayContractTest {
 
     @Test
     fun `Hide from idle is a no-op`() = runTest {
-        val underTest = StatusOverlayViewModel()
+        val underTest: MviPresenter<StatusOverlayIntent, StatusOverlayState, StatusOverlayEffect> = StatusOverlayViewModel()
 
         underTest.processIntent(StatusOverlayIntent.Hide)
 

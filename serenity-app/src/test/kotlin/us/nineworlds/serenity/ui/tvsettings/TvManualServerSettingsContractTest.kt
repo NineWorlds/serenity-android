@@ -17,6 +17,7 @@ import org.junit.Test
 import us.nineworlds.serenity.common.domain.model.ClientType
 import us.nineworlds.serenity.common.domain.model.ServerConnection
 import us.nineworlds.serenity.common.domain.repository.PreferencesRepository
+import us.nineworlds.serenity.common.mvi.MviPresenter
 
 /**
  * RED contract tests for the manual-server-entry MVI state machine (SPEC-002
@@ -30,7 +31,7 @@ class TvManualServerSettingsContractTest {
 
     private fun TestScope.underTest(
         saved: ServerConnection = ServerConnection(ClientType.Emby, "192.168.1.50", "8096"),
-    ): TvManualServerSettingsViewModel {
+    ): MviPresenter<TvManualServerSettingsIntent, TvManualServerSettingsState, TvManualServerSettingsEffect> {
         every { preferencesRepository.serverConnection } returns flowOf(saved)
         return TvManualServerSettingsViewModel(
             preferencesRepository = preferencesRepository,

@@ -19,6 +19,7 @@ import org.junit.Test
 import toothpick.Toothpick
 import toothpick.config.Module
 import us.nineworlds.serenity.common.annotations.InjectionConstants
+import us.nineworlds.serenity.common.mvi.MviPresenter
 import us.nineworlds.serenity.common.media.model.IDirectory
 import us.nineworlds.serenity.common.media.model.IMediaContainer
 import us.nineworlds.serenity.common.media.model.IVideo
@@ -97,7 +98,7 @@ class VideoDetailsContractTest {
         return container
     }
 
-    private fun TestScope.underTest(): VideoDetailsViewModel =
+    private fun TestScope.underTest(): MviPresenter<VideoDetailsIntent, VideoDetailsState, VideoDetailsEffect> =
         VideoDetailsViewModel(
             videoRepository = videoRepository,
             scope = backgroundScope,

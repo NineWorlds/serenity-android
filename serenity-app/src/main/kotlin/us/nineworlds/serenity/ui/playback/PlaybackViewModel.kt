@@ -2,6 +2,7 @@ package us.nineworlds.serenity.ui.playback
 
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import us.nineworlds.serenity.common.mvi.MviPresenter
 import us.nineworlds.serenity.common.mvi.StateDelegate
 import us.nineworlds.serenity.common.mvi.StateDelegateImpl
 import us.nineworlds.serenity.ui.video.player.PlaybackRepository
@@ -9,17 +10,22 @@ import us.nineworlds.serenity.ui.video.player.PlaybackRepository
 /**
  * Task 3.2 — MVI ViewModel for PlaybackScreen,
  * strangling legacy `ExoplayerPresenter.kt` + `ExoplayerContract.ExoplayerPresenter`.
+ *
+ * SPEC-01 — implements the kernel presenter contract directly (one class per
+ * feature owns state, intents, effects); [StateDelegateImpl] delegation
+ * supplies the [MviPresenter] surface.
  */
 class PlaybackViewModel(
     private val playbackRepository: PlaybackRepository,
     private val scope: CoroutineScope,
     private val delegate: StateDelegate<PlaybackState, PlaybackEffect> =
         StateDelegateImpl(PlaybackState.Loading),
-) : StateDelegate<PlaybackState, PlaybackEffect> by delegate {
+) : MviPresenter<PlaybackIntent, PlaybackState, PlaybackEffect>,
+    StateDelegate<PlaybackState, PlaybackEffect> by delegate {
 
     private var lastPrepareIntent: PlaybackIntent.PreparePlayback? = null
 
-    fun processIntent(intent: PlaybackIntent) {
+    override fun processIntent(intent: PlaybackIntent) {
         when (intent) {
             is PlaybackIntent.PreparePlayback -> preparePlayback(intent)
             is PlaybackIntent.UpdatePosition -> updatePosition(intent)

@@ -2,6 +2,7 @@ package us.nineworlds.serenity.ui.details
 
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import us.nineworlds.serenity.common.mvi.MviPresenter
 import us.nineworlds.serenity.common.mvi.StateDelegate
 import us.nineworlds.serenity.common.mvi.StateDelegateImpl
 import us.nineworlds.serenity.common.rest.Types
@@ -15,17 +16,22 @@ import us.nineworlds.serenity.core.repository.VideoRepository
 /**
  * SPEC-004 Phase 2 (Slice 1) — MVI kernel for VideoDetailsScreen,
  * strangling legacy `DetailsActivity.kt` + `DetailsFragment.kt` + `DetailsMVPPresenter.kt`.
+ *
+ * SPEC-01 — implements the kernel presenter contract directly (one class per
+ * feature owns state, intents, effects); [StateDelegateImpl] delegation
+ * supplies the [MviPresenter] surface.
  */
 class VideoDetailsViewModel(
     private val videoRepository: VideoRepository,
     private val scope: CoroutineScope,
     private val delegate: StateDelegate<VideoDetailsState, VideoDetailsEffect> =
         StateDelegateImpl(VideoDetailsState.Loading),
-) : StateDelegate<VideoDetailsState, VideoDetailsEffect> by delegate {
+) : MviPresenter<VideoDetailsIntent, VideoDetailsState, VideoDetailsEffect>,
+    StateDelegate<VideoDetailsState, VideoDetailsEffect> by delegate {
 
     private var lastLoadIntent: VideoDetailsIntent.LoadDetails? = null
 
-    fun processIntent(intent: VideoDetailsIntent) {
+    override fun processIntent(intent: VideoDetailsIntent) {
         when (intent) {
             is VideoDetailsIntent.LoadDetails -> loadDetails(intent)
             is VideoDetailsIntent.PlayVideo -> playVideo(intent)

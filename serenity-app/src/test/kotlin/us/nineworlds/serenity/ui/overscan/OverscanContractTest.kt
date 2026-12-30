@@ -7,6 +7,7 @@ import io.mockk.coVerify
 import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
+import us.nineworlds.serenity.common.mvi.MviPresenter
 import us.nineworlds.serenity.core.repository.SettingsRepository
 
 /**
@@ -19,7 +20,7 @@ class OverscanContractTest {
 
     private val settingsRepository: SettingsRepository = mockk(relaxed = true)
 
-    private fun underTest() = OverscanViewModel(settingsRepository)
+    private fun underTest(): MviPresenter<OverscanIntent, OverscanState, OverscanEffect> = OverscanViewModel(settingsRepository)
 
     @Test
     fun `initial state uses repository defaults of 50`() {
@@ -43,6 +44,33 @@ class OverscanContractTest {
         assertThat(state.top).isEqualTo(47)
         assertThat(state.right).isEqualTo(50)
         assertThat(state.bottom).isEqualTo(50)
+    }
+
+    @Test
+    fun `NudgeRight decrements only the right offset`() {
+        val underTest = underTest()
+
+        underTest.processIntent(OverscanIntent.NudgeRight(decrement = 7))
+
+        val state = underTest.state.value
+        assertThat(state.right).isEqualTo(43)
+        assertThat(state.left).isEqualTo(50)
+        assertThat(state.top).isEqualTo(50)
+        assertThat(state.bottom).isEqualTo(50)
+    }
+
+    @Test
+    fun `NudgeBottom decrements only the bottom offset and clamps at zero`() {
+        val underTest = underTest()
+
+        underTest.processIntent(OverscanIntent.NudgeBottom(decrement = 10))
+        repeat(10) { underTest.processIntent(OverscanIntent.NudgeBottom(decrement = 10)) }
+
+        val state = underTest.state.value
+        assertThat(state.bottom).isEqualTo(0)
+        assertThat(state.left).isEqualTo(50)
+        assertThat(state.top).isEqualTo(50)
+        assertThat(state.right).isEqualTo(50)
     }
 
     @Test

@@ -1,5 +1,6 @@
 package us.nineworlds.serenity.ui.views.posterindicator
 
+import us.nineworlds.serenity.common.mvi.MviPresenter
 import us.nineworlds.serenity.common.mvi.StateDelegate
 import us.nineworlds.serenity.common.mvi.StateDelegateImpl
 import us.nineworlds.serenity.core.model.VideoContentInfo
@@ -12,13 +13,18 @@ import us.nineworlds.serenity.core.model.VideoContentInfo
  *
  * Mirrors the Slice 1 [us.nineworlds.serenity.ui.views.statusoverlayview.StatusOverlayViewModel]
  * pattern: intents in, immutable state out, no Android dependencies.
+ *
+ * SPEC-01 — implements the kernel presenter contract directly (one class per
+ * feature owns state, intents, effects); [StateDelegateImpl] delegation
+ * supplies the [MviPresenter] surface.
  */
 class PosterIndicatorViewModel(
     private val delegate: StateDelegate<PosterIndicatorState, PosterIndicatorEffect> =
         StateDelegateImpl(PosterIndicatorState.Hidden),
-) : StateDelegate<PosterIndicatorState, PosterIndicatorEffect> by delegate {
+) : MviPresenter<PosterIndicatorIntent, PosterIndicatorState, PosterIndicatorEffect>,
+    StateDelegate<PosterIndicatorState, PosterIndicatorEffect> by delegate {
 
-    fun processIntent(intent: PosterIndicatorIntent) {
+    override fun processIntent(intent: PosterIndicatorIntent) {
         when (intent) {
             is PosterIndicatorIntent.BindVideo -> bindVideo(intent.video)
             is PosterIndicatorIntent.BindProgress -> bindProgress(dividend = intent.dividend, divisor = intent.divisor)

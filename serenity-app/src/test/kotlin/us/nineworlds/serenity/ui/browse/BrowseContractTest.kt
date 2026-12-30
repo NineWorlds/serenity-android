@@ -21,6 +21,7 @@ import org.junit.Test
 import toothpick.Toothpick
 import toothpick.config.Module
 import us.nineworlds.serenity.common.annotations.InjectionConstants
+import us.nineworlds.serenity.common.mvi.MviPresenter
 import us.nineworlds.serenity.common.repository.Result
 import us.nineworlds.serenity.common.rest.SerenityClient
 import us.nineworlds.serenity.core.menus.MenuItem
@@ -63,7 +64,7 @@ class BrowseContractTest {
         every { getBackgroundURL() } returns "http://bg/$id.jpg"
     }
 
-    private fun TestScope.underTest(): BrowseViewModel =
+    private fun TestScope.underTest(): MviPresenter<BrowseIntent, BrowseState, BrowseEffect> =
         BrowseViewModel(
             categoryRepository = categoryRepository,
             scope = backgroundScope,

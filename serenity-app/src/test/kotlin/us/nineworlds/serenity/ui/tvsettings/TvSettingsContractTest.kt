@@ -12,6 +12,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
+import us.nineworlds.serenity.common.mvi.MviPresenter
 import us.nineworlds.serenity.core.repository.SettingsRepository
 
 /**
@@ -25,7 +26,7 @@ class TvSettingsContractTest {
 
     private val settingsRepository: SettingsRepository = mockk(relaxed = true)
 
-    private fun TestScope.underTest(): TvSettingsViewModel = TvSettingsViewModel(
+    private fun TestScope.underTest(): MviPresenter<TvSettingsIntent, TvSettingsState, TvSettingsEffect> = TvSettingsViewModel(
         settingsRepository = settingsRepository,
         scope = backgroundScope,
     )

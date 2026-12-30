@@ -32,11 +32,20 @@
 - [ ] **Vertical TDD**: Each behavior driven RED→GREEN before the next test is written
 - [ ] **No Relaxed Mocks**: Zero `relaxed = true` in all new tests
 - [ ] **Memory**: `memory/phase_manifest.yml` updated; discovery log maintained
-- [ ] **Skill Gates (ADR Mandatory Skills)**: `code-reviewer` approval required per slice before
-  merge (PRD §8 Critical Review gate — the no-speculative-layer rule is review-enforced);
-  `codebase-design` for promotion-trigger judgment calls; `framework-toothpick` for any DI
-  changes (binds repositories/trackers only, never presenter interfaces). Deprecated skills
-  (`framework-moxy`, `ui-leanback`, `ui-refactor`) must NOT guide migrated code
+- [ ] **Required Skills** (announce each with "Activating Skill: <name>" before use):
+  - `tdd` — entire execution; every phase follows RED→GREEN→REFACTOR with Hard Rules enforced
+  - `testing-mockk` — Phase 2; MockK without annotations, zero `relaxed = true`, `runTest`
+  - `codebase-design` — Phases 2 & 4; deep-module vocabulary for the promotion decision: a
+    promoted use case must deepen its module, not add a shallow pass-through layer. The
+    direct-composition audit (Phase 2) is a shallow-wrapper hunt
+  - `architecture-core` — Phase 4; promoted-use-case purity rules (pure Kotlin, `androidx`-free,
+    repository ownership of business rules) are data-flow decisions
+  - `refactoring` — every REFACTOR task; scanner helper extraction only on real duplication
+  - `code-reviewer` — pre-merge gate per slice (PRD §8 Critical Review; the no-speculative-layer
+    rule is review-enforced)
+  - `jacoco-coverage` — Phase 6 coverage verification; no production regression (test-only spec)
+- [ ] **Deprecated Skills**: `framework-moxy`, `ui-leanback`, `ui-refactor` must NOT guide migrated
+  code — readable for legacy comprehension only
 
 ## Impact Surface
 - **Dependencies:** none — additive test + docs only.

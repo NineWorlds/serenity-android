@@ -2,6 +2,7 @@ package us.nineworlds.serenity.ui.browse
 
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import us.nineworlds.serenity.common.mvi.MviPresenter
 import us.nineworlds.serenity.common.mvi.StateDelegate
 import us.nineworlds.serenity.common.mvi.StateDelegateImpl
 import us.nineworlds.serenity.common.repository.Result.Error
@@ -16,19 +17,24 @@ import us.nineworlds.serenity.core.repository.CategoryRepository
  * SPEC-003 Phase 3 (Slice 2) — MVI kernel for ImmersiveBrowseScreen,
  * strangling legacy `MainMenuVideoContentVerticalGridFragment.kt` +
  * `MainMenuFragment.kt` + `MainMenuPresenter.kt`.
+ *
+ * SPEC-01 — implements the kernel presenter contract directly (one class per
+ * feature owns state, intents, effects); [StateDelegateImpl] delegation
+ * supplies the [MviPresenter] surface.
  */
 class BrowseViewModel(
     private val categoryRepository: CategoryRepository,
     private val scope: CoroutineScope,
     private val delegate: StateDelegate<BrowseState, BrowseEffect> =
         StateDelegateImpl(BrowseState.Loading),
-) : StateDelegate<BrowseState, BrowseEffect> by delegate {
+) : MviPresenter<BrowseIntent, BrowseState, BrowseEffect>,
+    StateDelegate<BrowseState, BrowseEffect> by delegate {
 
     init {
         loadMainMenu()
     }
 
-    fun processIntent(intent: BrowseIntent) {
+    override fun processIntent(intent: BrowseIntent) {
         when (intent) {
             is BrowseIntent.LoadMenu -> loadMainMenu()
             is BrowseIntent.SelectMenuItem -> selectMenuItem(intent.menuItem)

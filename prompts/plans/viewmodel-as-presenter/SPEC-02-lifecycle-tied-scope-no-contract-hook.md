@@ -34,11 +34,23 @@
 - [ ] **Vertical TDD**: Each behavior driven RED→GREEN before the next test is written
 - [ ] **No Relaxed Mocks**: No mocks — real ViewModels + `TestScope` injection
 - [ ] **Memory**: `memory/phase_manifest.yml` updated; discovery log maintained
-- [ ] **Skill Gates (ADR Mandatory Skills)**: `code-reviewer` approval required per slice before
-  merge (PRD §8 Critical Review gate — scope-injection discipline is a review-enforced rule);
-  `codebase-design` for every interface-minimality decision; `framework-toothpick` for any DI
-  changes (binds repositories/trackers only, never presenter interfaces). Deprecated skills
-  (`framework-moxy`, `ui-leanback`, `ui-refactor`) must NOT guide migrated code
+- [ ] **Required Skills** (announce each with "Activating Skill: <name>" before use):
+  - `tdd` — entire execution; every phase follows RED→GREEN→REFACTOR with Hard Rules enforced
+  - `testing-mockk` — Phases 2, 4–5; `TestScope` injection, Turbine on `state`/`effect`,
+    MockK without annotations, NEVER `relaxed = true`
+  - `architecture-core` — Phases 2 & 6; async/coroutine boundary decisions (injected scope is the
+    only launch context; `androidx.lifecycle` owns cancellation at the wiring layer)
+  - `framework-toothpick` — Phase 6 scope construction at Activity/composition wiring points and
+    any DI touchpoints (binds repositories/trackers only, never presenter interfaces)
+  - `codebase-design` — Phases 2 & 6; the contract stays three pure members — any pressure to add
+    lifecycle machinery is a design failure to surface, not absorb
+  - `refactoring` — every REFACTOR task; scope-type conversions stay surgical
+  - `code-reviewer` — pre-merge gate per slice (PRD §8 Critical Review; scope-injection discipline
+    is a review-enforced rule)
+  - `jacoco-coverage` — Phase 8 coverage verification; no regression in ViewModels or
+    `StateDelegateImpl`
+- [ ] **Deprecated Skills**: `framework-moxy`, `ui-leanback`, `ui-refactor` must NOT guide migrated
+  code — readable for legacy comprehension only
 
 > **Intentional tightening (A4):** Extraction 2 permits "`viewModelScope`, or a
 > constructor-injected `CloseableCoroutineScope`". This spec prohibits `viewModelScope` outright,

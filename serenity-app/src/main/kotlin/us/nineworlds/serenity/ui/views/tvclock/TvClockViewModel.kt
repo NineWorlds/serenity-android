@@ -1,5 +1,6 @@
 package us.nineworlds.serenity.ui.views.tvclock
 
+import us.nineworlds.serenity.common.mvi.MviPresenter
 import us.nineworlds.serenity.common.mvi.StateDelegate
 import us.nineworlds.serenity.common.mvi.StateDelegateImpl
 
@@ -11,19 +12,24 @@ import us.nineworlds.serenity.common.mvi.StateDelegateImpl
  * ([us.nineworlds.serenity.ui.views.posterindicator.PosterIndicatorViewModel]):
  * intents in, immutable state out, no Android dependencies. The formatter is
  * injected so time presentation is testable without a device.
+ *
+ * SPEC-01 — implements the kernel presenter contract directly (one class per
+ * feature owns state, intents, effects); [StateDelegateImpl] delegation
+ * supplies the [MviPresenter] surface.
  */
 class TvClockViewModel(
     private val format: (nowMillis: Long, is24Hour: Boolean, timeZoneId: String?) -> String =
         { now, is24Hour, timeZoneId -> formatTime(now, is24Hour, timeZoneId) },
     private val delegate: StateDelegate<TvClockState, TvClockEffect> =
         StateDelegateImpl(TvClockState.Hidden),
-) : StateDelegate<TvClockState, TvClockEffect> by delegate {
+) : MviPresenter<TvClockIntent, TvClockState, TvClockEffect>,
+    StateDelegate<TvClockState, TvClockEffect> by delegate {
 
     /** Last ticked time. Format/timezone changes re-render against this value
      *  (not the wall clock) so re-formatting is deterministic and testable. */
     private var lastNowMillis: Long = 0L
 
-    fun processIntent(intent: TvClockIntent) {
+    override fun processIntent(intent: TvClockIntent) {
         when (intent) {
             is TvClockIntent.Tick -> tick(intent.nowMillis)
             is TvClockIntent.SetFormat -> setFormat(intent.is24Hour)

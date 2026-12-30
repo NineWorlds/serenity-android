@@ -6,6 +6,7 @@ import kotlinx.coroutines.launch
 import us.nineworlds.serenity.common.domain.model.ClientType
 import us.nineworlds.serenity.common.domain.model.ServerConnection
 import us.nineworlds.serenity.common.domain.repository.PreferencesRepository
+import us.nineworlds.serenity.common.mvi.MviPresenter
 import us.nineworlds.serenity.common.mvi.StateDelegate
 import us.nineworlds.serenity.common.mvi.StateDelegateImpl
 
@@ -16,13 +17,18 @@ import us.nineworlds.serenity.common.mvi.StateDelegateImpl
  * Port defaults per client type (Emby 8096 / Plex 32400), mirroring the
  * legacy fragment's `onPreferenceChange` handlers. Persistence is
  * repository-only.
+ *
+ * SPEC-01 — implements the kernel presenter contract directly (one class per
+ * feature owns state, intents, effects); [StateDelegateImpl] delegation
+ * supplies the [MviPresenter] surface.
  */
 class TvManualServerSettingsViewModel(
     private val preferencesRepository: PreferencesRepository,
     private val scope: CoroutineScope,
     private val delegate: StateDelegate<TvManualServerSettingsState, TvManualServerSettingsEffect> =
         StateDelegateImpl(TvManualServerSettingsState.Loading),
-) : StateDelegate<TvManualServerSettingsState, TvManualServerSettingsEffect> by delegate {
+) : MviPresenter<TvManualServerSettingsIntent, TvManualServerSettingsState, TvManualServerSettingsEffect>,
+    StateDelegate<TvManualServerSettingsState, TvManualServerSettingsEffect> by delegate {
 
     init {
         scope.launch {
@@ -37,7 +43,7 @@ class TvManualServerSettingsViewModel(
         }
     }
 
-    fun processIntent(intent: TvManualServerSettingsIntent) {
+    override fun processIntent(intent: TvManualServerSettingsIntent) {
         when (intent) {
             is TvManualServerSettingsIntent.EditAddress -> apply { it.copy(ipAddress = intent.ipAddress) }
             is TvManualServerSettingsIntent.EditPort -> apply { it.copy(port = intent.port) }

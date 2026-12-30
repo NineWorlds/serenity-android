@@ -23,6 +23,7 @@ import us.nineworlds.serenity.common.domain.model.EmbyServer
 import us.nineworlds.serenity.common.domain.model.ServerConnection
 import us.nineworlds.serenity.common.domain.repository.PreferencesRepository
 import us.nineworlds.serenity.common.domain.repository.ServerRepository
+import us.nineworlds.serenity.common.mvi.MviPresenter
 import us.nineworlds.serenity.common.repository.Result
 
 /**
@@ -42,7 +43,7 @@ class ServerSelectionContractTest {
     private fun TestScope.underTest(
         servers: List<EmbyServer>,
         savedConnection: ServerConnection = ServerConnection(ClientType.Emby, "192.168.1.1", "8096"),
-    ): ServerSelectionViewModel {
+    ): MviPresenter<ServerSelectionIntent, ServerSelectionState, ServerSelectionEffect> {
         every { serverRepository.servers } returns MutableStateFlow(servers)
         every { serverRepository.isDiscovering } returns MutableStateFlow(false)
         coEvery { serverRepository.refresh() } returns Result.Success(Unit)

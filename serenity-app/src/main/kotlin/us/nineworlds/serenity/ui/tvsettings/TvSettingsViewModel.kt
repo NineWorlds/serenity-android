@@ -2,6 +2,7 @@ package us.nineworlds.serenity.ui.tvsettings
 
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import us.nineworlds.serenity.common.mvi.MviPresenter
 import us.nineworlds.serenity.common.mvi.StateDelegate
 import us.nineworlds.serenity.common.mvi.StateDelegateImpl
 import us.nineworlds.serenity.core.repository.SettingsRepository
@@ -12,19 +13,24 @@ import us.nineworlds.serenity.core.repository.SettingsRepository
  *
  * All reads/writes go through [SettingsRepository]; state re-reads from the
  * repository after each save so the round-trip is the tested invariant.
+ *
+ * SPEC-01 — implements the kernel presenter contract directly (one class per
+ * feature owns state, intents, effects); [StateDelegateImpl] delegation
+ * supplies the [MviPresenter] surface.
  */
 class TvSettingsViewModel(
     private val settingsRepository: SettingsRepository,
     private val scope: CoroutineScope,
     private val delegate: StateDelegate<TvSettingsState, TvSettingsEffect> =
         StateDelegateImpl(TvSettingsState.Loading),
-) : StateDelegate<TvSettingsState, TvSettingsEffect> by delegate {
+) : MviPresenter<TvSettingsIntent, TvSettingsState, TvSettingsEffect>,
+    StateDelegate<TvSettingsState, TvSettingsEffect> by delegate {
 
     init {
         scope.launch { load() }
     }
 
-    fun processIntent(intent: TvSettingsIntent) {
+    override fun processIntent(intent: TvSettingsIntent) {
         when (intent) {
             is TvSettingsIntent.Toggle -> {
                 scope.launch { settingsRepository.setBoolean(intent.key, intent.value) }

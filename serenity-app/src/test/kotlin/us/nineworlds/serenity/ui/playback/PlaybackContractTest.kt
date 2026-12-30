@@ -20,6 +20,7 @@ import org.junit.Before
 import org.junit.Test
 import toothpick.Toothpick
 import us.nineworlds.serenity.common.annotations.InjectionConstants
+import us.nineworlds.serenity.common.mvi.MviPresenter
 import us.nineworlds.serenity.core.model.VideoContentInfo
 import us.nineworlds.serenity.ui.video.player.PlaybackRepository
 
@@ -50,7 +51,7 @@ class PlaybackContractTest {
         every { isWatched } returns false
     }
 
-    private fun TestScope.underTest(): PlaybackViewModel =
+    private fun TestScope.underTest(): MviPresenter<PlaybackIntent, PlaybackState, PlaybackEffect> =
         PlaybackViewModel(
             playbackRepository = playbackRepository,
             scope = backgroundScope,

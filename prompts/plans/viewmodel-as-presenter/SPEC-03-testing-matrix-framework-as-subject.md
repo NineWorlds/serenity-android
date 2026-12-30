@@ -32,10 +32,18 @@
 - [ ] **Vertical TDD**: Each behavior driven RED→GREEN before the next test is written
 - [ ] **No Relaxed Mocks**: Guard enforces zero `relaxed = true` in presenter-layer tests
 - [ ] **Memory**: `memory/phase_manifest.yml` updated; discovery log maintained
-- [ ] **Skill Gates (ADR Mandatory Skills)**: `code-reviewer` approval required per slice before
-  merge (PRD §8 Critical Review gate); `codebase-design` for seam-placement decisions (the
-  framework-as-subject rule is a seam-placement rule); `framework-toothpick` for any DI changes.
-  Deprecated skills (`framework-moxy`, `ui-leanback`, `ui-refactor`) must NOT guide migrated code
+- [ ] **Required Skills** (announce each with "Activating Skill: <name>" before use):
+  - `tdd` — entire execution; every phase follows RED→GREEN→REFACTOR with Hard Rules enforced
+  - `testing-mockk` — Phases 2–4; the matrix the scanner enforces IS this skill's standard
+    (MockK without annotations, zero `relaxed = true`, InjectingTest patterns)
+  - `codebase-design` — Phases 2–4; seam-placement judgment: framework-as-subject vs
+    framework-as-dependency is a seam-placement rule, and the allowed-subtree list (Phase 4) is a
+    seam inventory
+  - `refactoring` — every REFACTOR task; shared `scanTestSources` helper extraction
+  - `code-reviewer` — pre-merge gate per slice (PRD §8 Critical Review)
+  - `jacoco-coverage` — Phase 7 coverage verification; no production regression (test-only spec)
+- [ ] **Deprecated Skills**: `framework-moxy`, `ui-leanback`, `ui-refactor` must NOT guide migrated
+  code — readable for legacy comprehension only
 
 ## Impact Surface
 - **Dependencies:** none — test-source and documentation only.

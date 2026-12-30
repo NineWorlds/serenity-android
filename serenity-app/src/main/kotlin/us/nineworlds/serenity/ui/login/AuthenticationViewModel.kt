@@ -3,6 +3,7 @@ package us.nineworlds.serenity.ui.login
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import us.nineworlds.serenity.common.Server
+import us.nineworlds.serenity.common.mvi.MviPresenter
 import us.nineworlds.serenity.common.mvi.StateDelegate
 import us.nineworlds.serenity.common.mvi.StateDelegateImpl
 import us.nineworlds.serenity.common.repository.Result.Error
@@ -14,6 +15,10 @@ import us.nineworlds.serenity.core.repository.LoginRepository
 /**
  * SPEC-005 Phase 2 (Slice AuthenticationScreen) — MVI kernel for authentication screen,
  * strangling legacy `LoginUserActivity.kt` + `LoginUserPresenter.kt` + `LoginUserContract.kt`.
+ *
+ * SPEC-01 — implements the kernel presenter contract directly (one class per
+ * feature owns state, intents, effects); [StateDelegateImpl] delegation
+ * supplies the [MviPresenter] surface.
  */
 class AuthenticationViewModel(
     private val repository: LoginRepository,
@@ -21,9 +26,10 @@ class AuthenticationViewModel(
     private val scope: CoroutineScope,
     private val delegate: StateDelegate<AuthenticationState, AuthenticationEffect> =
         StateDelegateImpl(AuthenticationState.Loading),
-) : StateDelegate<AuthenticationState, AuthenticationEffect> by delegate {
+) : MviPresenter<AuthenticationIntent, AuthenticationState, AuthenticationEffect>,
+    StateDelegate<AuthenticationState, AuthenticationEffect> by delegate {
 
-    fun processIntent(intent: AuthenticationIntent) {
+    override fun processIntent(intent: AuthenticationIntent) {
         when (intent) {
             is AuthenticationIntent.Init -> initServer(intent.server)
             is AuthenticationIntent.LoadProfiles -> retrieveAllUsers()

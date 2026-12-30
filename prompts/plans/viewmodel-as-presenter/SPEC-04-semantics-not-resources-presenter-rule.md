@@ -32,11 +32,21 @@
 - [ ] **Vertical TDD**: Each behavior driven RED→GREEN before the next test is written
 - [ ] **No Relaxed Mocks**: Zero `relaxed = true`; explicit stubs only
 - [ ] **Memory**: `memory/phase_manifest.yml` updated; discovery log maintained
-- [ ] **Skill Gates (ADR Mandatory Skills)**: `code-reviewer` approval required per slice before
-  merge (PRD §8 Critical Review gate — semantics-not-resources is a review-enforced rule);
-  `codebase-design` for every interface-minimality decision; `framework-toothpick` for any DI
-  changes. Deprecated skills (`framework-moxy`, `ui-leanback`, `ui-refactor`) must NOT guide
-  migrated code
+- [ ] **Required Skills** (announce each with "Activating Skill: <name>" before use):
+  - `tdd` — entire execution; every phase follows RED→GREEN→REFACTOR with Hard Rules enforced
+  - `testing-mockk` — Phase 2; MockK without annotations, zero `relaxed = true`, `runTest`
+  - `migrate-xml-views-to-jetpack-compose` — Phase 4; only if a screen test must be written from
+    scratch, its structure follows the Compose migration conventions
+  - `codebase-design` — Phases 2 & 4; the semantics boundary is a seam: the Screen owns the
+    locale seam entirely, and any String-typed display field in a contract is a shallow-module
+    leak to eliminate
+  - `refactoring` — every REFACTOR task; scanner helper extraction and any per-file semantic
+    conversions stay behavior-preserving
+  - `code-reviewer` — pre-merge gate per slice (PRD §8 Critical Review; semantics-not-resources
+    is a review-enforced rule)
+  - `jacoco-coverage` — Phase 7 coverage verification; no production regression
+- [ ] **Deprecated Skills**: `framework-moxy`, `ui-leanback`, `ui-refactor` must NOT guide migrated
+  code — readable for legacy comprehension only
 
 ## Impact Surface
 - **Dependencies:** none known — purity scan is expected to pass on the current tree.

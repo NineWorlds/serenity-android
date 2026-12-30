@@ -8,6 +8,7 @@ import us.nineworlds.serenity.common.domain.model.EmbyServer
 import us.nineworlds.serenity.common.domain.model.ServerConnection
 import us.nineworlds.serenity.common.domain.repository.PreferencesRepository
 import us.nineworlds.serenity.common.domain.repository.ServerRepository
+import us.nineworlds.serenity.common.mvi.MviPresenter
 import us.nineworlds.serenity.common.mvi.StateDelegate
 import us.nineworlds.serenity.common.mvi.StateDelegateImpl
 
@@ -20,6 +21,10 @@ import us.nineworlds.serenity.common.mvi.StateDelegateImpl
  * [PreferencesRepository.serverConnection] (typed, replacing the legacy
  * `StringPreference` triad). Saved connection wins the initial selection
  * tie-break; first server otherwise.
+ *
+ * SPEC-01 — implements the kernel presenter contract directly (one class per
+ * feature owns state, intents, effects); [StateDelegateImpl] delegation
+ * supplies the [MviPresenter] surface.
  */
 class ServerSelectionViewModel(
     private val serverRepository: ServerRepository,
@@ -27,7 +32,8 @@ class ServerSelectionViewModel(
     private val scope: CoroutineScope,
     private val delegate: StateDelegate<ServerSelectionState, ServerSelectionEffect> =
         StateDelegateImpl(ServerSelectionState.Loading),
-) : StateDelegate<ServerSelectionState, ServerSelectionEffect> by delegate {
+) : MviPresenter<ServerSelectionIntent, ServerSelectionState, ServerSelectionEffect>,
+    StateDelegate<ServerSelectionState, ServerSelectionEffect> by delegate {
 
     init {
         scope.launch {
@@ -42,7 +48,7 @@ class ServerSelectionViewModel(
         }
     }
 
-    fun processIntent(intent: ServerSelectionIntent) {
+    override fun processIntent(intent: ServerSelectionIntent) {
         when (intent) {
             is ServerSelectionIntent.Select -> select(intent.index)
             is ServerSelectionIntent.Connect -> connect()

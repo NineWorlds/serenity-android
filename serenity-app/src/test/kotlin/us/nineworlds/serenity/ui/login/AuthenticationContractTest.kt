@@ -5,6 +5,7 @@ import assertk.assertThat
 import assertk.assertions.isEqualTo
 import assertk.assertions.isInstanceOf
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
@@ -17,6 +18,8 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
+import us.nineworlds.serenity.common.mvi.MviPresenter
+import us.nineworlds.serenity.common.Server
 import us.nineworlds.serenity.common.repository.Result
 import us.nineworlds.serenity.common.rest.SerenityClient
 import us.nineworlds.serenity.common.rest.SerenityUser
@@ -31,7 +34,7 @@ class AuthenticationContractTest {
     private val mockRepository: LoginRepository = mockk(relaxed = true)
     private val mockClient: SerenityClient = mockk(relaxed = true)
 
-    private lateinit var viewModel: AuthenticationViewModel
+    private lateinit var viewModel: MviPresenter<AuthenticationIntent, AuthenticationState, AuthenticationEffect>
 
     @Before
     fun setUp() {
@@ -102,6 +105,107 @@ class AuthenticationContractTest {
 
         val state = viewModel.state.value
         assertThat(state).isInstanceOf(AuthenticationState.Error::class)
+    }
+
+    @Test
+    fun `loadProfiles failure updates state to Error with repository message`() = runTest {
+        coEvery { mockRepository.loadAllUsers() } returns Result.Error(Exception("Network down"))
+
+        viewModel.processIntent(AuthenticationIntent.LoadProfiles)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        val state = viewModel.state.value
+        assertThat(state).isInstanceOf(AuthenticationState.Error::class)
+        assertThat((state as AuthenticationState.Error).message).isEqualTo("Network down")
+    }
+
+    @Test
+    fun `loadProfiles failure with null exception message falls back to default message`() = runTest {
+        coEvery { mockRepository.loadAllUsers() } returns Result.Error(Exception(null as String?))
+
+        viewModel.processIntent(AuthenticationIntent.LoadProfiles)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        val state = viewModel.state.value
+        assertThat(state).isInstanceOf(AuthenticationState.Error::class)
+        assertThat((state as AuthenticationState.Error).message).isEqualTo("Failed to load profiles")
+    }
+
+    @Test
+    fun `Retry reloads profiles`() = runTest {
+        coEvery { mockRepository.loadAllUsers() } returns Result.Success(emptyList())
+
+        viewModel.processIntent(AuthenticationIntent.Retry)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertThat(viewModel.state.value).isInstanceOf(AuthenticationState.Content::class)
+        coVerify(exactly = 1) { mockRepository.loadAllUsers() }
+    }
+
+    @Test
+    fun `Init with server and client updates base url then loads profiles`() = runTest {
+        val server: Server = mockk {
+            every { ipAddress } returns "192.168.1.10"
+            every { port } returns "8096"
+        }
+        coEvery { mockRepository.loadAllUsers() } returns Result.Success(emptyList())
+
+        viewModel.processIntent(AuthenticationIntent.Init(server))
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        coVerify(exactly = 1) { mockClient.updateBaseUrl("http://192.168.1.10:8096/") }
+        assertThat(viewModel.state.value).isInstanceOf(AuthenticationState.Content::class)
+    }
+
+    @Test
+    fun `Init with null server skips base url update but still loads profiles`() = runTest {
+        coEvery { mockRepository.loadAllUsers() } returns Result.Success(emptyList())
+
+        viewModel.processIntent(AuthenticationIntent.Init(server = null))
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        coVerify(exactly = 0) { mockClient.updateBaseUrl(any()) }
+        assertThat(viewModel.state.value).isInstanceOf(AuthenticationState.Content::class)
+    }
+
+    @Test
+    fun `selectProfile with null password message falls back to default authentication message`() = runTest {
+        val user: SerenityUser = mockk(relaxed = true) {
+            every { hasPassword() } returns false
+        }
+
+        coEvery { mockRepository.authenticateUser(user, null) } returns Result.Error(Exception(null as String?))
+
+        viewModel.processIntent(AuthenticationIntent.SelectProfile(user))
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        val state = viewModel.state.value
+        assertThat(state).isInstanceOf(AuthenticationState.Error::class)
+        assertThat((state as AuthenticationState.Error).message).isEqualTo("Authentication failed")
+    }
+
+    @Test
+    fun `selectProfile from non-Content state transitions to Loading`() = runTest {
+        val user: SerenityUser = mockk(relaxed = true) {
+            every { hasPassword() } returns false
+        }
+        coEvery { mockRepository.authenticateUser(user, null) } returns Result.Success(user)
+
+        // Force the state away from Content: failed initial load leaves Error state.
+        coEvery { mockRepository.loadAllUsers() } returns Result.Error(Exception("Network down"))
+        viewModel.processIntent(AuthenticationIntent.LoadProfiles)
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertThat(viewModel.state.value).isInstanceOf(AuthenticationState.Error::class)
+
+        viewModel.effect.test {
+            viewModel.processIntent(AuthenticationIntent.SelectProfile(user))
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            // Non-Content branch maps to Loading; successful authentication emits
+            // NavigateToMain without touching state, so the state stays Loading.
+            assertThat(viewModel.state.value).isEqualTo(AuthenticationState.Loading)
+            assertThat(awaitItem()).isEqualTo(AuthenticationEffect.NavigateToMain)
+        }
     }
 
     @Test

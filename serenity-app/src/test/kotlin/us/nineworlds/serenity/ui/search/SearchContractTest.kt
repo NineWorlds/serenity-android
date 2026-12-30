@@ -15,6 +15,7 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
+import us.nineworlds.serenity.common.mvi.MviPresenter
 import us.nineworlds.serenity.common.repository.Result
 import us.nineworlds.serenity.core.model.VideoContentInfo
 import us.nineworlds.serenity.core.repository.SearchRepository
@@ -42,7 +43,7 @@ class SearchContractTest {
         every { getImageURL() } returns "http://img/$id.jpg"
     }
 
-    private fun TestScope.underTest(): SearchViewModel =
+    private fun TestScope.underTest(): MviPresenter<SearchIntent, SearchState, SearchEffect> =
         SearchViewModel(
             searchRepository = searchRepository,
             scope = backgroundScope,

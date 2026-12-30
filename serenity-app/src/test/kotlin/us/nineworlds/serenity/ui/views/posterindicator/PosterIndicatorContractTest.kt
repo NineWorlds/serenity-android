@@ -9,6 +9,7 @@ import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
+import us.nineworlds.serenity.common.mvi.MviPresenter
 import us.nineworlds.serenity.core.model.VideoContentInfo
 
 /**
@@ -33,14 +34,14 @@ class PosterIndicatorContractTest {
 
     @Test
     fun `initial state is hidden`() = runTest {
-        val underTest = PosterIndicatorViewModel()
+        val underTest: MviPresenter<PosterIndicatorIntent, PosterIndicatorState, PosterIndicatorEffect> = PosterIndicatorViewModel()
 
         assertThat(underTest.state.value).isEqualTo(PosterIndicatorState.Hidden)
     }
 
     @Test
     fun `BindProgress exposes progress fraction`() = runTest {
-        val underTest = PosterIndicatorViewModel()
+        val underTest: MviPresenter<PosterIndicatorIntent, PosterIndicatorState, PosterIndicatorEffect> = PosterIndicatorViewModel()
 
         underTest.processIntent(PosterIndicatorIntent.BindProgress(dividend = 7200, divisor = 18000))
 
@@ -51,7 +52,7 @@ class PosterIndicatorContractTest {
 
     @Test
     fun `BindProgress applies ten percent floor`() = runTest {
-        val underTest = PosterIndicatorViewModel()
+        val underTest: MviPresenter<PosterIndicatorIntent, PosterIndicatorState, PosterIndicatorEffect> = PosterIndicatorViewModel()
 
         underTest.processIntent(PosterIndicatorIntent.BindProgress(dividend = 900, divisor = 18000))
 
@@ -62,7 +63,7 @@ class PosterIndicatorContractTest {
     @Test
     fun `BindProgress clamps to full when watched`() = runTest {
         every { video.isWatched } returns true
-        val underTest = PosterIndicatorViewModel()
+        val underTest: MviPresenter<PosterIndicatorIntent, PosterIndicatorState, PosterIndicatorEffect> = PosterIndicatorViewModel()
 
         underTest.processIntent(PosterIndicatorIntent.BindVideo(video))
 
@@ -73,7 +74,7 @@ class PosterIndicatorContractTest {
 
     @Test
     fun `BindProgress ignores zero divisor`() = runTest {
-        val underTest = PosterIndicatorViewModel()
+        val underTest: MviPresenter<PosterIndicatorIntent, PosterIndicatorState, PosterIndicatorEffect> = PosterIndicatorViewModel()
 
         underTest.processIntent(PosterIndicatorIntent.BindProgress(dividend = 100, divisor = 0))
 
@@ -82,7 +83,7 @@ class PosterIndicatorContractTest {
 
     @Test
     fun `Focus marks state focused`() = runTest {
-        val underTest = PosterIndicatorViewModel()
+        val underTest: MviPresenter<PosterIndicatorIntent, PosterIndicatorState, PosterIndicatorEffect> = PosterIndicatorViewModel()
         underTest.processIntent(PosterIndicatorIntent.BindProgress(dividend = 7200, divisor = 18000))
 
         underTest.processIntent(PosterIndicatorIntent.Focus)
@@ -93,7 +94,7 @@ class PosterIndicatorContractTest {
 
     @Test
     fun `Unfocus marks state unfocused`() = runTest {
-        val underTest = PosterIndicatorViewModel()
+        val underTest: MviPresenter<PosterIndicatorIntent, PosterIndicatorState, PosterIndicatorEffect> = PosterIndicatorViewModel()
         underTest.processIntent(PosterIndicatorIntent.BindProgress(dividend = 7200, divisor = 18000))
         underTest.processIntent(PosterIndicatorIntent.Focus)
 
@@ -105,7 +106,7 @@ class PosterIndicatorContractTest {
 
     @Test
     fun `Hide returns to hidden state`() = runTest {
-        val underTest = PosterIndicatorViewModel()
+        val underTest: MviPresenter<PosterIndicatorIntent, PosterIndicatorState, PosterIndicatorEffect> = PosterIndicatorViewModel()
         underTest.processIntent(PosterIndicatorIntent.BindProgress(dividend = 7200, divisor = 18000))
 
         underTest.processIntent(PosterIndicatorIntent.Hide)
@@ -115,7 +116,7 @@ class PosterIndicatorContractTest {
 
     @Test
     fun `state flow emits each transition`() = runTest {
-        val underTest = PosterIndicatorViewModel()
+        val underTest: MviPresenter<PosterIndicatorIntent, PosterIndicatorState, PosterIndicatorEffect> = PosterIndicatorViewModel()
 
         underTest.state.test {
             assertThat(awaitItem()).isEqualTo(PosterIndicatorState.Hidden)

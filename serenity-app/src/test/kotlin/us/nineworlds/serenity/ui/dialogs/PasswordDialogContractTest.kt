@@ -6,6 +6,7 @@ import assertk.assertions.isEqualTo
 import assertk.assertions.isInstanceOf
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
+import us.nineworlds.serenity.common.mvi.MviPresenter
 
 /**
  * RED contract tests for the password-input dialog MVI state machine
@@ -20,14 +21,14 @@ class PasswordDialogContractTest {
 
     @Test
     fun `initial state is empty input`() {
-        val underTest = PasswordDialogViewModel()
+        val underTest: MviPresenter<PasswordDialogIntent, PasswordDialogState, PasswordDialogEffect> = PasswordDialogViewModel()
 
         assertThat(underTest.state.value).isEqualTo(PasswordDialogState(input = ""))
     }
 
     @Test
     fun `EditInput updates input`() {
-        val underTest = PasswordDialogViewModel()
+        val underTest: MviPresenter<PasswordDialogIntent, PasswordDialogState, PasswordDialogEffect> = PasswordDialogViewModel()
 
         underTest.processIntent(PasswordDialogIntent.EditInput("secret"))
 
@@ -36,7 +37,7 @@ class PasswordDialogContractTest {
 
     @Test
     fun `Submit emits effect with current input`() = runTest {
-        val underTest = PasswordDialogViewModel()
+        val underTest: MviPresenter<PasswordDialogIntent, PasswordDialogState, PasswordDialogEffect> = PasswordDialogViewModel()
         underTest.processIntent(PasswordDialogIntent.EditInput("secret"))
 
         underTest.effect.test {
@@ -49,7 +50,7 @@ class PasswordDialogContractTest {
 
     @Test
     fun `Cancel emits Dismiss effect`() = runTest {
-        val underTest = PasswordDialogViewModel()
+        val underTest: MviPresenter<PasswordDialogIntent, PasswordDialogState, PasswordDialogEffect> = PasswordDialogViewModel()
 
         underTest.effect.test {
             underTest.processIntent(PasswordDialogIntent.Dismiss)
@@ -59,7 +60,7 @@ class PasswordDialogContractTest {
 
     @Test
     fun `Submit with empty input does not emit`() = runTest {
-        val underTest = PasswordDialogViewModel()
+        val underTest: MviPresenter<PasswordDialogIntent, PasswordDialogState, PasswordDialogEffect> = PasswordDialogViewModel()
 
         underTest.effect.test {
             underTest.processIntent(PasswordDialogIntent.Submit)

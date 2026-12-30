@@ -2,6 +2,7 @@ package us.nineworlds.serenity.ui.views.statusoverlayview
 
 import us.nineworlds.serenity.common.mvi.MviEffect
 import us.nineworlds.serenity.common.mvi.MviIntent
+import us.nineworlds.serenity.common.mvi.MviPresenter
 import us.nineworlds.serenity.common.mvi.MviViewState
 import us.nineworlds.serenity.common.mvi.StateDelegate
 import us.nineworlds.serenity.common.mvi.StateDelegateImpl
@@ -19,13 +20,18 @@ import us.nineworlds.serenity.core.model.VideoContentInfo
  *    `toggleProgressIndicator`)
  *  - [StatusOverlayIntent.Refresh] → rebind last content (was `refresh()`)
  *  - [StatusOverlayIntent.Hide] → reset to idle (was `reset()`)
+ *
+ * SPEC-01 — implements the kernel presenter contract directly (one class per
+ * feature owns state, intents, effects); [StateDelegateImpl] delegation
+ * supplies the [MviPresenter] surface.
  */
 class StatusOverlayViewModel(
     private val delegate: StateDelegate<StatusOverlayState, StatusOverlayEffect> =
         StateDelegateImpl(StatusOverlayState.Idle),
-) : StateDelegate<StatusOverlayState, StatusOverlayEffect> by delegate {
+) : MviPresenter<StatusOverlayIntent, StatusOverlayState, StatusOverlayEffect>,
+    StateDelegate<StatusOverlayState, StatusOverlayEffect> by delegate {
 
-    fun processIntent(intent: StatusOverlayIntent) {
+    override fun processIntent(intent: StatusOverlayIntent) {
         when (intent) {
             is StatusOverlayIntent.BindContent -> bind(intent.video)
             StatusOverlayIntent.Refresh -> currentState.let { state ->
