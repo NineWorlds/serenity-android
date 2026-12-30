@@ -207,4 +207,64 @@ class BrowseContractTest {
         val afterSwitch = underTest.state.value as BrowseState.Content
         assertThat(afterSwitch.focusedItem).isEqualTo(movie)
     }
+
+    @Test
+    fun `selecting settings menu item emits NavigateToSettings and preserves browse rows`() = runTest {
+        val menuEvent = mockMainMenuEvent()
+        val movieCategory = CategoryInfo().apply { category = "all" }
+        val movie = video("movie-1")
+
+        coEvery { categoryRepository.loadMainMenu() } returns Result.Success(menuEvent)
+        coEvery { categoryRepository.retrieveCategories("1") } returns Result.Success(listOf(movieCategory))
+        coEvery { categoryRepository.fetchItemsByCategory("all", "1", "movie") } returns Result.Success(listOf(movie))
+
+        val underTest = underTest()
+        runCurrent()
+        advanceUntilIdle()
+
+        val initialContent = underTest.state.value as BrowseState.Content
+        val settingsMenuItem = initialContent.menuItems.first { it.type == "settings" }
+
+        underTest.effect.test {
+            underTest.processIntent(BrowseIntent.SelectMenuItem(settingsMenuItem))
+            advanceUntilIdle()
+            val effect = awaitItem()
+            assertThat(effect).isEqualTo(BrowseEffect.NavigateToSettings)
+            cancelAndIgnoreRemainingEvents()
+        }
+
+        val afterSettings = underTest.state.value as BrowseState.Content
+        assertThat(afterSettings.rows).isEqualTo(initialContent.rows)
+        assertThat(afterSettings.selectedMenuItem).isEqualTo(initialContent.selectedMenuItem)
+    }
+
+    @Test
+    fun `selecting search menu item emits NavigateToSearch and preserves browse rows`() = runTest {
+        val menuEvent = mockMainMenuEvent()
+        val movieCategory = CategoryInfo().apply { category = "all" }
+        val movie = video("movie-1")
+
+        coEvery { categoryRepository.loadMainMenu() } returns Result.Success(menuEvent)
+        coEvery { categoryRepository.retrieveCategories("1") } returns Result.Success(listOf(movieCategory))
+        coEvery { categoryRepository.fetchItemsByCategory("all", "1", "movie") } returns Result.Success(listOf(movie))
+
+        val underTest = underTest()
+        runCurrent()
+        advanceUntilIdle()
+
+        val initialContent = underTest.state.value as BrowseState.Content
+        val searchMenuItem = initialContent.menuItems.first { it.type == "search" }
+
+        underTest.effect.test {
+            underTest.processIntent(BrowseIntent.SelectMenuItem(searchMenuItem))
+            advanceUntilIdle()
+            val effect = awaitItem()
+            assertThat(effect).isEqualTo(BrowseEffect.NavigateToSearch)
+            cancelAndIgnoreRemainingEvents()
+        }
+
+        val afterSearch = underTest.state.value as BrowseState.Content
+        assertThat(afterSearch.rows).isEqualTo(initialContent.rows)
+        assertThat(afterSearch.selectedMenuItem).isEqualTo(initialContent.selectedMenuItem)
+    }
 }

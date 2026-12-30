@@ -43,13 +43,26 @@ class SearchViewModel(
     init {
         queryFlow
             .debounce(SEARCH_DEBOUNCE_MS)
-            .onEach { query -> if (query.isNotBlank()) executeSearch(query) }
+            .onEach { query ->
+                if (query.isBlank()) {
+                    lastResults = emptyList()
+                    updateState { SearchState.Idle }
+                } else {
+                    executeSearch(query)
+                }
+            }
             .launchIn(scope)
     }
 
     override fun processIntent(intent: SearchIntent) {
         when (intent) {
             is SearchIntent.Query -> queryFlow.value = intent.text
+            is SearchIntent.Submit -> {
+                val trimmed = intent.text.trim()
+                if (trimmed.isNotEmpty()) {
+                    executeSearch(trimmed)
+                }
+            }
             is SearchIntent.Select -> select(intent.index)
         }
     }
@@ -70,6 +83,7 @@ class SearchViewModel(
                 }
 
                 is Error -> {
+                    updateState { SearchState.NoResults }
                     emitEffect(SearchEffect.ErrorMessage(result.exception.message ?: "Search failed"))
                 }
             }

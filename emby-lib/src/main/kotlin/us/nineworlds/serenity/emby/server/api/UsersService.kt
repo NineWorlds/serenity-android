@@ -54,7 +54,8 @@ interface UsersService {
         ) @Query("Fields") fields: String = "Overview,MediaStreams,Studios,ParentId,Genres,MediaSources,SeasonCount,EpisodeCount,UserData,OfficialRating,CommunityRating,SeriesName,SeasonName,",
         @Query("Ids") ids: String? = null,
         @Query("StartIndex") startIndex: Int = 0,
-        @Query("Limit") limit: Int? = null
+        @Query("Limit") limit: Int? = null,
+        @Query("SearchTerm") searchTerm: String? = null
     ): Call<QueryResult>
 
     @GET("/emby/Users/{userId}/Items")

@@ -3,6 +3,7 @@ package us.nineworlds.serenity.jellyfin.server.api
 import androidx.test.core.app.ApplicationProvider
 import assertk.assertThat
 import assertk.assertions.hasSize
+import assertk.assertions.isEqualTo
 import assertk.assertions.isNotEmpty
 import assertk.assertions.isNotNull
 import okhttp3.mockwebserver.MockResponse
@@ -134,6 +135,22 @@ class JellyfinAPIClientTest {
         val itemResult = client.retrieveItemByIdCategory(key, "recentlyAdded", Types.MOVIES)
 
         assertThat(itemResult.videos).isNotEmpty()
+    }
+
+    @Test
+    fun searchMoviesQueriesItemsEndpointWithSearchTerm() {
+        authenticate()
+
+        enqueueResponse("emby_Users_a99be67f778f4ebd82d22ae04153520e_Items.json")
+        val result = client.searchMovies("movie", "star trek")
+
+        assertThat(result.videos).isNotEmpty()
+        mockWebServer.takeRequest()
+        mockWebServer.takeRequest()
+        val searchRequest = mockWebServer.takeRequest()
+        assertThat(searchRequest.requestUrl?.encodedPath?.endsWith("/Items")).isEqualTo(true)
+        assertThat(searchRequest.requestUrl?.queryParameter("SearchTerm")).isEqualTo("star trek")
+        assertThat(searchRequest.requestUrl?.queryParameter("IncludeItemTypes")).isEqualTo("Movie")
     }
 
     private fun authenticate(): AuthenticationResult {

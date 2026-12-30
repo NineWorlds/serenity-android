@@ -77,16 +77,24 @@ class BrowseViewModel(
     }
 
     private fun selectMenuItem(menuItem: MenuItem) {
-        val current = currentState as? BrowseState.Content ?: return
-        updateState {
-            current.copy(
-                selectedMenuItem = menuItem,
-                categories = emptyList(),
-                rows = emptyList(),
-                focusedItem = null
-            )
+        when (menuItem.type) {
+            SETTINGS_TYPE -> scope.launch { emitEffect(BrowseEffect.NavigateToSettings) }
+
+            SEARCH_TYPE -> scope.launch { emitEffect(BrowseEffect.NavigateToSearch) }
+
+            else -> {
+                val current = currentState as? BrowseState.Content ?: return
+                updateState {
+                    current.copy(
+                        selectedMenuItem = menuItem,
+                        categories = emptyList(),
+                        rows = emptyList(),
+                        focusedItem = null
+                    )
+                }
+                loadCategoriesForMenuItem(menuItem)
+            }
         }
-        loadCategoriesForMenuItem(menuItem)
     }
 
     private fun loadCategoriesForMenuItem(menuItem: MenuItem) {
@@ -142,5 +150,10 @@ class BrowseViewModel(
         scope.launch {
             emitEffect(BrowseEffect.NavigateToDetail(item))
         }
+    }
+
+    private companion object {
+        const val SEARCH_TYPE = "search"
+        const val SETTINGS_TYPE = "settings"
     }
 }

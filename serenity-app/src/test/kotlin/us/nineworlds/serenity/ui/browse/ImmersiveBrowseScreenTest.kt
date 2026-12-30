@@ -18,9 +18,11 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import assertk.assertThat
 import assertk.assertions.isGreaterThan
+import assertk.assertions.isGreaterThanOrEqualTo
 import assertk.assertions.isLessThanOrEqualTo
 import assertk.assertions.isTrue
 import coil.Coil
@@ -36,6 +38,7 @@ import us.nineworlds.serenity.common.rest.Types
 import us.nineworlds.serenity.core.menus.MenuItem
 import us.nineworlds.serenity.core.model.CategoryInfo
 import us.nineworlds.serenity.core.model.VideoContentInfo
+import us.nineworlds.serenity.ui.views.tvclock.TvClockState
 
 /**
  * Task 3.4 — Robolectric Compose UI test for ImmersiveBrowseScreen (SPEC-003 Phase 3).
@@ -263,5 +266,38 @@ class ImmersiveBrowseScreenTest {
         composeTestRule.onNodeWithText("Star Trek: Deep Space Nine").assertIsDisplayed()
         val titleNodes = composeTestRule.onAllNodes(androidx.compose.ui.test.hasText("The Homecoming")).fetchSemanticsNodes()
         assertThat(titleNodes.size).isGreaterThan(1)
+    }
+
+    @Test
+    fun `content state renders TvClock to the left of the top menu bar`() {
+        val movies = MenuItem().apply {
+            title = "Movies"
+            type = "movies"
+        }
+        val contentState = BrowseState.Content(
+            menuItems = listOf(movies),
+            selectedMenuItem = movies,
+            categories = emptyList(),
+            rows = emptyList()
+        )
+
+        composeTestRule.setContent {
+            ImmersiveBrowseScreen(
+                state = contentState,
+                onSelectMenuItem = {},
+                onFocusItem = {},
+                onSelectItem = {},
+                onRetry = {},
+                clockState = TvClockState.Visible(formattedTime = "9:41 pm", is24Hour = false)
+            )
+        }
+        composeTestRule.waitForIdle()
+
+        val clockNode = composeTestRule.onNodeWithText("9:41 pm")
+        clockNode.assertIsDisplayed()
+
+        val clockBounds = clockNode.getUnclippedBoundsInRoot()
+        val menuBounds = composeTestRule.onNodeWithText("Movies").getUnclippedBoundsInRoot()
+        assertThat(menuBounds.left - clockBounds.right).isGreaterThanOrEqualTo(12.dp)
     }
 }

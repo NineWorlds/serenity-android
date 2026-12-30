@@ -2,13 +2,21 @@ package us.nineworlds.serenity
 
 import android.content.Intent
 import android.os.Bundle
+import android.text.format.DateFormat
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import java.util.TimeZone
+import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 import us.nineworlds.serenity.common.rest.Types
 import us.nineworlds.serenity.ui.activity.AuthenticationComposeActivity
 import us.nineworlds.serenity.ui.activity.SearchComposeActivity
@@ -18,6 +26,9 @@ import us.nineworlds.serenity.ui.browse.BrowseEffect
 import us.nineworlds.serenity.ui.browse.BrowseIntent
 import us.nineworlds.serenity.ui.browse.BrowseViewModel
 import us.nineworlds.serenity.ui.browse.ImmersiveBrowseScreen
+import us.nineworlds.serenity.ui.preferences.TvSettingsComposeActivity
+import us.nineworlds.serenity.ui.views.tvclock.TvClockIntent
+import us.nineworlds.serenity.ui.views.tvclock.TvClockViewModel
 
 open class MainActivity : ComponentActivity() {
 
@@ -28,8 +39,28 @@ open class MainActivity : ComponentActivity() {
         )
     }
 
+    private val clockViewModel by lazy {
+        TvClockViewModel()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                while (isActive) {
+                    val now = System.currentTimeMillis()
+                    clockViewModel.processIntent(
+                        TvClockIntent.SetFormat(DateFormat.is24HourFormat(this@MainActivity))
+                    )
+                    clockViewModel.processIntent(
+                        TvClockIntent.SetTimeZone(TimeZone.getDefault().id)
+                    )
+                    clockViewModel.processIntent(TvClockIntent.Tick(now))
+                    delay((MILLIS_PER_MINUTE - (now % MILLIS_PER_MINUTE)).milliseconds)
+                }
+            }
+        }
 
         viewModel.effect
             .onEach { effect ->
@@ -46,6 +77,14 @@ open class MainActivity : ComponentActivity() {
                         startActivity(intent)
                     }
 
+                    is BrowseEffect.NavigateToSearch -> {
+                        startActivity(Intent(this, SearchComposeActivity::class.java))
+                    }
+
+                    is BrowseEffect.NavigateToSettings -> {
+                        startActivity(Intent(this, TvSettingsComposeActivity::class.java))
+                    }
+
                     is BrowseEffect.ShowError -> {
                         Toast.makeText(this, effect.message, Toast.LENGTH_SHORT).show()
                     }
@@ -57,6 +96,7 @@ open class MainActivity : ComponentActivity() {
 
         setContent {
             val state = viewModel.state.collectAsState()
+            val clockState = clockViewModel.state.collectAsState()
             ImmersiveBrowseScreen(
                 state = state.value,
                 onSelectMenuItem = { item -> viewModel.processIntent(BrowseIntent.SelectMenuItem(item)) },
@@ -66,7 +106,8 @@ open class MainActivity : ComponentActivity() {
                 onSelectUser = {
                     startActivity(Intent(this, AuthenticationComposeActivity::class.java))
                     finish()
-                }
+                },
+                clockState = clockState.value
             )
         }
     }
@@ -78,5 +119,6 @@ open class MainActivity : ComponentActivity() {
 
     companion object {
         const val MAIN_MENU_PREFERENCE_RESULT_CODE = 100
+        private const val MILLIS_PER_MINUTE = 60_000L
     }
 }

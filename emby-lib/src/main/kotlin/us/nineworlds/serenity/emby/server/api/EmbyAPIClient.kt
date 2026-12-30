@@ -415,20 +415,15 @@ class EmbyAPIClient @JvmOverloads constructor(val context: Context, baseUrl: Str
         if (userId == null) {
             userId = fetchUserId()
         }
-        val call = usersService.search(headerMap(), userId!!, query)
-        val results = call.executeOrThrow()
-        val itemIds = mutableListOf<String>()
-
-        for (searchHint in results.searchHints!!) {
-            itemIds.add(searchHint.id!!)
-        }
-
         val itemCall = usersService.fetchItemQuery(
-            headerMap(),
+            headerMap = headerMap(),
             userId = userId!!,
-            ids = itemIds.joinToString(separator = ","),
+            parentId = null,
+            recursive = true,
+            includeItemType = "Movie",
             genre = null,
-            parentId = null
+            limit = 25,
+            searchTerm = query
         )
 
         val itemResults = itemCall.executeOrThrow()

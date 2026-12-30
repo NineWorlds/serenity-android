@@ -65,6 +65,8 @@ import us.nineworlds.serenity.core.model.VideoContentInfo
 import us.nineworlds.serenity.ui.theme.TvTheme
 import us.nineworlds.serenity.ui.views.posterindicator.PosterIndicatorScreen
 import us.nineworlds.serenity.ui.views.posterindicator.PosterIndicatorState
+import us.nineworlds.serenity.ui.views.tvclock.TvClockScreen
+import us.nineworlds.serenity.ui.views.tvclock.TvClockState
 
 /**
  * SPEC-003 Phase 3 (Slice 2) — ImmersiveBrowseScreen Compose implementation
@@ -80,6 +82,7 @@ fun ImmersiveBrowseScreen(
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
     onSelectUser: () -> Unit = {},
+    clockState: TvClockState = TvClockState.Hidden,
 ) {
     TvTheme {
         Box(
@@ -104,6 +107,7 @@ fun ImmersiveBrowseScreen(
                         onFocusItem = onFocusItem,
                         onSelectItem = onSelectItem,
                         onSelectUser = onSelectUser,
+                        clockState = clockState,
                         modifier = Modifier.fillMaxSize(),
                     )
                 }
@@ -140,6 +144,7 @@ private fun ImmersiveBrowseContent(
     onFocusItem: (VideoContentInfo) -> Unit,
     onSelectItem: (VideoContentInfo) -> Unit,
     onSelectUser: () -> Unit,
+    clockState: TvClockState,
     modifier: Modifier = Modifier,
 ) {
     Box(modifier = modifier.fillMaxSize()) {
@@ -151,12 +156,13 @@ private fun ImmersiveBrowseContent(
                 .fillMaxSize()
                 .padding(top = 16.dp),
         ) {
-            // Top Menu Bar + User Switcher Icon
+            // Top Clock + Menu Bar + User Switcher Icon
             TopMenuBar(
                 menuItems = state.menuItems,
                 selectedMenuItem = state.selectedMenuItem,
                 onSelectMenuItem = onSelectMenuItem,
                 onSelectUser = onSelectUser,
+                clockState = clockState,
             )
 
             // Focused item details / title (reserved height so rows never jitter)
@@ -258,6 +264,7 @@ private fun TopMenuBar(
     selectedMenuItem: MenuItem?,
     onSelectMenuItem: (MenuItem) -> Unit,
     onSelectUser: () -> Unit,
+    clockState: TvClockState,
     modifier: Modifier = Modifier,
 ) {
     val initialMenuFocusRequester = remember { FocusRequester() }
@@ -280,11 +287,14 @@ private fun TopMenuBar(
             .padding(horizontal = 24.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        TvClockScreen(state = clockState)
+
         val chipShape = RoundedCornerShape(12.dp)
         LazyRow(
             modifier = Modifier
                 .weight(1f)
                 .focusRestorer(initialMenuFocusRequester),
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             itemsIndexed(

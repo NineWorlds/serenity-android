@@ -204,6 +204,25 @@ class EmbyAPIClientTest {
         assertThat(itemResult.videos).isNotEmpty()
     }
 
+    @Test
+    fun searchMoviesQueriesItemsEndpointWithSearchTerm() {
+        enqueueResponse("emby_Users_Public.json")
+        enqueueResponse("emby_Users_AuthenticateByName.json")
+        enqueueResponse("emby_Users_a99be67f778f4ebd82d22ae04153520e_Items.json")
+
+        authenticateWithPassword()
+
+        val result = client.searchMovies("movie", "star trek")
+
+        assertThat(result.videos).isNotEmpty()
+        mockWebServer.takeRequest()
+        mockWebServer.takeRequest()
+        val searchRequest = mockWebServer.takeRequest()
+        assertThat(searchRequest.requestUrl?.encodedPath?.endsWith("/Items")).isEqualTo(true)
+        assertThat(searchRequest.requestUrl?.queryParameter("SearchTerm")).isEqualTo("star trek")
+        assertThat(searchRequest.requestUrl?.queryParameter("IncludeItemTypes")).isEqualTo("Movie")
+    }
+
     private fun authenticate(): AuthenticationResult {
         val users = client.allAvailableUsers()
         val user = users.first { !it.hasPassword() }

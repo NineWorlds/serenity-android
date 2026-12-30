@@ -33,6 +33,7 @@ class MenuMediaContainer(mc: IMediaContainer) : AbstractMediaContainer(mc) {
             }
         }
 
+        menuItems.add(createSearchMenu())
         menuItems.add(createSettingsMenu())
         return menuItems
     }

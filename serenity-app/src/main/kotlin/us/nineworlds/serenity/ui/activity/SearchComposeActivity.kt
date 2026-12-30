@@ -57,7 +57,8 @@ class SearchComposeActivity : ComponentActivity() {
             SearchScreen(
                 state = state.value,
                 onQueryChanged = { query -> viewModel.processIntent(SearchIntent.Query(query)) },
-                onSelect = { index -> viewModel.processIntent(SearchIntent.Select(index)) }
+                onSelect = { index -> viewModel.processIntent(SearchIntent.Select(index)) },
+                onSubmit = { query -> viewModel.processIntent(SearchIntent.Submit(query)) }
             )
         }
     }

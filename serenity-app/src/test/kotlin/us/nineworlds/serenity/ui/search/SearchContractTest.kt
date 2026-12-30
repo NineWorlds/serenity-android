@@ -92,6 +92,7 @@ class SearchContractTest {
             val effect = awaitItem()
             assertThat(effect).isInstanceOf(SearchEffect.ErrorMessage::class)
         }
+        assertThat(underTest.state.value).isInstanceOf(SearchState.NoResults::class)
     }
 
     @Test
@@ -112,5 +113,36 @@ class SearchContractTest {
             val navigation = effect as SearchEffect.NavigateToDetail
             assertThat(navigation.item).isEqualTo(results[0])
         }
+    }
+
+    @Test
+    fun `blank query resets state to Idle`() = runTest {
+        coEvery { searchRepository.search("nothing") } returns Result.Success(emptyList())
+        val underTest = underTest()
+        runCurrent()
+
+        underTest.processIntent(SearchIntent.Query("nothing"))
+        advanceTimeBy(SEARCH_DEBOUNCE_MS)
+        runCurrent()
+        assertThat(underTest.state.value).isInstanceOf(SearchState.NoResults::class)
+
+        underTest.processIntent(SearchIntent.Query(""))
+        advanceTimeBy(SEARCH_DEBOUNCE_MS)
+        runCurrent()
+        assertThat(underTest.state.value).isInstanceOf(SearchState.Idle::class)
+    }
+
+    @Test
+    fun `submit intent executes search immediately without waiting for debounce`() = runTest {
+        val results = listOf(movie("7"))
+        coEvery { searchRepository.search("amigos") } returns Result.Success(results)
+        val underTest = underTest()
+        runCurrent()
+
+        underTest.processIntent(SearchIntent.Submit("amigos"))
+        runCurrent()
+
+        val ready = underTest.state.value as SearchState.Results
+        assertThat(ready.items).isEqualTo(results)
     }
 }

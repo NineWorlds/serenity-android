@@ -47,6 +47,10 @@ sealed interface BrowseEffect : MviEffect {
 
     data class NavigateToDetail(val item: VideoContentInfo) : BrowseEffect
 
+    data object NavigateToSearch : BrowseEffect
+
+    data object NavigateToSettings : BrowseEffect
+
     data class HeroMetadataSelected(val item: VideoContentInfo) : BrowseEffect
 
     data class ShowError(val message: String) : BrowseEffect

@@ -46,6 +46,9 @@ sealed interface SearchIntent : MviIntent {
     /** Search-box text changed; triggers a debounced repository query. */
     data class Query(val text: String) : SearchIntent
 
+    /** Explicit search submission (IME search action or Enter); runs immediately. */
+    data class Submit(val text: String) : SearchIntent
+
     /** D-pad selection of a result row item. */
     data class Select(val index: Int) : SearchIntent
 }

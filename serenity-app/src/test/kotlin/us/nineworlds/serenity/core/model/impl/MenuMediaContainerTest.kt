@@ -60,7 +60,14 @@ class MenuMediaContainerTest : InjectingTest() {
         mockDirectories.add(mockDirectory)
 
         val menuItems = menuMediaContainer.createMenuItems()
-        assertThat(menuItems).hasSize(2)
+        assertThat(menuItems).hasSize(3)
+    }
+
+    @Test
+    fun `create menu items always returns search menu item`() {
+        val menuItems = menuMediaContainer.createMenuItems()
+
+        assertThat(menuItems.any { it.type == "search" }).isTrue()
     }
 
     @Test
