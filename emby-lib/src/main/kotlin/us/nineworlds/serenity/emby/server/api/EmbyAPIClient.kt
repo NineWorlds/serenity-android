@@ -33,11 +33,7 @@ import us.nineworlds.serenity.emby.server.model.PublicUserInfo
 import us.nineworlds.serenity.emby.server.model.QueryFilters
 import us.nineworlds.serenity.emby.server.model.QueryResult
 
-class EmbyAPIClient @JvmOverloads constructor(
-    val context: Context,
-    baseUrl: String = "http://localhost:8096",
-    additionalInterceptors: List<Interceptor> = emptyList()
-) : SerenityClient {
+class EmbyAPIClient @JvmOverloads constructor(val context: Context, baseUrl: String = "http://localhost:8096", additionalInterceptors: List<Interceptor> = emptyList()) : SerenityClient {
 
     private val usersService: UsersService
     private val filterService: FilterService
@@ -61,11 +57,11 @@ class EmbyAPIClient @JvmOverloads constructor(
         val okClientBuilder = RetrofitUrlManager.getInstance().with(OkHttpClient.Builder())
         logger.level = HttpLoggingInterceptor.Level.BASIC
         okClientBuilder.addInterceptor(logger)
-        
+
         additionalInterceptors.forEach {
             okClientBuilder.addInterceptor(it)
         }
-        
+
         okClientBuilder.cache(cache)
 
         val moshi = Moshi.Builder()

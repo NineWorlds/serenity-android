@@ -23,7 +23,7 @@ data class TvSettingsItem(
     /** List rows: current value (index into [options]). */
     val value: String? = null,
     /** List rows: selectable options. */
-    val options: List<String> = emptyList(),
+    val options: List<String> = emptyList()
 )
 
 /**
@@ -33,9 +33,7 @@ sealed interface TvSettingsState : MviViewState {
 
     data object Loading : TvSettingsState
 
-    data class Ready(
-        val items: List<TvSettingsItem>,
-    ) : TvSettingsState
+    data class Ready(val items: List<TvSettingsItem>) : TvSettingsState
 }
 
 /**

@@ -26,11 +26,11 @@ class BaselineProfileGenerator {
             stableIterations = 2
         ) {
             val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
-            
+
             // Navigate home and launch
             device.pressHome()
             startActivityAndWait()
-            
+
             // Wait for the app to load
             device.wait(Until.hasObject(By.pkg("us.nineworlds.serenity").depth(0)), 15000)
             device.waitForIdle()
@@ -38,7 +38,7 @@ class BaselineProfileGenerator {
             // Perform some common UI interactions to trigger code paths
             // We'll simulate a slight delay to allow the app to settle
             Thread.sleep(2000)
-            
+
             // If there's a common element like a list or menu, interact with it:
             // device.findObject(By.res("us.nineworlds.serenity:id/main_menu_list")).click()
             // device.waitForIdle()

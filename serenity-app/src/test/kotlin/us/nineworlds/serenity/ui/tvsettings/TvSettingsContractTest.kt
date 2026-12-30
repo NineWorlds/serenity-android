@@ -4,9 +4,9 @@ import app.cash.turbine.test
 import assertk.assertThat
 import assertk.assertions.isEqualTo
 import assertk.assertions.isInstanceOf
+import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
-import io.mockk.every
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
@@ -28,7 +28,7 @@ class TvSettingsContractTest {
 
     private fun TestScope.underTest(): MviPresenter<TvSettingsIntent, TvSettingsState, TvSettingsEffect> = TvSettingsViewModel(
         settingsRepository = settingsRepository,
-        scope = backgroundScope,
+        scope = backgroundScope
     )
 
     @Test

@@ -21,7 +21,7 @@ class TvClockViewModel(
     private val format: (nowMillis: Long, is24Hour: Boolean, timeZoneId: String?) -> String =
         { now, is24Hour, timeZoneId -> formatTime(now, is24Hour, timeZoneId) },
     private val delegate: StateDelegate<TvClockState, TvClockEffect> =
-        StateDelegateImpl(TvClockState.Hidden),
+        StateDelegateImpl(TvClockState.Hidden)
 ) : MviPresenter<TvClockIntent, TvClockState, TvClockEffect>,
     StateDelegate<TvClockState, TvClockEffect> by delegate {
 
@@ -48,7 +48,7 @@ class TvClockViewModel(
             TvClockState.Visible(
                 formattedTime = format(lastNowMillis, is24Hour, visible?.timeZoneId),
                 is24Hour = is24Hour,
-                timeZoneId = visible?.timeZoneId,
+                timeZoneId = visible?.timeZoneId
             )
         }
     }
@@ -59,7 +59,7 @@ class TvClockViewModel(
             TvClockState.Visible(
                 formattedTime = format(lastNowMillis, visible?.is24Hour ?: DEFAULT_IS_24_HOUR, timeZoneId),
                 is24Hour = visible?.is24Hour ?: DEFAULT_IS_24_HOUR,
-                timeZoneId = timeZoneId,
+                timeZoneId = timeZoneId
             )
         }
     }
@@ -70,7 +70,7 @@ class TvClockViewModel(
             TvClockState.Visible(
                 formattedTime = format(nowMillis, visible?.is24Hour ?: DEFAULT_IS_24_HOUR, visible?.timeZoneId),
                 is24Hour = visible?.is24Hour ?: DEFAULT_IS_24_HOUR,
-                timeZoneId = visible?.timeZoneId,
+                timeZoneId = visible?.timeZoneId
             )
         }
     }
@@ -90,7 +90,7 @@ class TvClockViewModel(
          */
         fun formatTime(nowMillis: Long, is24Hour: Boolean, timeZoneId: String?): String {
             val calendar = java.util.Calendar.getInstance(
-                if (timeZoneId != null) java.util.TimeZone.getTimeZone(timeZoneId) else java.util.TimeZone.getDefault(),
+                if (timeZoneId != null) java.util.TimeZone.getTimeZone(timeZoneId) else java.util.TimeZone.getDefault()
             ).apply { timeInMillis = nowMillis }
 
             val hourOfDay = calendar.get(java.util.Calendar.HOUR_OF_DAY)

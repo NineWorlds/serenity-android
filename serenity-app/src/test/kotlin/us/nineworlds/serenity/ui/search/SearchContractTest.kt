@@ -43,11 +43,10 @@ class SearchContractTest {
         every { getImageURL() } returns "http://img/$id.jpg"
     }
 
-    private fun TestScope.underTest(): MviPresenter<SearchIntent, SearchState, SearchEffect> =
-        SearchViewModel(
-            searchRepository = searchRepository,
-            scope = backgroundScope,
-        )
+    private fun TestScope.underTest(): MviPresenter<SearchIntent, SearchState, SearchEffect> = SearchViewModel(
+        searchRepository = searchRepository,
+        scope = backgroundScope
+    )
 
     @Test
     fun `query emits debounced results state`() = runTest {

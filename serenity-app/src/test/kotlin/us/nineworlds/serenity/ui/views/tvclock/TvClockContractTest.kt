@@ -30,8 +30,7 @@ class TvClockContractTest {
 
     /** Typed as the kernel presenter contract: removing MviPresenter from the
      *  ViewModel's supertypes fails this file's compilation (SPEC-01 Phase 6). */
-    private fun underTest(): MviPresenter<TvClockIntent, TvClockState, TvClockEffect> =
-        TvClockViewModel(format = fakeFormatter)
+    private fun underTest(): MviPresenter<TvClockIntent, TvClockState, TvClockEffect> = TvClockViewModel(format = fakeFormatter)
 
     @Test
     fun `initial state is hidden`() = runTest {

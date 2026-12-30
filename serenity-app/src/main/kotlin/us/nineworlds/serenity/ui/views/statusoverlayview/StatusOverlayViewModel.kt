@@ -27,17 +27,19 @@ import us.nineworlds.serenity.core.model.VideoContentInfo
  */
 class StatusOverlayViewModel(
     private val delegate: StateDelegate<StatusOverlayState, StatusOverlayEffect> =
-        StateDelegateImpl(StatusOverlayState.Idle),
+        StateDelegateImpl(StatusOverlayState.Idle)
 ) : MviPresenter<StatusOverlayIntent, StatusOverlayState, StatusOverlayEffect>,
     StateDelegate<StatusOverlayState, StatusOverlayEffect> by delegate {
 
     override fun processIntent(intent: StatusOverlayIntent) {
         when (intent) {
             is StatusOverlayIntent.BindContent -> bind(intent.video)
+
             StatusOverlayIntent.Refresh -> currentState.let { state ->
                 val current = (state as? StatusOverlayState.Visible)?.content ?: return
                 bind(current)
             }
+
             StatusOverlayIntent.Hide -> updateState { StatusOverlayState.Idle }
         }
     }
@@ -65,7 +67,7 @@ class StatusOverlayViewModel(
                 titleLines = titleLines,
                 isWatched = !isPartiallyWatched && video.isWatched,
                 progressPercent = progressPercent,
-                content = video,
+                content = video
             )
         }
     }

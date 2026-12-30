@@ -8,10 +8,7 @@ import org.junit.Test
 
 class StateDelegateImplTest {
 
-    private data class TestState(
-        val initial: String,
-        val secondary: Int,
-    ) : MviViewState
+    private data class TestState(val initial: String, val secondary: Int) : MviViewState
 
     private sealed interface TestEffect : MviEffect {
         data object Navigate : TestEffect

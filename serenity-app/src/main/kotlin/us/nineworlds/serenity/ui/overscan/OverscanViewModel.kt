@@ -21,24 +21,28 @@ class OverscanViewModel(
                 left = OverscanState.DEFAULT_OFFSET,
                 top = OverscanState.DEFAULT_OFFSET,
                 right = OverscanState.DEFAULT_OFFSET,
-                bottom = OverscanState.DEFAULT_OFFSET,
-            ),
-        ),
+                bottom = OverscanState.DEFAULT_OFFSET
+            )
+        )
 ) : MviPresenter<OverscanIntent, OverscanState, OverscanEffect>,
     StateDelegate<OverscanState, OverscanEffect> by delegate {
 
     override fun processIntent(intent: OverscanIntent) {
         when (intent) {
             is OverscanIntent.NudgeLeft -> updateState { it.copy(left = clamp(it.left - intent.decrement)) }
+
             is OverscanIntent.NudgeTop -> updateState { it.copy(top = clamp(it.top - intent.decrement)) }
+
             is OverscanIntent.NudgeRight -> updateState { it.copy(right = clamp(it.right - intent.decrement)) }
+
             is OverscanIntent.NudgeBottom -> updateState { it.copy(bottom = clamp(it.bottom - intent.decrement)) }
+
             is OverscanIntent.Reset -> updateState {
                 it.copy(
                     left = OverscanState.DEFAULT_OFFSET,
                     top = OverscanState.DEFAULT_OFFSET,
                     right = OverscanState.DEFAULT_OFFSET,
-                    bottom = OverscanState.DEFAULT_OFFSET,
+                    bottom = OverscanState.DEFAULT_OFFSET
                 )
             }
 

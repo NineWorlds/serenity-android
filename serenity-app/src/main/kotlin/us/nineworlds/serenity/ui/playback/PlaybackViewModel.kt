@@ -19,7 +19,7 @@ class PlaybackViewModel(
     private val playbackRepository: PlaybackRepository,
     private val scope: CoroutineScope,
     private val delegate: StateDelegate<PlaybackState, PlaybackEffect> =
-        StateDelegateImpl(PlaybackState.Loading),
+        StateDelegateImpl(PlaybackState.Loading)
 ) : MviPresenter<PlaybackIntent, PlaybackState, PlaybackEffect>,
     StateDelegate<PlaybackState, PlaybackEffect> by delegate {
 
@@ -56,7 +56,7 @@ class PlaybackViewModel(
             PlaybackState.Playing(
                 video = intent.video,
                 currentPosition = initialPosition,
-                isPlaying = true,
+                isPlaying = true
             )
         }
 
@@ -79,7 +79,7 @@ class PlaybackViewModel(
         updateState {
             current.copy(
                 currentPosition = intent.positionMs,
-                duration = intent.durationMs,
+                duration = intent.durationMs
             )
         }
     }
@@ -128,7 +128,7 @@ class PlaybackViewModel(
             current.copy(
                 availableAudioTracks = updatedTracks,
                 selectedAudioTrack = intent.track,
-                isAudioTrackDialogVisible = false,
+                isAudioTrackDialogVisible = false
             )
         }
         scope.launch {
@@ -145,7 +145,7 @@ class PlaybackViewModel(
             current.copy(
                 availableSubtitleTracks = updatedTracks,
                 selectedSubtitleTrack = intent.track,
-                isSubtitleTrackDialogVisible = false,
+                isSubtitleTrackDialogVisible = false
             )
         }
         scope.launch {
@@ -172,7 +172,7 @@ class PlaybackViewModel(
                 availableAudioTracks = intent.audioTracks,
                 selectedAudioTrack = selAudio,
                 availableSubtitleTracks = intent.subtitleTracks,
-                selectedSubtitleTrack = selSub,
+                selectedSubtitleTrack = selSub
             )
         }
     }

@@ -18,7 +18,7 @@ class PreferencesRepositoryImpl : PreferencesRepository {
         ServerConnection(
             clientType = ClientType.Emby,
             ipAddress = "",
-            port = defaultPort(ClientType.Emby),
+            port = defaultPort(ClientType.Emby)
         )
     )
     override val serverConnection: Flow<ServerConnection> = _serverConnection.asStateFlow()

@@ -1,10 +1,10 @@
 package us.nineworlds.serenity.ui.serverselection
 
+import us.nineworlds.serenity.common.domain.model.EmbyServer
 import us.nineworlds.serenity.common.domain.model.ServerConnection
 import us.nineworlds.serenity.common.mvi.MviEffect
 import us.nineworlds.serenity.common.mvi.MviIntent
 import us.nineworlds.serenity.common.mvi.MviViewState
-import us.nineworlds.serenity.common.domain.model.EmbyServer
 
 /**
  * SPEC-002 Phase 5 (Slice 4) — MVI contract for the server-selection screen,
@@ -23,12 +23,7 @@ sealed interface ServerSelectionState : MviViewState {
     /** Repositories have not emitted yet. */
     data object Loading : ServerSelectionState
 
-    data class Ready(
-        val servers: List<EmbyServer>,
-        val selected: EmbyServer?,
-        val savedConnection: ServerConnection?,
-        val isDiscovering: Boolean,
-    ) : ServerSelectionState
+    data class Ready(val servers: List<EmbyServer>, val selected: EmbyServer?, val savedConnection: ServerConnection?, val isDiscovering: Boolean) : ServerSelectionState
 }
 
 /**

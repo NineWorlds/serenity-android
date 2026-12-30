@@ -25,7 +25,7 @@ class AuthenticationViewModel(
     private val client: SerenityClient? = null,
     private val scope: CoroutineScope,
     private val delegate: StateDelegate<AuthenticationState, AuthenticationEffect> =
-        StateDelegateImpl(AuthenticationState.Loading),
+        StateDelegateImpl(AuthenticationState.Loading)
 ) : MviPresenter<AuthenticationIntent, AuthenticationState, AuthenticationEffect>,
     StateDelegate<AuthenticationState, AuthenticationEffect> by delegate {
 
@@ -53,6 +53,7 @@ class AuthenticationViewModel(
                 is Success<List<SerenityUser>> -> {
                     updateState { AuthenticationState.Content(profiles = result.data) }
                 }
+
                 is Error -> {
                     updateState {
                         AuthenticationState.Error(result.exception.message ?: "Failed to load profiles")
@@ -72,7 +73,7 @@ class AuthenticationViewModel(
             if (currentState is AuthenticationState.Content) {
                 (currentState as AuthenticationState.Content).copy(
                     selectedProfile = user,
-                    isAuthenticating = true,
+                    isAuthenticating = true
                 )
             } else {
                 AuthenticationState.Loading
@@ -84,6 +85,7 @@ class AuthenticationViewModel(
                 is Success<SerenityUser> -> {
                     emitEffect(AuthenticationEffect.NavigateToMain)
                 }
+
                 is Error -> {
                     updateState {
                         AuthenticationState.Error(result.exception.message ?: "Authentication failed")

@@ -75,7 +75,6 @@ public abstract class AbstractPosterImageViewHolder<T extends ContentInfo>
     if (itemView instanceof PosterIndicatorFrameLayout) {
       return (PosterIndicatorFrameLayout) itemView;
     }
-    throw new IllegalStateException(
-        "Poster layouts must root at PosterIndicatorFrameLayout");
+    throw new IllegalStateException("Poster layouts must root at PosterIndicatorFrameLayout");
   }
 }

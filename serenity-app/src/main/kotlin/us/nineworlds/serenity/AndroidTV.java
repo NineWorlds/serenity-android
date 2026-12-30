@@ -29,4 +29,3 @@ public class AndroidTV extends MainActivity {
     return true;
   }
 }
-

@@ -9,13 +9,7 @@ import us.nineworlds.serenity.common.mvi.MviViewState
  * screen, strangling legacy `OverscanSetupActivity` +
  * `res/layout/overscan_setup.xml`.
  */
-data class OverscanState(
-    val left: Int,
-    val top: Int,
-    val right: Int,
-    val bottom: Int,
-    val isSaving: Boolean = false,
-) : MviViewState {
+data class OverscanState(val left: Int, val top: Int, val right: Int, val bottom: Int, val isSaving: Boolean = false) : MviViewState {
 
     companion object {
         /** Legacy SharedPreferences defaults from `OverscanSetupActivity`. */

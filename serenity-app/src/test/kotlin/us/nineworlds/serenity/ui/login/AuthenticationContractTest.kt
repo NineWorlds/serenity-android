@@ -18,8 +18,8 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
-import us.nineworlds.serenity.common.mvi.MviPresenter
 import us.nineworlds.serenity.common.Server
+import us.nineworlds.serenity.common.mvi.MviPresenter
 import us.nineworlds.serenity.common.repository.Result
 import us.nineworlds.serenity.common.rest.SerenityClient
 import us.nineworlds.serenity.common.rest.SerenityUser
@@ -42,7 +42,7 @@ class AuthenticationContractTest {
         viewModel = AuthenticationViewModel(
             repository = mockRepository,
             client = mockClient,
-            scope = testScope,
+            scope = testScope
         )
     }
 

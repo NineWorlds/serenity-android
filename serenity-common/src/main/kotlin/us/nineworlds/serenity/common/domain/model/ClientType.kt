@@ -5,5 +5,5 @@ package us.nineworlds.serenity.common.domain.model
  */
 enum class ClientType {
     Emby,
-    Plex,
+    Plex
 }

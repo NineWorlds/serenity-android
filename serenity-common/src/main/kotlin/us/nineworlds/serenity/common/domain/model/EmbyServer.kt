@@ -6,8 +6,4 @@ package us.nineworlds.serenity.common.domain.model
  * Decouples the repository ring from the protocol-level [Server]
  * type used inside `:emby-lib` (G2 boundary: no module dependency).
  */
-data class EmbyServer(
-    val name: String,
-    val ipAddress: String,
-    val port: String,
-)
+data class EmbyServer(val name: String, val ipAddress: String, val port: String)

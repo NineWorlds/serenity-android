@@ -68,10 +68,7 @@ data class MediaSource(
     @Json(name = "MediaStreams") val mediaStreams: List<MediaStream>?
 )
 
-data class Studio(
-    @Json(name = "Name") val name: String?,
-    @Json(name = "Id") val id: String?
-)
+data class Studio(@Json(name = "Name") val name: String?, @Json(name = "Id") val id: String?)
 
 data class UserItemData(
     @Json(name = "Rating") val rating: Double?,

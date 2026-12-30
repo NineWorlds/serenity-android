@@ -97,7 +97,7 @@ class FakeJellyfinServer {
                             sendData,
                             sendData.size,
                             receivePacket.address,
-                            receivePacket.port,
+                            receivePacket.port
                         )
                         socket?.send(sendPacket)
                     } catch (e: SocketException) {

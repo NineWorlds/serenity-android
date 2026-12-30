@@ -14,9 +14,7 @@ import kotlinx.coroutines.flow.update
  * Composed (not inherited) by feature presenters; holds the state
  * [MutableStateFlow] and the single-fire effect [Channel].
  */
-class StateDelegateImpl<VS : MviViewState, E : MviEffect>(
-    initialState: VS,
-) : StateDelegate<VS, E> {
+class StateDelegateImpl<VS : MviViewState, E : MviEffect>(initialState: VS) : StateDelegate<VS, E> {
 
     private val _state = MutableStateFlow(initialState)
     override val state: StateFlow<VS> = _state.asStateFlow()

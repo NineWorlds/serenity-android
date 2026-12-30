@@ -21,11 +21,7 @@ import androidx.constraintlayout.widget.ConstraintLayout
  * (mapped to `MaterialTheme.typography.bodyLarge` inside the screen) and
  * `android:textColor="#F0F0F0"` (preserved as the screen default).
  */
-class TvClockFrameLayout @JvmOverloads constructor(
-    context: Context,
-    attrs: AttributeSet? = null,
-    defStyleAttr: Int = 0,
-) : ConstraintLayout(context, attrs, defStyleAttr) {
+class TvClockFrameLayout @JvmOverloads constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0) : ConstraintLayout(context, attrs, defStyleAttr) {
 
     private val viewModel = TvClockViewModel()
 

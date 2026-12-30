@@ -2,10 +2,10 @@ package us.nineworlds.serenity.ui.views.posterindicator
 
 import android.content.Context
 import android.util.AttributeSet
+import android.widget.FrameLayout
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.ComposeView
-import android.widget.FrameLayout
 import us.nineworlds.serenity.core.model.VideoContentInfo
 
 /**
@@ -15,11 +15,7 @@ import us.nineworlds.serenity.core.model.VideoContentInfo
  * keeps the same public surface so existing grid adapters keep inflating it,
  * while rendering with Compose via [ComposeView].
  */
-class PosterIndicatorFrameLayout @JvmOverloads constructor(
-    context: Context,
-    attrs: AttributeSet? = null,
-    defStyleAttr: Int = 0,
-) : FrameLayout(context, attrs, defStyleAttr) {
+class PosterIndicatorFrameLayout @JvmOverloads constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0) : FrameLayout(context, attrs, defStyleAttr) {
 
     private val viewModel = PosterIndicatorViewModel()
 
@@ -47,7 +43,7 @@ class PosterIndicatorFrameLayout @JvmOverloads constructor(
     /** Replaces legacy focus-change brightening. */
     fun setFocused(focused: Boolean) {
         viewModel.processIntent(
-            if (focused) PosterIndicatorIntent.Focus else PosterIndicatorIntent.Unfocus,
+            if (focused) PosterIndicatorIntent.Focus else PosterIndicatorIntent.Unfocus
         )
     }
 }

@@ -26,7 +26,7 @@ class PreferencesRepositoryContractTest {
         val saved = ServerConnection(
             clientType = ClientType.Plex,
             ipAddress = "192.168.1.50",
-            port = "32400",
+            port = "32400"
         )
 
         repository.saveServerConnection(saved)

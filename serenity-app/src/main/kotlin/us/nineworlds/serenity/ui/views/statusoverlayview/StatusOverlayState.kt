@@ -19,13 +19,7 @@ import us.nineworlds.serenity.core.model.VideoContentInfo
 sealed interface StatusOverlayState : MviViewState {
     data object Idle : StatusOverlayState
 
-    data class Visible(
-        val posterUrl: String,
-        val titleLines: List<String>,
-        val isWatched: Boolean,
-        val progressPercent: Int?,
-        val content: VideoContentInfo? = null,
-    ) : StatusOverlayState
+    data class Visible(val posterUrl: String, val titleLines: List<String>, val isWatched: Boolean, val progressPercent: Int?, val content: VideoContentInfo? = null) : StatusOverlayState
 }
 
 /**

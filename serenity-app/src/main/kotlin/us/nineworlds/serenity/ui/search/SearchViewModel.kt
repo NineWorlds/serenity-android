@@ -33,7 +33,7 @@ class SearchViewModel(
     private val searchRepository: SearchRepository,
     private val scope: CoroutineScope,
     private val delegate: StateDelegate<SearchState, SearchEffect> =
-        StateDelegateImpl(SearchState.Idle),
+        StateDelegateImpl(SearchState.Idle)
 ) : MviPresenter<SearchIntent, SearchState, SearchEffect>,
     StateDelegate<SearchState, SearchEffect> by delegate {
 
@@ -61,10 +61,14 @@ class SearchViewModel(
                 is Success -> {
                     lastResults = result.data
                     updateState {
-                        if (result.data.isEmpty()) SearchState.NoResults
-                        else SearchState.Results(result.data)
+                        if (result.data.isEmpty()) {
+                            SearchState.NoResults
+                        } else {
+                            SearchState.Results(result.data)
+                        }
                     }
                 }
+
                 is Error -> {
                     emitEffect(SearchEffect.ErrorMessage(result.exception.message ?: "Search failed"))
                 }

@@ -20,7 +20,7 @@ import us.nineworlds.serenity.core.model.VideoContentInfo
  */
 class PosterIndicatorViewModel(
     private val delegate: StateDelegate<PosterIndicatorState, PosterIndicatorEffect> =
-        StateDelegateImpl(PosterIndicatorState.Hidden),
+        StateDelegateImpl(PosterIndicatorState.Hidden)
 ) : MviPresenter<PosterIndicatorIntent, PosterIndicatorState, PosterIndicatorEffect>,
     StateDelegate<PosterIndicatorState, PosterIndicatorEffect> by delegate {
 
@@ -43,7 +43,7 @@ class PosterIndicatorViewModel(
                     posterUrl = video.getImageURL().orEmpty(),
                     title = video.getTitle().orEmpty(),
                     progressFraction = null,
-                    isWatched = true,
+                    isWatched = true
                 )
             }
         } else {
@@ -51,17 +51,12 @@ class PosterIndicatorViewModel(
                 posterUrl = video.getImageURL().orEmpty(),
                 title = video.getTitle().orEmpty(),
                 dividend = video.resumeOffset,
-                divisor = video.duration,
+                divisor = video.duration
             )
         }
     }
 
-    private fun bindProgress(
-        posterUrl: String = "",
-        title: String = "",
-        dividend: Int,
-        divisor: Int,
-    ) {
+    private fun bindProgress(posterUrl: String = "", title: String = "", dividend: Int, divisor: Int) {
         if (divisor <= 0) {
             update { PosterIndicatorState.Hidden }
             return
@@ -73,7 +68,7 @@ class PosterIndicatorViewModel(
                 posterUrl = posterUrl,
                 title = title,
                 progressFraction = floored,
-                isWatched = false,
+                isWatched = false
             )
         }
     }

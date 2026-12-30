@@ -9,10 +9,10 @@ import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import us.nineworlds.serenity.ui.activity.ServiceLocator
-import us.nineworlds.serenity.ui.tvsettings.TvManualServerSettingsScreen
-import us.nineworlds.serenity.ui.tvsettings.TvManualServerSettingsIntent
-import us.nineworlds.serenity.ui.tvsettings.TvManualServerSettingsViewModel
 import us.nineworlds.serenity.ui.tvsettings.TvManualServerSettingsEffect
+import us.nineworlds.serenity.ui.tvsettings.TvManualServerSettingsIntent
+import us.nineworlds.serenity.ui.tvsettings.TvManualServerSettingsScreen
+import us.nineworlds.serenity.ui.tvsettings.TvManualServerSettingsViewModel
 import us.nineworlds.serenity.ui.tvsettings.TvSettingsEffect
 import us.nineworlds.serenity.ui.tvsettings.TvSettingsIntent
 import us.nineworlds.serenity.ui.tvsettings.TvSettingsScreen
@@ -33,12 +33,12 @@ class TvSettingsComposeActivity : ComponentActivity() {
 
     private val settingsViewModel = TvSettingsViewModel(
         settingsRepository = ServiceLocator.settingsRepository,
-        scope = lifecycleScope,
+        scope = lifecycleScope
     )
 
     private val manualServerViewModel = TvManualServerSettingsViewModel(
         preferencesRepository = ServiceLocator.preferencesRepository,
-        scope = lifecycleScope,
+        scope = lifecycleScope
     )
 
     private var showManualServer = false
@@ -86,7 +86,7 @@ class TvSettingsComposeActivity : ComponentActivity() {
                     onSelectClientType = { type ->
                         manualServerViewModel.processIntent(TvManualServerSettingsIntent.SelectClientType(type))
                     },
-                    onConnect = { manualServerViewModel.processIntent(TvManualServerSettingsIntent.Connect) },
+                    onConnect = { manualServerViewModel.processIntent(TvManualServerSettingsIntent.Connect) }
                 )
             } else {
                 val state = settingsViewModel.state.collectAsState()
@@ -98,7 +98,7 @@ class TvSettingsComposeActivity : ComponentActivity() {
                     onSelectListOption = { key, value ->
                         settingsViewModel.processIntent(TvSettingsIntent.SelectListOption(key, value))
                     },
-                    onOpenManualServer = { settingsViewModel.processIntent(TvSettingsIntent.OpenManualServer) },
+                    onOpenManualServer = { settingsViewModel.processIntent(TvSettingsIntent.OpenManualServer) }
                 )
             }
         }

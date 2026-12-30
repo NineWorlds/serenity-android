@@ -1,9 +1,9 @@
 package us.nineworlds.serenity.ui.views.posterindicator
 
 import us.nineworlds.serenity.common.mvi.MviEffect
-import us.nineworlds.serenity.core.model.VideoContentInfo
 import us.nineworlds.serenity.common.mvi.MviIntent
 import us.nineworlds.serenity.common.mvi.MviViewState
+import us.nineworlds.serenity.core.model.VideoContentInfo
 
 /**
  * Immutable UI state for the poster progress/focus indicator.
@@ -11,13 +11,7 @@ import us.nineworlds.serenity.common.mvi.MviViewState
 sealed interface PosterIndicatorState : MviViewState {
     data object Hidden : PosterIndicatorState
 
-    data class Visible(
-        val posterUrl: String = "",
-        val title: String = "",
-        val progressFraction: Float? = null,
-        val isWatched: Boolean = false,
-        val isFocused: Boolean = false,
-    ) : PosterIndicatorState
+    data class Visible(val posterUrl: String = "", val title: String = "", val progressFraction: Float? = null, val isWatched: Boolean = false, val isFocused: Boolean = false) : PosterIndicatorState
 }
 
 /**

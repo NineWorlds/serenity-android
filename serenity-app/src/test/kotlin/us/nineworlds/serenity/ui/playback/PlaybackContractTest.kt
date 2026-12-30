@@ -51,11 +51,10 @@ class PlaybackContractTest {
         every { isWatched } returns false
     }
 
-    private fun TestScope.underTest(): MviPresenter<PlaybackIntent, PlaybackState, PlaybackEffect> =
-        PlaybackViewModel(
-            playbackRepository = playbackRepository,
-            scope = backgroundScope,
-        )
+    private fun TestScope.underTest(): MviPresenter<PlaybackIntent, PlaybackState, PlaybackEffect> = PlaybackViewModel(
+        playbackRepository = playbackRepository,
+        scope = backgroundScope
+    )
 
     @Test
     fun `preparePlayback sets Playing state and invokes startPlaying on repository`() = runTest {

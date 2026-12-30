@@ -9,10 +9,7 @@ import us.nineworlds.serenity.common.mvi.MviViewState
  * strangling legacy `dialog_password_input.xml` + the `AlertDialog` block in
  * `LoginUserActivity.showPasswordDialog`.
  */
-data class PasswordDialogState(
-    val input: String,
-    val title: String = "Enter Password",
-) : MviViewState
+data class PasswordDialogState(val input: String, val title: String = "Enter Password") : MviViewState
 
 sealed interface PasswordDialogIntent : MviIntent {
 

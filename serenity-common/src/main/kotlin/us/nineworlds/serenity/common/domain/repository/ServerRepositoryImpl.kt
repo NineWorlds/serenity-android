@@ -7,9 +7,7 @@ import us.nineworlds.serenity.common.domain.model.EmbyServer
 import us.nineworlds.serenity.common.domain.service.ServerDiscovery
 import us.nineworlds.serenity.common.repository.Result
 
-class ServerRepositoryImpl(
-    private val discovery: ServerDiscovery,
-) : ServerRepository {
+class ServerRepositoryImpl(private val discovery: ServerDiscovery) : ServerRepository {
 
     private val _servers = MutableStateFlow<List<EmbyServer>>(emptyList())
     override val servers: StateFlow<List<EmbyServer>> = _servers.asStateFlow()
@@ -25,6 +23,7 @@ class ServerRepositoryImpl(
                     _servers.value = result.data
                     Result.Success(Unit)
                 }
+
                 is Result.Error -> {
                     _servers.value = emptyList()
                     result

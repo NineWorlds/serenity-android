@@ -35,7 +35,7 @@ class PlaybackScreenTest {
         composeTestRule.setContent {
             PlaybackScreen(
                 state = PlaybackState.Error("Media load failed"),
-                onIntent = { receivedIntent = it },
+                onIntent = { receivedIntent = it }
             )
         }
 
@@ -55,13 +55,13 @@ class PlaybackScreenTest {
             currentPosition = 30000L,
             duration = 120000L,
             isPlaying = true,
-            isHudVisible = true,
+            isHudVisible = true
         )
 
         composeTestRule.setContent {
             PlaybackScreen(
                 state = playingState,
-                onIntent = { lastIntent = it },
+                onIntent = { lastIntent = it }
             )
         }
 
@@ -87,7 +87,7 @@ class PlaybackScreenTest {
             video = videoItem,
             availableAudioTracks = listOf(audioTrack),
             isAudioTrackDialogVisible = true,
-            isHudVisible = true,
+            isHudVisible = true
         )
 
         composeTestRule.setContent {
@@ -97,7 +97,7 @@ class PlaybackScreenTest {
                     if (intent is PlaybackIntent.SelectAudioTrack) {
                         selectedTrack = intent.track
                     }
-                },
+                }
             )
         }
 

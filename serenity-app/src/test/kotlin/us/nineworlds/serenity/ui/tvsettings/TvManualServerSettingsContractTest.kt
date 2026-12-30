@@ -8,8 +8,8 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -30,12 +30,12 @@ class TvManualServerSettingsContractTest {
     private val preferencesRepository: PreferencesRepository = mockk(relaxed = true)
 
     private fun TestScope.underTest(
-        saved: ServerConnection = ServerConnection(ClientType.Emby, "192.168.1.50", "8096"),
+        saved: ServerConnection = ServerConnection(ClientType.Emby, "192.168.1.50", "8096")
     ): MviPresenter<TvManualServerSettingsIntent, TvManualServerSettingsState, TvManualServerSettingsEffect> {
         every { preferencesRepository.serverConnection } returns flowOf(saved)
         return TvManualServerSettingsViewModel(
             preferencesRepository = preferencesRepository,
-            scope = backgroundScope,
+            scope = backgroundScope
         )
     }
 

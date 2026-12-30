@@ -44,8 +44,8 @@ import org.greenrobot.eventbus.EventBus
 import org.greenrobot.eventbus.Subscribe
 import org.greenrobot.eventbus.ThreadMode
 import toothpick.Toothpick
-import us.nineworlds.serenity.common.Server
 import us.nineworlds.serenity.android.mediacodec.MediaCodecInfoUtil
+import us.nineworlds.serenity.common.Server
 import us.nineworlds.serenity.common.annotations.InjectionConstants
 import us.nineworlds.serenity.core.logger.Logger
 import us.nineworlds.serenity.core.services.UnWatchVideoJob
@@ -93,7 +93,7 @@ open class SerenityApplication : Application() {
         val scope = Toothpick.openScope(InjectionConstants.APPLICATION_SCOPE)
         scope.installModules(
             AndroidModule(this),
-            SerenityModule(),
+            SerenityModule()
         )
         Toothpick.inject(this, scope)
     }

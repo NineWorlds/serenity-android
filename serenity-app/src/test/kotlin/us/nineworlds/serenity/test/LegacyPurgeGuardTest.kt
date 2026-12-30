@@ -72,7 +72,7 @@ class LegacyPurgeGuardTest {
         "LoginUserPresenter",
         "LoginUserContract",
         "LoginUserAdapter",
-        "LoginUserViewHolder",
+        "LoginUserViewHolder"
     )
 
     /**
@@ -103,7 +103,7 @@ class LegacyPurgeGuardTest {
         "exo_player_view",
         "exo_player_control_view",
         "activity_login_user",
-        "item_user_profile",
+        "item_user_profile"
     )
 
     private fun moduleRoot(): File {
@@ -120,17 +120,14 @@ class LegacyPurgeGuardTest {
         File(moduleRoot(), "src/main/kotlin"),
         File(moduleRoot(), "src/main/java"),
         File(moduleRoot(), "src/main/res"),
-        File(moduleRoot(), "src/main/AndroidManifest.xml"),
+        File(moduleRoot(), "src/main/AndroidManifest.xml")
     )
 
-    private fun isCommentOnly(trimmed: String): Boolean =
-        trimmed.startsWith("//") || trimmed.startsWith("*") || trimmed.startsWith("/*")
+    private fun isCommentOnly(trimmed: String): Boolean = trimmed.startsWith("//") || trimmed.startsWith("*") || trimmed.startsWith("/*")
 
-    private fun isClassViolation(line: String, token: String): Boolean =
-        Regex("\\b$token\\b").containsMatchIn(line)
+    private fun isClassViolation(line: String, token: String): Boolean = Regex("\\b$token\\b").containsMatchIn(line)
 
-    private fun isLayoutViolation(line: String, token: String): Boolean =
-        line.contains("R.layout.$token") || line.contains("@layout/$token")
+    private fun isLayoutViolation(line: String, token: String): Boolean = line.contains("R.layout.$token") || line.contains("@layout/$token")
 
     @Test
     fun `no dangling code references to purged legacy classes`() {
@@ -146,10 +143,7 @@ class LegacyPurgeGuardTest {
         assertThat(violations).isEmpty()
     }
 
-    private fun scanSources(
-        tokens: List<String>,
-        isViolation: (line: String, token: String) -> Boolean,
-    ): List<String> {
+    private fun scanSources(tokens: List<String>, isViolation: (line: String, token: String) -> Boolean): List<String> {
         val violations = mutableListOf<String>()
         val roots = sourceRoots().filter { it.exists() }
 

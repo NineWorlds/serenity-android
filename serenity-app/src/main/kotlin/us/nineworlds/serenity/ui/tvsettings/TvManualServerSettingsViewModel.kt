@@ -26,7 +26,7 @@ class TvManualServerSettingsViewModel(
     private val preferencesRepository: PreferencesRepository,
     private val scope: CoroutineScope,
     private val delegate: StateDelegate<TvManualServerSettingsState, TvManualServerSettingsEffect> =
-        StateDelegateImpl(TvManualServerSettingsState.Loading),
+        StateDelegateImpl(TvManualServerSettingsState.Loading)
 ) : MviPresenter<TvManualServerSettingsIntent, TvManualServerSettingsState, TvManualServerSettingsEffect>,
     StateDelegate<TvManualServerSettingsState, TvManualServerSettingsEffect> by delegate {
 
@@ -37,7 +37,7 @@ class TvManualServerSettingsViewModel(
                 TvManualServerSettingsState.Ready(
                     clientType = saved?.clientType ?: DEFAULT_CLIENT_TYPE,
                     ipAddress = saved?.ipAddress ?: "",
-                    port = saved?.port ?: "",
+                    port = saved?.port ?: ""
                 )
             }
         }
@@ -46,7 +46,9 @@ class TvManualServerSettingsViewModel(
     override fun processIntent(intent: TvManualServerSettingsIntent) {
         when (intent) {
             is TvManualServerSettingsIntent.EditAddress -> apply { it.copy(ipAddress = intent.ipAddress) }
+
             is TvManualServerSettingsIntent.EditPort -> apply { it.copy(port = intent.port) }
+
             is TvManualServerSettingsIntent.SelectClientType -> apply { ready ->
                 ready.copy(
                     clientType = intent.clientType,
@@ -55,7 +57,7 @@ class TvManualServerSettingsViewModel(
                         ""
                     } else {
                         ready.port
-                    },
+                    }
                 )
             }
 
@@ -69,7 +71,7 @@ class TvManualServerSettingsViewModel(
         val connection = ServerConnection(
             clientType = ready.clientType,
             ipAddress = ready.ipAddress,
-            port = port,
+            port = port
         )
         preferencesRepository.saveServerConnection(connection)
         emitEffect(TvManualServerSettingsEffect.NavigateBack)

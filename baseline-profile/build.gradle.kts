@@ -23,7 +23,6 @@ android {
         // Specifically for the 'Waiting for app processes to flush' error:
         // This gives the 'pm dump-profiles' command more time to return success
         testInstrumentationRunnerArguments["androidx.benchmark.compilation.waitTimeout"] = "60000"
-
     }
 
     targetProjectPath = ":serenity-app"
@@ -43,6 +42,6 @@ dependencies {
     implementation("androidx.test:rules:1.7.0")
     implementation("androidx.test:runner:1.7.0")
     implementation(project(":serenity-app"))
-    
+
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
 }

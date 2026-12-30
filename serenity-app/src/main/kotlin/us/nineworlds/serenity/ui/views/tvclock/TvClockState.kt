@@ -23,7 +23,7 @@ enum class TvClockMode {
     HOURS_12,
 
     /** Legacy `DEFAULT_FORMAT_24_HOUR` — "k:mm". */
-    HOURS_24,
+    HOURS_24
 }
 
 /**
@@ -40,7 +40,7 @@ sealed interface TvClockState : MviViewState {
         /** Whether the 24-hour format is in use (mirrors legacy `is24HourModeEnabled`). */
         val is24Hour: Boolean,
         /** Explicit time-zone override, mirroring legacy `setTimeZone`. Null = system zone. */
-        val timeZoneId: String? = null,
+        val timeZoneId: String? = null
     ) : TvClockState
 }
 

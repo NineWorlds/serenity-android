@@ -19,11 +19,7 @@ sealed interface TvManualServerSettingsState : MviViewState {
 
     data object Loading : TvManualServerSettingsState
 
-    data class Ready(
-        val clientType: ClientType,
-        val ipAddress: String,
-        val port: String,
-    ) : TvManualServerSettingsState
+    data class Ready(val clientType: ClientType, val ipAddress: String, val port: String) : TvManualServerSettingsState
 }
 
 sealed interface TvManualServerSettingsIntent : MviIntent {

@@ -17,8 +17,8 @@ import us.nineworlds.serenity.AndroidTV
 import us.nineworlds.serenity.common.Server
 import us.nineworlds.serenity.common.rest.SerenityUser
 import us.nineworlds.serenity.ui.dialogs.PasswordDialogIntent
-import us.nineworlds.serenity.ui.dialogs.PasswordInputDialog
 import us.nineworlds.serenity.ui.dialogs.PasswordDialogViewModel
+import us.nineworlds.serenity.ui.dialogs.PasswordInputDialog
 import us.nineworlds.serenity.ui.login.AuthenticationEffect
 import us.nineworlds.serenity.ui.login.AuthenticationIntent
 import us.nineworlds.serenity.ui.login.AuthenticationScreen
@@ -37,7 +37,7 @@ class AuthenticationComposeActivity : ComponentActivity() {
         AuthenticationViewModel(
             repository = loginRepository,
             client = serenityClient,
-            scope = lifecycleScope,
+            scope = lifecycleScope
         )
     }
 
@@ -47,7 +47,9 @@ class AuthenticationComposeActivity : ComponentActivity() {
         @Suppress("DEPRECATION")
         val server: Server? = if (intent.hasExtra("server")) {
             intent.getSerializableExtra("server") as? Server
-        } else null
+        } else {
+            null
+        }
 
         viewModel.effect
             .onEach { effect ->
@@ -92,7 +94,7 @@ class AuthenticationComposeActivity : ComponentActivity() {
                 onRetry = { viewModel.processIntent(AuthenticationIntent.Retry) },
                 userImageUrlProvider = { user ->
                     serenityClient.createUserImageUrl(user, 150, 150)
-                },
+                }
             )
         }
     }
@@ -117,7 +119,7 @@ class AuthenticationComposeActivity : ComponentActivity() {
                         viewModel.processIntent(AuthenticationIntent.SelectProfile(user, password))
                         dialogHost = false
                     },
-                    onDismiss = { dialogHost = false },
+                    onDismiss = { dialogHost = false }
                 )
             }
         }

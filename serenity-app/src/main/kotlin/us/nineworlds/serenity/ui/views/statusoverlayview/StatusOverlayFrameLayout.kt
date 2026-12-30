@@ -17,11 +17,7 @@ import us.nineworlds.serenity.core.model.VideoContentInfo
  * so existing XML layouts keep working while rendering with Compose via
  * [ComposeView].
  */
-class StatusOverlayFrameLayout @JvmOverloads constructor(
-    context: Context,
-    attrs: AttributeSet? = null,
-    defStyleAttr: Int = 0,
-) : ConstraintLayout(context, attrs, defStyleAttr) {
+class StatusOverlayFrameLayout @JvmOverloads constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0) : ConstraintLayout(context, attrs, defStyleAttr) {
 
     private val viewModel = StatusOverlayViewModel()
 

@@ -15,11 +15,7 @@ sealed interface AuthenticationState : MviViewState {
 
     data object Loading : AuthenticationState
 
-    data class Content(
-        val profiles: List<SerenityUser> = emptyList(),
-        val selectedProfile: SerenityUser? = null,
-        val isAuthenticating: Boolean = false,
-    ) : AuthenticationState
+    data class Content(val profiles: List<SerenityUser> = emptyList(), val selectedProfile: SerenityUser? = null, val isAuthenticating: Boolean = false) : AuthenticationState
 
     data class Error(val message: String) : AuthenticationState
 }
@@ -30,10 +26,7 @@ sealed interface AuthenticationIntent : MviIntent {
 
     data object LoadProfiles : AuthenticationIntent
 
-    data class SelectProfile(
-        val user: SerenityUser,
-        val password: String? = null,
-    ) : AuthenticationIntent
+    data class SelectProfile(val user: SerenityUser, val password: String? = null) : AuthenticationIntent
 
     data object Retry : AuthenticationIntent
 }

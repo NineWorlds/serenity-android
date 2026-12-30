@@ -14,19 +14,21 @@ import us.nineworlds.serenity.common.mvi.StateDelegateImpl
  */
 class PasswordDialogViewModel(
     private val delegate: StateDelegate<PasswordDialogState, PasswordDialogEffect> =
-        StateDelegateImpl(PasswordDialogState(input = "")),
+        StateDelegateImpl(PasswordDialogState(input = ""))
 ) : MviPresenter<PasswordDialogIntent, PasswordDialogState, PasswordDialogEffect>,
     StateDelegate<PasswordDialogState, PasswordDialogEffect> by delegate {
 
     override fun processIntent(intent: PasswordDialogIntent) {
         when (intent) {
             is PasswordDialogIntent.EditInput -> updateState { it.copy(input = intent.value) }
+
             is PasswordDialogIntent.Submit -> {
                 val input = currentState.input
                 if (input.isNotBlank()) {
                     emitEffect(PasswordDialogEffect.Submit(input))
                 }
             }
+
             is PasswordDialogIntent.Dismiss -> emitEffect(PasswordDialogEffect.Dismiss)
         }
     }

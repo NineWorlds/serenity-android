@@ -7,6 +7,7 @@ import assertk.assertions.isEqualTo
 import assertk.assertions.isNotEmpty
 import assertk.assertions.isNotNull
 import assertk.fail
+import java.io.File
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import org.junit.After
@@ -20,7 +21,6 @@ import us.nineworlds.serenity.common.rest.Types
 import us.nineworlds.serenity.common.rest.impl.SerenityUser
 import us.nineworlds.serenity.emby.BuildConfig
 import us.nineworlds.serenity.emby.server.model.AuthenticationResult
-import java.io.File
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [28])
