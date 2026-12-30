@@ -45,7 +45,7 @@ val multihooksSource: File = rootProject.file("config/hooks/multihooks.py")
  */
 val subHooks: Map<String, File> = mapOf(
     "pre-commit.d/010-ktlint-format.sh" to rootProject.file("config/hooks/precommit/010-ktlint-format.sh"),
-    "pre-commit.d/020-detekt-violations.py" to rootProject.file("config/hooks/precommit/020-detekt-violations.py")
+    "pre-commit.d/020-lint-violations.py" to rootProject.file("config/hooks/precommit/020-lint-violations.py")
 )
 
 /**
