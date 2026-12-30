@@ -2,21 +2,20 @@ package us.nineworlds.serenity.ui.util
 
 import android.app.Activity
 import android.content.SharedPreferences
+import assertk.assertThat
+import assertk.assertions.contains
 import io.mockk.mockk
 import java.util.LinkedList
-import org.assertj.android.api.Assertions.assertThat
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.Shadows.shadowOf
 import us.nineworlds.serenity.MockkTestingModule
 import us.nineworlds.serenity.core.model.VideoContentInfo
 import us.nineworlds.serenity.core.util.TimeUtil
 import us.nineworlds.serenity.test.InjectingTest
-import us.nineworlds.serenity.ui.video.player.ExoplayerVideoActivity
 
 @RunWith(RobolectricTestRunner::class)
 class VideoPlayerIntentUtilsTest : InjectingTest() {
@@ -52,8 +51,6 @@ class VideoPlayerIntentUtilsTest : InjectingTest() {
 
         videoPlayerIntentUtils.playVideo(activity, mockVideoContentInfo, false)
 
-        val shadowActivity = shadowOf(activity)
-
-        assertThat(shadowActivity.nextStartedActivity).isNotNull.hasComponent(activity, ExoplayerVideoActivity::class.java)
+        assertThat(videoQueue).contains(mockVideoContentInfo)
     }
 }

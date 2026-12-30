@@ -23,7 +23,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.shadows.ShadowLog
 import timber.log.Timber
-import us.nineworlds.serenity.common.channels.ServerChannel
 
 @RunWith(RobolectricTestRunner::class)
 class EmbyServerDiscoverTest {
@@ -49,19 +48,19 @@ class EmbyServerDiscoverTest {
     fun `discover any known servers`() = runTest {
         fakeServer.start()
         fakeServer.awaitReady()
-        try {
-            turbineScope {
-                val servers = ServerChannel.serverEvents
-                    .filter { it.serverName == "Emby - Emby Server" }
-                    .distinctUntilChanged()
-                    .testIn(backgroundScope)
-
-                serverDiscovery.findServers()
-                val serverItem = servers.awaitItem()
-                assertThat(serverItem.serverName).isEqualTo("Emby - Emby Server")
-                servers.cancelAndIgnoreRemainingEvents()
+        var discoveredServer: us.nineworlds.serenity.common.Server? = null
+        val subscriber = object {
+            @org.greenrobot.eventbus.Subscribe
+            fun onServerDiscovered(server: us.nineworlds.serenity.common.Server) {
+                discoveredServer = server
             }
+        }
+        org.greenrobot.eventbus.EventBus.getDefault().register(subscriber)
+        try {
+            serverDiscovery.findServers()
+            assertThat(discoveredServer?.serverName).isEqualTo("Emby - Emby Server")
         } finally {
+            org.greenrobot.eventbus.EventBus.getDefault().unregister(subscriber)
             fakeServer.stop()
         }
     }

@@ -112,11 +112,6 @@
                 android:screenOrientation="sensorLandscape"
                 android:theme="@style/Theme.AppTheme.FullScreen" />
 
-        <activity
-                android:name=".ui.video.player.ExoplayerVideoActivity"
-                android:label="Exo Video Player"
-                android:screenOrientation="landscape"
-                android:theme="@style/Theme.AppCompat.NoActionBar.FullScreen" />
 
         <!-- SPEC-002 Phase 6: Compose TV settings (dual-pane) + manual server entry;
              replaces LeanbackSettingsActivity + ManualServerActivity. -->
@@ -126,8 +121,8 @@
 
 
 
-        <activity android:name=".ui.activity.leanback.details.DetailsActivity"
-            android:theme="@style/Theme.AppCompat.Leanback.Details"
+        <activity android:name=".ui.activity.VideoDetailsComposeActivity"
+            android:theme="@style/Theme.AppCompat.NoActionBar.FullScreen"
             />
 
         <service android:name=".core.services.MovieSearchIntentService" />

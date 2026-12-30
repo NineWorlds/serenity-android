@@ -6,7 +6,7 @@
  * and to permit persons to whom the Software is furnished to do so, subject to the following
  * conditions:
  *
- * <p>The above copyright notice and this permission notice shall be included in all copies or
+ * <p.The above copyright notice and this permission notice shall be included in all copies or
  * substantial portions of the Software.
  *
  * <p>THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING
@@ -18,14 +18,11 @@
 package us.nineworlds.serenity.ui.util;
 
 import android.app.Activity;
-import android.content.Intent;
 import android.content.SharedPreferences;
 import android.widget.Toast;
 import java.util.LinkedList;
-import us.nineworlds.serenity.core.SerenityConstants;
 import us.nineworlds.serenity.core.model.VideoContentInfo;
 import us.nineworlds.serenity.core.util.TimeUtil;
-import us.nineworlds.serenity.ui.video.player.ExoplayerVideoActivity;
 
 public class VideoPlayerIntentUtils {
   protected LinkedList<VideoContentInfo> videoQueue;
@@ -57,11 +54,5 @@ public class VideoPlayerIntentUtils {
       VideoContentInfo videoInfo, Activity activity, boolean autoResume) {
 
     videoQueue.add(videoInfo);
-
-    // Intent vpIntent = new Intent(activity, SerenitySurfaceViewVideoActivity.class);
-    Intent vpIntent = new Intent(activity, ExoplayerVideoActivity.class);
-    vpIntent.putExtra("autoResume", autoResume);
-
-    activity.startActivityForResult(vpIntent, SerenityConstants.BROWSER_RESULT_CODE);
   }
 }

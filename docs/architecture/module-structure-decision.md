@@ -16,7 +16,7 @@ Existing module roles are:
 | `:serenity-app` | The only UI shell; all feature structure lives here as packages |
 | `:manager` | Vendored `RetrofitUrlManager` (untouched, `implementation`-only consumers) |
 | `:lint-rules`, `:baseline-profile` | Build/tooling modules (untouched) |
-| `:subtitle-converter` | Scheduled for Phase 5 removal (player-slice gated; removal marker in `settings.gradle` — see `adr02_scheduled_removals.md`) |
+| ~~`:subtitle-converter`~~ | **Removed (SPEC-004 Phase 3 / ADR-02 R-4)** — Media3 native formats replace legacy subtitle parsers; module removed from `settings.gradle` |
 | ~~`:serenity-android-common`~~ | **Removed (SPEC-2, Path B / DEV-2)** — shared Android-surface utilities folded into `:serenity-app` (`us.nineworlds.serenity.android.*`); kernel stayed pure JVM |
 
 ## Rationale

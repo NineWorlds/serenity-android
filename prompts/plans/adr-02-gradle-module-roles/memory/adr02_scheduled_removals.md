@@ -16,10 +16,10 @@ standard GREEN baseline before and after.
 
 | # | Target | Action | Blocked on | Notes |
 |---|--------|--------|-----------|-------|
-| R-1 | `serenity-common/channels/ServerChannel` | delete source file(s) | player slice (ADR-03 vertical slice) | EventBus artifact; grep first for remaining usages and remove call-sites in the same slice |
+| R-1 | ~~`serenity-common/channels/ServerChannel`~~ | **✅ DONE (SPEC-004 Phase 3 / ADR-02 R-1)** — source file deleted and EventBus call-sites removed in player slice | — | Closed in SPEC-004 Phase 3 |
 | R-2 | `serenity-common/annotations/` (`OpenForTesting`, `InjectionConstants`) | delete package | player slice | Verify no Toothpick binding still references `InjectionConstants` |
 | R-3 | ~~`:serenity-android-common`~~ | **✅ DONE (SPEC-2, Path B / DEV-2)** — folded into `:serenity-app` (`us.nineworlds.serenity.android.*`), module deleted from settings; kernel left pure JVM | — | Closed in SPEC-2; see `s2_closeout.md` DEV-2 for destination change rationale |
-| R-4 | `:subtitle-converter` | delete module | player slice lands Media3 native subtitle formats | Keep building until then; removal marker added to settings.gradle (SPEC-2) |
+| R-4 | ~~`:subtitle-converter`~~ | **✅ DONE (SPEC-004 Phase 3 / ADR-02 R-4)** — Media3 native subtitle formats replace legacy parsers, module deleted and settings.gradle include removed | — | Closed in SPEC-004 Phase 3 |
 
 ## Preconditions for executing any entry
 

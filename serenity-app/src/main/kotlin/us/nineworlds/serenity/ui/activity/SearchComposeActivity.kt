@@ -9,7 +9,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
-import us.nineworlds.serenity.ui.activity.leanback.details.DetailsActivity
 import us.nineworlds.serenity.ui.search.SearchEffect
 import us.nineworlds.serenity.ui.search.SearchIntent
 import us.nineworlds.serenity.ui.search.SearchScreen
@@ -68,7 +67,7 @@ class SearchComposeActivity : ComponentActivity() {
     }
 
     private fun navigateToDetail(effect: SearchEffect.NavigateToDetail) {
-        val intent = Intent(this, DetailsActivity::class.java)
+        val intent = Intent(this, VideoDetailsComposeActivity::class.java)
         intent.putExtra("itemId", effect.item.id())
         intent.putExtra("videoType", effect.item.getType() ?: "movies")
         startActivity(intent)

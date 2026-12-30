@@ -14,7 +14,6 @@ import kotlinx.coroutines.withContext
 import org.greenrobot.eventbus.EventBus
 import timber.log.Timber
 import us.nineworlds.serenity.common.Server
-import us.nineworlds.serenity.common.channels.ServerChannel
 
 class EmbyServerDiscover {
 
@@ -135,7 +134,6 @@ class EmbyServerDiscover {
 
             server.serverName = "Emby - " + embyServerInfo.name
 
-            ServerChannel.invokeServerEvent(server)
             servers.add(server)
 
             // TODO: Once completely migrated to the ServerChannel remove the event bus.

@@ -124,7 +124,6 @@ dependencies {
     implementation(libs.androidx.profileinstaller)
     implementation(platform(libs.firebase.bom))
 
-    implementation(project(":subtitle-converter"))
     implementation(project(":emby-lib"))
     implementation(project(":serenity-common"))
     implementation(libs.eventbus)

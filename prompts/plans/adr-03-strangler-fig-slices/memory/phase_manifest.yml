@@ -1,280 +1,164 @@
 # [PHASE_MANIFEST] Persistent State & Discovery Log
 plan:
-  name: "adr-03-strangler-fig-slices/SPEC-003-discovery-and-search"
+  name: "adr-03-strangler-fig-slices/SPEC-005-fig-removal"
   version: "1.0.0"
-  status: "COMPLETED" # INITIALIZING, IN_PROGRESS, COMPLETED, STALLED
+  status: "IN_PROGRESS" # INITIALIZING, IN_PROGRESS, COMPLETED, STALLED
 
 state:
-  current_phase: 5
-  last_update: "2026-12-29 (executor session — SPEC-003 Phase 5, Final Verification & Coverage)"
+  current_phase: 1
+  last_update: "2026-12-29 (executor session — SPEC-005 Phase 1 Discovery & Baseline)"
 
 phases:
-  - phase: 5
-    name: "Final Verification & Coverage"
+  - phase: 1
+    name: "Discovery & Baseline"
     status: "COMPLETED"
     tasks:
-      - id: 5.1
-        description: "RED — Guard condition: zero references to purged Phase-3 classes/resources across serenity-app/src/main"
+      - id: 1.1
+        description: "Verify SPEC-001–004 all closed; full suite green; record baseline in memory/phase_manifest.yml"
         status: "DONE"
-        evidence: "LegacyPurgeGuardTest updated with SPEC-003 tokens (SearchActivity, MovieSearchFragment, CardPresenter, MainMenuVideoContentVerticalGridFragment, MainMenuFragment, MainMenuPresenter, MainMenuView, MainPresenter, MainView, MainMenuTextViewAdapter, GalleryOnItemClickListener, GalleryOnItemSelectedListener, activity_movie_search_browser, movie_search_leanback, main_menu_view, item_mainmenu); zero code references found in serenity-app/src/main."
-      - id: 5.2
-        description: "GREEN — Remove any dangling reference the guard exposed"
+        evidence: "SPEC-001–004 verified completed. Test suites across :serenity-app (296 passed / 9 skipped / 0 failed), :serenity-common (16 passed / 0 failed), :emby-lib (11 passed / 0 failed), :jellyfin-lib (9 passed / 0 failed) all green."
+      - id: 1.2
+        description: "Re-verify the legacy inventory above still matches disk; update purge tables in memory/slice_playbook.md"
         status: "DONE"
-        evidence: "Zero dangling code references exposed; guard test passes."
-      - id: 5.3
-        description: "GREEN — Full-suite regression at baseline count"
+        evidence: "Legacy surface re-verified on disk: Login Moxy cluster (LoginUserActivity, LoginUserPresenter, LoginUserContract, LoginUserAdapter, LoginUserViewHolder), StringPreference triad (StringPreference.kt + 4 qualifiers/providers), EventBus call sites in emby-lib/jellyfin-lib, Leanback theme/style declarations."
+      - id: 1.3
+        description: "Grep the complete Moxy/EventBus/StringPreference/Leanback-theme surface and record counts in memory/phase_manifest.yml"
         status: "DONE"
-        evidence: ":serenity-app:testDebugUnitTest → 369 passed / 11 skipped / 0 failed; :serenity-common:test → 16 passed / 0 failed."
-      - id: 5.4
-        description: "REFACTOR — Consolidate slice-gate boilerplate into playbook"
+        evidence: "Baseline counts recorded: Moxy (5 login files + 5 framework helpers), StringPreference (5 files + 3 Toothpick bindings), EventBus (4 source files + 2 test files), Leanback (3 gradle deps + theme/style overrides)."
+      - id: 1.4
+        description: "Confirm androidx.tv.material3 theme exists (introduced during slices); if not, create TvTheme in this phase with a RED/GREEN theme-snapshot check"
         status: "DONE"
-        evidence: "slice_playbook.md updated with item #7 in Slice Gate checklist requiring guard test token registration."
-      - id: 5.5
-        description: "VERIFY — JaCoCo instruction coverage ≥ 80% & verify_tdd_spec.py pass"
+        evidence: "TvTheme composable created wrapping androidx.tv.material3.MaterialTheme(darkColorScheme()); TvThemeTest written and verified green (296 passed)."
+      - id: 1.5
+        description: "Initialize/refresh memory/phase_manifest.yml from prompts/templates/phase_manifest.yml (all five spec phases pre-registered); verify test deps in all touched modules; confirm target test files absent"
         status: "DONE"
-        evidence: "SearchViewModel.kt: 97.4% instruction coverage; BrowseViewModel.kt: 82.4% instruction coverage. verify_tdd_spec.py → ALL CHECKS PASSED."
-      - id: 5.6
-        description: "GATE — Full-app compile gate (:serenity-app:compileDebugKotlin)"
-        status: "DONE"
-        evidence: ":serenity-app:compileDebugKotlin build successful."
-    approval:
-      granted: true
-      timestamp: "2026-12-29"
-      user_name: "user"
-  - phase: 4
-    name: "Documentation & Diagram Update"
-    status: "COMPLETED"
-    tasks:
-      - id: 4.1
-        description: "Update feature_package_structure.puml with ui/search, ui/browse, SearchComposeActivity, and MainActivity Compose host"
-        status: "DONE"
-        evidence: "docs/diagrams/feature_package_structure.puml updated; grep verification passed."
-      - id: 4.2
-        description: "Update slice_playbook.md with Phase-3 lessons and S7/S8 purge table rows"
-        status: "DONE"
-        evidence: "memory/slice_playbook.md updated with purge table rows S7 and S8, plus Lessons Learned #11 (Paging-Bridge Boundary Rule) and #12 (TV Hero Background Crossfade & Focus Performance)."
-      - id: 4.3
-        description: "Record SerenityPagingDataAdapter remaining consumers in phase_manifest.yml for SPEC-004 purge planning"
-        status: "DONE"
-        evidence: "Grep audit confirmed zero browse/search consumers remaining. Single remaining consumer in serenity-app/src/main: DetailsFragment.kt (lines 36, 231, 247, 256). Scheduled for SPEC-004 Details screen purge."
-    approval:
-      granted: true
-      timestamp: "2026-12-29"
-      user_name: "user"
-  - phase: 3
-    name: "Slice 2 — ImmersiveBrowseScreen (§4.1#4)"
-    status: "COMPLETED"
-    tasks:
-      - id: 3.0
-        description: "Compose Paging dependency enablement"
-        status: "DONE"
-        evidence: "androidx.paging:paging-compose added to libs.versions.toml & serenity-app/build.gradle.kts."
-      - id: 3.1
-        description: "RED — BrowseContractTest.kt contract tests"
-        status: "DONE"
-        evidence: "BrowseContractTest.kt written with 4 unit tests (rows listed, hero metadata effect, navigate to detail effect, error retry)."
-      - id: 3.2
-        description: "GREEN — BrowseContract & BrowseViewModel composing StateDelegate"
-        status: "DONE"
-        evidence: "BrowseContract + BrowseViewModel implemented with StateDelegateImpl; tests pass."
-      - id: 3.3
-        description: "GREEN — ImmersiveBrowseScreen (tv.material3)"
-        status: "DONE"
-        evidence: "ImmersiveBrowseScreen composable with focusRestorer, crossfade hero background, category rows implemented."
-      - id: 3.4
-        description: "GREEN — Robolectric/Compose UI test"
-        status: "DONE"
-        evidence: "ImmersiveBrowseScreenTest passed."
-      - id: 3.5
-        description: "REFACTOR — Browse card reuse & Paging Adapter purge"
-        status: "DONE"
-        evidence: "Reused SPEC-002 PosterIndicator in BrowseItemCard; confirmed zero browse-owned usages of SerenityPagingDataAdapter."
-      - id: 3.6
-        description: "PURGE — Delete legacy browse fragments, main menu presenter/view/adapter, and rewire MainActivity to Compose"
-        status: "DONE"
-        evidence: "Purged MainMenuVideoContentVerticalGridFragment.kt, MainMenuFragment.kt, MainMenuPresenter.kt, MainMenuView.kt, MainPresenter.java, MainView.java, MainPresenterModule.kt, GalleryOnItemClickListener.java, GalleryOnItemSelectedListener.kt, IGalleryOnItemSelectedListener.java, MainMenuTextViewAdapter.java, main_menu_view.xml, item_mainmenu.xml, activity_main.xml, and 4 test files; MainActivity rewired to ComponentActivity with setContent."
-      - id: 3.7
-        description: "GATE — Verification & Full Suite Check"
-        status: "DONE"
-        evidence: ":serenity-app:testDebugUnitTest → 369 passed / 11 skipped / 0 failed. Zero legacy browse references remaining in serenity-app/src/main."
+        evidence: "phase_manifest.yml refreshed for SPEC-005; test dependencies (mockk, assertk, turbine, coroutines-test) verified across all subprojects; target test clean slate confirmed."
     approval:
       granted: true
       timestamp: "2026-12-29"
       user_name: "user"
 
   - phase: 2
-    name: "Slice 1 — SearchScreen (§4.1#2)"
-    status: "COMPLETED"
+    name: "Slice — AuthenticationScreen (§4.2#6, last Moxy consumer)"
+    status: "PENDING"
     tasks:
       - id: 2.1
-        description: "RED — SearchContractTest.kt contract tests"
-        status: "DONE"
-        evidence: "SearchContractTest.kt written with 4 unit tests (debounced query, empty results state, repo failure effect, selection effect)."
+        description: "RED — AuthenticationContractTest.kt: profiles-loaded; profile-selected → authenticate effect; auth-failure → error state; auth-success → navigate-to-main effect"
+        status: "TODO"
       - id: 2.2
-        description: "GREEN — SearchContract + SearchViewModel composing StateDelegate"
-        status: "DONE"
-        evidence: "SearchContract (sealed Intent/State/Effect) + SearchViewModel with StateDelegateImpl implemented; tests pass."
+        description: "GREEN — AuthenticationContract (sealed MVI types) + AuthenticationViewModel composing StateDelegate. Suite green."
+        status: "TODO"
       - id: 2.3
-        description: "GREEN — SearchScreen (tv.material3)"
-        status: "DONE"
-        evidence: "SearchScreen composable with D-pad focus, OutlinedTextField, LazyVerticalGrid of search result cards, and empty state implemented."
+        description: "GREEN — AuthenticationScreen (tv.material3): focusable profile cards, D-pad form nav"
+        status: "TODO"
       - id: 2.4
-        description: "GREEN — Compose host activity/route wired"
-        status: "DONE"
-        evidence: "SearchComposeActivity implemented & registered in AndroidManifest.xml; AndroidTV.onSearchRequested routing re-pointed to SearchComposeActivity."
+        description: "REFACTOR — Confirm zero moxy.* imports in the new contract/VM"
+        status: "TODO"
       - id: 2.5
-        description: "REFACTOR — Confirm search source is injected and mockable"
-        status: "DONE"
-        evidence: "SearchViewModel constructor accepts SearchRepository interface (no direct REST calls); ServiceLocator binds Toothpick application scope."
+        description: "PURGE — Same-PR: delete LoginUserActivity.kt, LoginUserPresenter.kt, LoginUserContract.kt, login layouts + tests; rewire entry routing"
+        status: "TODO"
       - id: 2.6
-        description: "PURGE — Delete legacy SearchActivity, MovieSearchFragment, CardPresenter, layouts, and tests"
-        status: "DONE"
-        evidence: "Purged SearchActivity.java, MovieSearchFragment.java, CardPresenter.kt, CardPresenterTest.kt, activity_movie_search_browser.xml, movie_search_leanback.xml; AndroidManifest SearchActivity entry removed. Zero code references remaining."
-      - id: 2.7
-        description: "GATE — Full suite green at baseline; code-reviewer pass; manifest update"
-        status: "DONE"
-        evidence: ":serenity-app:testDebugUnitTest → 375 passed / 11 skipped / 0 failed. studio_render_compose_preview on SearchScreenIdlePreview succeeded."
-    approval:
-      granted: true
-      timestamp: "2026-12-29"
-      user_name: "user"
-
-  - phase: 1
-    name: "Discovery & Baseline (SPEC-003)"
-    status: "COMPLETED"
-    tasks:
-      - id: 1.1
-        description: "Verify SPEC-001/SPEC-002 artifacts present; :serenity-common and :serenity-app suites green"
-        status: "DONE"
-        evidence: "Kernel mvi/* + rest/* confirmed on disk under serenity-common/.../common/. SPEC-002 slice artifacts confirmed: ui/views/{statusoverlay,posterindicator,tvclock}, ui/serverselection, ui/tvsettings, ui/dialogs, ui/overscan, ui/preferences hosts. :serenity-app:testDebugUnitTest → 375 passed / 11 skipped / 0 failed. :serenity-common:test --rerun-tasks → 16 passed / 0 skipped / 0 failed."
-      - id: 1.2
-        description: "Record full-suite baseline count in memory/phase_manifest.yml"
-        status: "DONE"
-        evidence: "Baseline recorded here: :serenity-app 375 passed / 11 skipped / 0 failed; :serenity-common 16 passed / 0 skipped / 0 failed. (SPEC-002 close was 373P/11S/0F + 16P — Phase 7 slice added tests.)"
-      - id: 1.3
-        description: "Re-verify legacy inventory against disk"
-        status: "DONE"
-        evidence: "All four inventory items verified on disk: ui/leanback/search/{SearchActivity.java 39L, MovieSearchFragment.java 201L, CardPresenter.kt 109L}; fragments/MainMenuVideoContentVerticalGridFragment.kt (122L, RowsSupportFragment + SerenityPagingDataAdapter<VideoCategory>); fragments/MainMenuFragment.kt (141L); MainActivity.kt (118L). No drift — slice_playbook.md purge tables unchanged."
-      - id: 1.4
-        description: "Confirm Compose paging dependency (androidx.paging:paging-compose) present in serenity-app/build.gradle.kts"
-        status: "DONE"
-        evidence: "NOT PRESENT: catalog has androidx-paging-runtime-ktx (pagingVersion 3.5.3) and androidx-leanback-paging only; serenity-app has implementation(libs.androidx.paging.runtime.ktx). GAP: no androidx-paging-compose in libs.versions.toml or app module. Must be added before Phase 3 Task 3.2 (collectAsLazyPagingItems at the screen layer). Phase 3 Task 3.0-style enablement step recommended."
-      - id: 1.5
-        description: "Map the browse data flow: MainMenuPresenter → VideoCategory fetch → PagingData<VideoCategory>; record which repository calls must move behind a BrowseContract in memory/g2_boundary.md addendum"
-        status: "DONE"
-        evidence: "Data flow mapped and recorded as addendum in memory/g2_boundary.md (see 'SPEC-003 Phase 1 Addendum'). Summary: MainMenuPresenter loads categories via VideoContentInfo; MainMenuVideoContentVerticalGridFragment consumes PagingData<VideoCategory> through SerenityPagingDataAdapter. Repos to move behind BrowseContract: SerenityMainRepository (videoContent/categories), PreferencesRepository (active server + saved connection). Contract boundary: MviViewState carries snapshot lists per G2; PagingData stays screen-layer."
+        description: "GATE — Full suite green at baseline; code-reviewer pass; manifest update."
+        status: "TODO"
     approval:
       granted: false
       timestamp: null
       user_name: null
 
-  - phase: 8
-    name: "Documentation & Diagram Update"
-    status: "COMPLETED"
+  - phase: 3
+    name: "Fig Removal — Plumbing, Themes, Modules, Tree"
+    status: "PENDING"
     tasks:
-      - id: 8.1
-        description: "Update feature_package_structure.puml with new ui/* trees"
-        status: "DONE"
-        evidence: "docs/diagrams/feature_package_structure.puml rewritten against on-disk survey: ui.tvsettings (dual screens), ui.serverselection, ui.overscan, ui.dialogs, ui.views.{tvclock,posterindicator,statusoverlay} sub-component buckets, ui.compose (empty staging); Compose hosts shown in their real locations (ui/activity/ServerSelectionComposeActivity, ui/preferences/TvSettingsComposeActivity) rather than the spec's assumed activity/serverselection + activity/login packages."
-      - id: 8.2
-        description: "Update slice_playbook.md with lessons learned"
-        status: "DONE"
-        evidence: "Purge table backfilled with S1/S3/S4/S5/S6 rows (only S0+S2 were logged). New 'Lessons Learned (SPEC-002)' section: 10 cadence amendments (compose enablement per-module gate, @Preview render gate, relaxed-mock round-trip pitfall, backgroundScope for injected scopes, lastNowMillis determinism, purge-before-delete compile gate + undocumented consumers, rehost-over-rewrite for dead-end screens, quirk preservation as tests, DI wiring patterns, wrapper-owned timing) + 2 process gaps (purge-table row and diagram update are explicit cadence step-7 items for SPEC-003/004)."
-      - id: 8.3
-        description: "Update testing-mockk skill per §11.2 (ViewModel-as-presenter examples)"
-        status: "DONE"
-        evidence: "testing-mockk/SKILL.md: new 'ViewModel-as-Presenter Tests (MVI, post-SPEC-001)' section with full TvSettingsContractTest skeleton (TestScope.underTest() + backgroundScope, runCurrent flush, Turbine effect.test, verify-on-repository for round-trips) and 7 key rules extracted from SPEC-002 phases 4-6. Legacy MyPresenterTest mockView example replaced with MyRepositoryTest (no View-interface mocking)."
-      - id: 8.4
-        description: "Update serenity_mvi.md if kernel signatures drifted"
-        status: "DONE"
-        evidence: "NO DRIFT: serenity_mvi.md kernel reference block matches live sources exactly (MviPresenter{state,effect,processIntent}; StateDelegate{+currentState,updateState,emitEffect}; StateDelegateImpl{Channel.BUFFERED,receiveAsFlow,trySend}). No edit required."
+      - id: 3.1
+        description: "RED — Guard-first RED cycle: a structure test asserting zero moxy.*/MvpView/MvpPresenter references in app source"
+        status: "TODO"
+      - id: 3.2
+        description: "GREEN — Remove Moxy from serenity-app/build.gradle.kts, version catalog, and delete remaining Moxy-typed leftovers"
+        status: "TODO"
+      - id: 3.3
+        description: "GREEN — EventBus remainder: delete ServerChannel.kt; refactor EmbyServerDiscover.kt / JellyfinServerDiscover.kt to expose discovery results via ServerRepository StateFlow seam"
+        status: "TODO"
+      - id: 3.4
+        description: "GREEN — Delete core/util/StringPreference.kt + injection/*Preference qualifiers + their Toothpick bindings"
+        status: "TODO"
+      - id: 3.5
+        description: "GREEN — Themes: delete Leanback themes — replace AppTheme Leanback parents with TvTheme in themes.xml; delete LeanbackPreferences style and leanback features"
+        status: "TODO"
+      - id: 3.6
+        description: "GREEN — Modules & tree: verify :serenity-android-common zero residue; consolidate remaining src/main/java → src/main/kotlin stragglers; run verify_module_rules.sh"
+        status: "TODO"
+      - id: 3.7
+        description: "REFACTOR — Dead-resource sweep: delete dead layouts, databinding classes, unused drawables/strings for legacy screens"
+        status: "TODO"
+      - id: 3.8
+        description: "GATE — Full suite green at baseline; code-reviewer pass; manifest update."
+        status: "TODO"
+      - id: 3.9
+        description: "GREEN — R-013 coexistence-dissolution check: git-log audit that each of the 13 screens/sub-components in PRD §4 was refactored exactly once"
+        status: "TODO"
+    approval:
+      granted: false
+      timestamp: null
+      user_name: null
 
-  - phase: 1
-    name: "Discovery & Playbook Codification"
-    status: "COMPLETED"
+  - phase: 4
+    name: "Docs, Skills & Zero-Agent-Context-Drift (PRD §11.3/§11.4/§11.5)"
+    status: "PENDING"
     tasks:
-      - id: 1.1
-        description: "Verify SPEC-001 kernel artifacts present and :serenity-common:test green"
-        status: "DONE"
-        evidence: "serenity-common/src/main/kotlin/us/nineworlds/serenity/common/{mvi,domain}/* confirmed on disk (MviIntent, MviEffect, MviViewState, MviPresenter, StateDelegate, StateDelegateImpl; ServerRepository, PreferencesRepository + impls). :serenity-common:test → BUILD SUCCESSFUL."
-      - id: 1.2
-        description: "Run full baseline suite; record counts in phase_manifest.yml"
-        status: "DONE"
-        evidence: ":serenity-app:testDebugUnitTest + :serenity-common:test (with --rerun-tasks) → serenity-app 332 passed / 12 skipped / 0 failed; serenity-common 16 passed / 0 failed. Recorded in memory/slice_playbook.md baseline header."
-      - id: 1.3
-        description: "Verify test dependencies in serenity-app/build.gradle.kts (mockk, robolectric, assertk, turbine, compose-ui-test)"
-        status: "DONE"
-        evidence: "MockK, AssertK, coroutines-test, Robolectric, kotlin-test are present. GAP: turbine declared in libs.versions.toml (1.2.1) but NOT wired into :serenity-app. GAP: no compose-ui-test-junit4, no androidx.tv:tv-material, no coil-compose in catalog or app. GAP: app module has no Compose compiler plugin / buildFeatures.compose. These are Phase 2 prerequisites — see discovery_log note and slice_playbook.md §Hard Constraints."
-      - id: 1.4
-        description: "Write memory/slice_playbook.md (repeatable 7-step per-slice cadence)"
-        status: "DONE"
-        evidence: "memory/slice_playbook.md created: Preconditions → RED → GREEN → REFACTOR → Purge → Verify → Log; Type A/B/C slice adjustments; purge table with S0 inventory row; skill references with key rules extracted; hard constraints from CONSTRAINTS.md."
-      - id: 1.5
-        description: "Inventory per-slice legacy artifacts into purge tables"
-        status: "DONE"
-        evidence: "Full :serenity-app survey recorded in memory/slice_playbook.md: 5 Moxy clusters (Main/home, ServerSelection/login, Details, Playback, StatusOverlay); leanback adapters/presenters (CustumArrayObjectAdapter, SerenityPagingDataAdapter, MoviePresenter, SeriesPresenter, CategoryVideoPresenter, EpisodeVideoPresenter, CardPresenter); ui/preferences; 9 XML layouts; no existing Compose in :serenity-app."
-      - id: 1.6
-        description: "Confirm migration skill references on disk and read"
-        status: "DONE"
-        evidence: "tdd/SKILL.md, testing-mockk/SKILL.md, leanback-to-compose-tv-migration/SKILL.md, migrate-xml-views-to-jetpack-compose/SKILL.md all read and their key rules distilled into memory/slice_playbook.md §Skill References. framework-moxy + framework-toothpick verified on disk; read on demand per slice."
-      - id: 1.7
-        description: "Run ADR coverage verification script"
-        status: "DONE"
-        evidence: "python3 .agents/skills/adr-to-specs/scripts/verify_adr_coverage.py over all 5 SPEC files → 19/19 requirements covered, 0 uncovered. (Single-SPEC-002 run shows 11/19 — expected, since R-002/R-004/R-007/R-013/R-014 live in SPEC-001/SPEC-003/SPEC-005.)"
+      - id: 4.1
+        description: "OTHER — Update feature_package_structure.puml final state; docs/architecture/module-structure-decision.md; PRD §11.5 checklist"
+        status: "TODO"
+      - id: 4.2
+        description: "OTHER — Skill retirement (§11.4): delete legacy skills .agents/skills/{framework-moxy, ui-leanback, ui-refactor}; retire migration skills"
+        status: "TODO"
+      - id: 4.3
+        description: "OTHER — Update prompts/agents/serenity_mvi.md; update todo/migrate-to-compose-prd.md §11.5 gate box"
+        status: "TODO"
+      - id: 4.4
+        description: "REFACTOR — Sweep remaining prompt/agent assets for references to deleted classes/modules"
+        status: "TODO"
+    approval:
+      granted: false
+      timestamp: null
+      user_name: null
+
+  - phase: 5
+    name: "Final Verification & Coverage"
+    status: "PENDING"
+    tasks:
+      - id: 5.1
+        description: "RED — Guard condition (the fig-removal exit test): zero references across the entire repo source to moxy, greenrobot, StringPreference, androidx.leanback"
+        status: "TODO"
+      - id: 5.2
+        description: "GREEN — Remove any residual the guard exposed. Verify GREEN."
+        status: "TODO"
+      - id: 5.3
+        description: "GREEN — Coexistence closure check: confirm no screen was refactored twice; legacy/Moxy stack fully gone"
+        status: "TODO"
+      - id: 5.4
+        description: "REFACTOR — Final playbook close-out: archive memory/slice_playbook.md learnings into memory/s005_closeout.md"
+        status: "TODO"
+      - id: 5.5
+        description: "VERIFY — JaCoCo: AuthenticationViewModel ≥ 80%; R-016 evidence: presenter logic 100% covered by fast pure-Kotlin JVM tests; verify_tdd_spec.py pass"
+        status: "TODO"
+      - id: 5.6
+        description: "GATE — Full-app compile gate: :serenity-app:compileDebugKotlin"
+        status: "TODO"
     approval:
       granted: false
       timestamp: null
       user_name: null
 
 artifacts:
-  - path: "docs/diagrams/feature_package_structure.puml"
-    type: "DIAGRAM"
-    discovery_phase: 8
-    description: "Activity-first package architecture diagram updated for SPEC-002 slices (ui/* trees, sub-components, standalone screens, real host activity locations)"
-  - path: "prompts/plans/adr-03-strangler-fig-slices/memory/slice_playbook.md"
-    type: "DOC"
+  - path: "serenity-app/src/main/kotlin/us/nineworlds/serenity/ui/theme/TvTheme.kt"
+    type: "CODE"
     discovery_phase: 1
-    description: "Per-slice playbook (7-step cadence), purge inventory, skill references; Phase 8 added lessons-learned section + backfilled purge rows"
-  - path: ".agents/skills/testing-mockk/SKILL.md"
-    type: "SKILL"
-    discovery_phase: 8
-    description: "ViewModel-as-presenter test skeleton and rules added (MVI post-SPEC-001)"
+    description: "App-wide Compose TV Theme wrapping androidx.tv.material3.MaterialTheme"
+  - path: "serenity-app/src/test/kotlin/us/nineworlds/serenity/ui/theme/TvThemeTest.kt"
+    type: "TEST"
+    discovery_phase: 1
+    description: "Robolectric Compose test verifying TvTheme composable execution"
 
 discovery_log:
-  - phase: 5
-    notes: "SPEC-003 Phase 5 (Final Verification & Coverage) executed 2026-12-29. LegacyPurgeGuardTest updated with SPEC-003 tokens; zero dangling code references found. Full test suite: :serenity-app 369 passed / 11 skipped / 0 failed; :serenity-common 16 passed / 0 failed. JaCoCo coverage verified: SearchViewModel 97.4%, BrowseViewModel 82.4% (both >= 80%). verify_tdd_spec.py -> ALL CHECKS PASSED. Full-app compile gate :serenity-app:compileDebugKotlin succeeded. SPEC-003 status set to COMPLETED."
-  - phase: 4
-    notes: "SPEC-003 Phase 4 (Documentation & Diagram Update) executed 2026-12-29. docs/diagrams/feature_package_structure.puml updated with ui.search, ui.browse, SearchComposeActivity, and MainActivity Compose host. memory/slice_playbook.md updated with purge table rows S7 and S8 + Lessons Learned #11 (Paging-Bridge Boundary Rule) and #12 (TV Hero Background Crossfade & Focus Performance). SerenityPagingDataAdapter audited: zero browse/search consumers remaining; single consumer DetailsFragment.kt recorded for SPEC-004 purge."
-  - phase: 3
-    notes: "SPEC-003 Phase 3 (Slice 2 ImmersiveBrowseScreen §4.1#4) executed 2026-12-29. Enablement: androidx.paging:paging-compose added (3.5.3). BrowseContract (sealed Intent/State/Effect), BrowseViewModel (MVI StateDelegateImpl), ImmersiveBrowseScreen (tv.material3 focusRestorer + crossfade hero bg + top menu), and ImmersiveBrowseScreenTest implemented. PURGE: MainMenuVideoContentVerticalGridFragment.kt, MainMenuFragment.kt, MainMenuPresenter.kt, MainMenuView.kt, MainPresenter.java, MainView.java, MainPresenterModule.kt, GalleryOnItemClickListener.java, GalleryOnItemSelectedListener.kt, IGalleryOnItemSelectedListener.java, MainMenuTextViewAdapter.java, main_menu_view.xml, item_mainmenu.xml, activity_main.xml, and 4 test files purged same-PR. MainActivity rewired to ComponentActivity with setContent. Suite: 369 passed / 11 skipped / 0 failed."
-  - phase: 2
-    notes: "SPEC-003 Phase 2 (Slice 1 SearchScreen §4.1#2) executed 2026-12-29. SearchContract (sealed Intent/State/Effect), SearchViewModel (MVI StateDelegateImpl with debounced queryFlow), SearchScreen (tv.material3), and SearchComposeActivity implemented. Routing: AndroidTV.onSearchRequested re-pointed to SearchComposeActivity. PURGE: SearchActivity.java, MovieSearchFragment.java, CardPresenter.kt, CardPresenterTest.kt, activity_movie_search_browser.xml, movie_search_leanback.xml deleted same-PR. Suite: 375 passed / 11 skipped / 0 failed; preview rendering verified via studio_render_compose_preview."
   - phase: 1
-    notes: "SPEC-003 Phase 1 executed 2026-12-29. Baseline: :serenity-app 375P/11S/0F; :serenity-common 16P/0F. Validation gates: verify_tdd_spec.py → ALL CHECKS PASSED (5 phases, behaviors 2, wiring 0, docs 1); verify_adr_coverage.py → 19/19 covered across all 5 SPECs. DEPENDENCY GAP (Phase 3 prerequisite): androidx.paging:paging-compose is NOT in the catalog or :serenity-app — only paging-runtime-ktx + leanback-paging. Recommended: Phase 3 opens with a 'paging-compose enablement' step mirroring SPEC-002's Task 2.0. Data-flow mapping recorded in memory/g2_boundary.md addendum."
-  - phase: 8
-    notes: "PHASE 8 PROGRESS: all 4 tasks DONE. Diagram corrected against disk (spec's assumed activity/serverselection + activity/login packages don't exist — hosts live in ui/activity/ and ui/preferences/). Purge table had only S0+S2 rows; S1/S3-S6 backfilled from phase discovery log. serenity_mvi.md verified drift-free — no edit needed. Note for SPEC-003/004: adopt slice_playbook.md §Lessons Learned by reference in each slice's GATE step (per Task 9.4 consolidation intent), don't copy per-slice."
-  - phase: 7
-    notes: "PHASE 7 PROGRESS: Slice 6 (Dialogs & Overscan, §4.3 #4–#6) DONE. New: ui/dialogs/{PasswordDialogState,PasswordDialogViewModel,PasswordInputDialog,AboutDialog}.kt + ui/overscan/{OverscanState,OverscanViewModel,OverscanSetupScreen}.kt + 10 contract tests (5+5, pure JVM, no fakes needed — password VM is dependency-free, overscan uses relaxed MockK for SettingsRepository). Deviation: spec said PreferencesRepository for overscan offsets — legacy OverscanSetupActivity used SharedPreferences keys overscan_left/top/right/bottom, which belong to SettingsRepository (DataStore-migrated); Save persists via setInt, Reset restores 50/50/50/50 without persisting. PURGE: OverscanSetupActivity.java (110L, manifest-only dead-end — no in-app launcher), layout-large/overscan_setup.xml, dialog_password_input.xml, about.xml + manifest entry. REHOST: LoginUserActivity.showPasswordDialog — the compile gate exposed it as the real consumer of dialog_password_input.xml; now renders PasswordInputDialog via setContent with an in-memory visibility flag, Submit routes to presenter.loadUser(user, password) exactly as the legacy positive button did. Suite: 373 passed/11 skipped/0 failed (Phase 6 close 363P/11S/0F; +10 new); assembleDebug green."
-  - phase: 6
-    notes: "PHASE 6 PROGRESS: Slice 5 (TvSettings dual-pane + ManualServer, §4.1#3) DONE. New: ui/tvsettings/{TvSettingsState,TvSettingsViewModel,TvSettingsScreen,TvManualServerSettingsState,TvManualServerSettingsViewModel,TvManualServerSettingsScreen}.kt + 8 contract tests (4+4, pure JVM, relaxed MockK fakes). Settings: intent-driven state with SettingsRepository round-trip verified (re-read-after-save fought relaxed mocks — state is applied from intent, persistence verified via coVerify). Manual: pre-fills from PreferencesRepository; Connect defaults blank port (Emby 8096 / Plex 32400); SelectClientType resets an untouched previous-default port. Host: TvSettingsComposeActivity serves BOTH screens via flag (mirrors legacy activity-to-activity nav); ServiceLocator.settingsRepository added; AndroidModule gained unqualified Context bind (was @ApplicationContext-qualified only — SettingsRepository constructor injection needs it). PURGE: LeanbackSettingsActivity.java, SettingsFragment.java, ManualServerActivity.kt, ManualServerSettingsFragment.kt, activity_settings.xml, activity_manual_server_settings.xml, manual_server_preferences.xml + 2 test classes. KEPT: preferences.xml (defaults-only seed for PreferenceManager.setDefaultValues → DataStore migration path — deleting it breaks SerenityApplication); GalleryOnItemClickListener re-pointed to new host. Suite: 363 passed/11 skipped/0 failed (Phase 5 close 358P/11S/0F; +8 new); assembleDebug green."
-  - phase: 5
-    notes: "PHASE 5 PROGRESS: Slice 4 (ServerSelectionScreen, seam-defining) DONE. New: ui/serverselection/{ServerSelectionState,ServerSelectionViewModel,ServerSelectionScreen}.kt + 4 contract tests (pure JVM, MockK fakes, TestScope backgroundScope so init collection runs on the test scheduler; Dispatchers.setMain+StandardTestDispatcher alone does NOT drive an externally-injected scope). ViewModel combines ServerRepository.servers + PreferencesRepository.serverConnection; saved-connection wins the selection tie-break (ip+port match); Connect persists typed ServerConnection then emits NavigateToServer. Host: ServerSelectionComposeActivity (plain ComponentActivity) with ServiceLocator resolving Toothpick APPLICATION_SCOPE instances (repos already bound in SerenityModule — no new module); LEANBACK_LAUNCHER re-pointed in AndroidManifest. PURGE: ServerSelectionActivity.kt (199L) + 5 layouts (activity_server_selection, item_server_select_plex/emby, button_server_refresh/manual) + its test class; StringPreference refs 22 → 16 (remaining are AndroidModule providers/core.util — no screen consumers). Suite: 358 passed/11 skipped/0 failed (Phase 4 close 359P/12S/0F; net −1 legacy test vs +4 new); :serenity-app:assembleDebug green. Deferred: ManualServerActivity routing → Phase 6 TvSettings slice (PRD §4.1#3)."
-  - phase: 4
-    notes: "PHASE 4 PROGRESS: Slice 3 (TvClock) DONE. New: ui/views/tvclock/{TvClockState,TvClockViewModel,TvClockScreen,TvClockFrameLayout}.kt + 6 contract tests (pure JVM, injected fake formatter — no Robolectric). ViewModel keeps lastNowMillis so SetFormat/SetTimeZone re-render deterministically against the last tick (wall-clock re-format was the initial RED failure). PURGE: ui/views/TextClock.java (345L) deleted; 4 XML hosts rehosted to TvClockFrameLayout — layout-large/{clock_layout.xml,activity_main.xml (id main_clock kept),video_playback.xml (id time_of_day, visibility=gone kept),layout/movie_custom_actionbar.xml (id textClock)}; verified no programmatic refs to R.id.textClock/main_clock/time_of_day exist. Visual parity (#F0F0F0, Holo.Medium scale→bodyLarge, 10dp end padding) rendered inside TvClockScreen; legacy style/textColor attrs dropped from XML. Wrapper drives ticks externally (attachClock()/tick()/onTimeZoneChanged()) instead of per-view ACTION_TIME_TICK receiver — one lifecycle can drive many clocks; host wiring lands in SPEC-005 (fig removal). Tests: 6 new; full suite 359 passed / 12 skipped / 0 failed (Phase 3 close was 353P/12S/0F); :serenity-app:assembleDebug green."
-  - phase: 3
-    notes: "PHASE 3 PROGRESS: Slice 2 (PosterIndicator) DONE. New: ui/views/posterindicator/{PosterIndicatorState,PosterIndicatorViewModel,PosterIndicatorScreen,PosterIndicatorFrameLayout}.kt + 9 contract tests (pure JVM) + 3 Robolectric wrapper tests. PURGE: AbstractPosterImageViewHolder.toggleProgressIndicator drawing math replaced with delegation to PosterIndicatorFrameLayout (divisor==0 guard preserved); layout-large/poster_indicator_view.xml re-rooted from FrameLayout to us.nineworlds.serenity.ui.views.posterindicator.PosterIndicatorFrameLayout (drop-in — legacy root was already a FrameLayout). Tests: 12 new; full suite 353 passed / 12 skipped / 0 failed (Phase 2 close was 341P/12S/0F)."
-  - phase: 2
-    notes: "PHASE 2 PROGRESS: Task 2.0 Compose Enablement DONE — AGP 9 DSL compileSdk { version = release(37) { minorApiLevel = 2 } } required (string/int compileSdk rejected for minor version; Compose 1.13.x needs compileSdk 37.1+). Slice 1 (StatusOverlay) DONE: StatusOverlayState/ViewModel (MVI, kernel StateDelegateImpl), StatusOverlayScreen (Compose, @Preview), StatusOverlayFrameLayout (ComposeView interop wrapper, ConstraintLayout base); legacy StatusOverlayContract.java/StatusOverlayPresenter.java/StatusOverlayFrameLayout.java purged same-PR; consumers (CategoryVideoPresenter, VideoContentInfoPresenter) rebound to bindContent(). Tests: 9 contract + 2 Robolectric new; full suite 341 passed / 12 skipped / 0 failed (baseline was 332P/12S/0F)."
-  - phase: 2
-    notes: "LEGACY QUIRK PRESERVED: when isPartiallyWatched and isWatched are both set, partial wins (watched indicator suppressed) and progress percent floors at 10% — matches legacy toggleWatchedIndicator/toggleProgressIndicator behavior."
-  - phase: 2
-    notes: "@PREVIEW RENDER GATE (propagated to SPEC-003/004/005 + slice_playbook.md §Verify): compileDebugKotlin green does NOT prove IDE preview renderability. studio_render_compose_preview requires androidx.compose.ui:ui-tooling (debugImplementation) — it generates the ComposeViewAdapter the renderer instantiates. ui-tooling-preview provides only the @Preview annotation. Symptom when missing: 'Missing ComposeViewAdapter unable to render'. Fixed in SPEC-002 Task 2.0: catalog entry androidx-compose-ui-tooling + debugImplementation(libs.androidx.compose.ui.tooling) in serenity-app/build.gradle.kts."
-  - phase: 1
-    notes: "SPEC-002 Phase 1 executed. Kernel verified; baseline counts recorded (serenity-app 332P/12S/0F; serenity-common 16P/0F). Playbook + purge inventory + skill refs written to memory/slice_playbook.md. ADR coverage verifier passed 19/19 across all SPECs."
-  - phase: 1
-    notes: "DEPENDENCY GAP (Phase 2 prerequisite): :serenity-app has no Compose tooling (no compose compiler plugin, no compose deps, no tv-material/coil-compose/compose-ui-test entries in the catalog beyond compose-bom + activity-compose versions) and no turbine dependency despite catalog entry existing. RESOLUTION: Task 2.0 'Compose Enablement' added to SPEC-002 Phase 2 as precondition gate (behavior #0 in TDD inventory); see SPEC-002 Discovery 1.3."
-    evidence: "grep of serenity-app/build.gradle.kts + libs.versions.toml during Phase 1 Task 1.3."
-  - phase: 1
-    notes: "TOOLING (corrected 2026-12-29): An earlier note blamed studio_update_progress_ui for dropping stepId. WRONG — root cause was executor error: UPDATE_STEP calls were emitted without required stepId and status arguments, and INITIALIZE without required taskName/phases/steps (which returned phases=0/steps=0 and wiped the resident task). The tool behaves correctly when given a complete arguments object. Lesson: on tool failure, audit the exact serialized arguments before suspecting the tool."
-  - phase: 1
-    notes: "grep tool requires ABSOLUTE paths (reconfirmed; relative path silently returns 'No matches found'). includeGlobs is the correct glob-filter parameter name."
+    notes: "SPEC-005 Phase 1 (Discovery & Baseline) executed 2026-12-29. Baseline tests verified: :serenity-app (296P/9S/0F), :serenity-common (16P/0F), :emby-lib (11P/0F), :jellyfin-lib (9P/0F). Moxy surface, StringPreference, EventBus, and Leanback usages mapped. TvTheme.kt and TvThemeTest.kt created and verified green. Phase 1 completed."

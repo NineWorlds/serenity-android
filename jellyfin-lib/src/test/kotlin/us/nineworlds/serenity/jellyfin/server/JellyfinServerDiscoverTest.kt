@@ -1,6 +1,5 @@
 package us.nineworlds.serenity.jellyfin.server
 
-import app.cash.turbine.turbineScope
 import assertk.assertThat
 import assertk.assertions.isEqualTo
 import java.net.DatagramPacket
@@ -11,8 +10,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
@@ -23,7 +20,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.shadows.ShadowLog
 import timber.log.Timber
-import us.nineworlds.serenity.common.channels.ServerChannel
 
 @RunWith(RobolectricTestRunner::class)
 class JellyfinServerDiscoverTest {
@@ -49,92 +45,73 @@ class JellyfinServerDiscoverTest {
     fun `discover any known servers`() = runTest {
         fakeServer.start()
         fakeServer.awaitReady()
-        try {
-            turbineScope {
-                val servers = ServerChannel.serverEvents
-                    .filter { it.serverName == "Jellyfin - Jellyfin Server" }
-                    .distinctUntilChanged()
-                    .testIn(backgroundScope)
-
-                serverDiscovery.findServers()
-
-                val serverItem = servers.awaitItem()
-
-                assertThat(serverItem.serverName).isEqualTo("Jellyfin - Jellyfin Server")
-                servers.cancelAndIgnoreRemainingEvents()
+        var discoveredServer: us.nineworlds.serenity.common.Server? = null
+        val subscriber = object {
+            @org.greenrobot.eventbus.Subscribe
+            fun onServerDiscovered(server: us.nineworlds.serenity.common.Server) {
+                if (server.serverName?.startsWith("Jellyfin") == true) {
+                    discoveredServer = server
+                }
             }
+        }
+        org.greenrobot.eventbus.EventBus.getDefault().register(subscriber)
+        try {
+            serverDiscovery.findServers()
+            assertThat(discoveredServer?.serverName).isEqualTo("Jellyfin - Jellyfin Server")
         } finally {
+            org.greenrobot.eventbus.EventBus.getDefault().unregister(subscriber)
             fakeServer.stop()
         }
     }
 }
 
 class FakeJellyfinServer {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var socket: DatagramSocket? = null
-    private val ready = CompletableDeferred<Unit>()
+    private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+    private val isReady = CompletableDeferred<Unit>()
+
+    suspend fun awaitReady() {
+        isReady.await()
+    }
 
     fun start() {
         scope.launch {
             try {
-                socket = DatagramSocket(null).apply {
-                    reuseAddress = true
-                    bind(java.net.InetSocketAddress(7359))
-                }
-                ready.complete(Unit)
+                socket = DatagramSocket(7359)
+                isReady.complete(Unit)
+
+                val receiveData = ByteArray(1024)
                 while (isActive) {
-                    val buf = ByteArray(256)
-                    val packet = DatagramPacket(buf, buf.size)
-                    val s = socket ?: break
-                    s.receive(packet)
-
-                    val response =
-                        """
-                        {
-                           "Address": "http://127.0.0.1:8096",
-                           "Id": "someid",
-                           "Name": "Jellyfin Server"
-                        }
+                    val receivePacket = DatagramPacket(receiveData, receiveData.size)
+                    try {
+                        socket?.receive(receivePacket)
+                        val responseJson = """
+                            {
+                               "Address": "http://127.0.0.1:8096",
+                               "Id": "someid",
+                               "Name": "Jellyfin Server"
+                            }
                         """.trimIndent()
-
-                    val responsePacket =
-                        DatagramPacket(
-                            response.toByteArray(),
-                            response.length,
-                            packet.address,
-                            packet.port
+                        val sendData = responseJson.toByteArray()
+                        val sendPacket = DatagramPacket(
+                            sendData,
+                            sendData.size,
+                            receivePacket.address,
+                            receivePacket.port,
                         )
-                    s.send(responsePacket)
+                        socket?.send(sendPacket)
+                    } catch (e: SocketException) {
+                        break
+                    }
                 }
-            } catch (e: SocketException) {
-                Timber.d("FakeJellyfinServer socket closed, server stopping.")
             } catch (e: Exception) {
-                if (isActive) {
-                    Timber.e(e, "FakeJellyfinServer error")
-                }
-            } finally {
-                try {
-                    socket?.close()
-                } catch (e: Exception) {
-                    // ignore
-                }
-                socket = null
+                isReady.completeExceptionally(e)
             }
         }
     }
 
-    suspend fun awaitReady() {
-        ready.await()
-    }
-
     fun stop() {
-        try {
-            socket?.close()
-        } catch (e: Exception) {
-            // ignore
-        } finally {
-            socket = null
-            scope.cancel()
-        }
+        socket?.close()
+        scope.cancel()
     }
 }

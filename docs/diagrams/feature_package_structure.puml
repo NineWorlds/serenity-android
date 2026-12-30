@@ -50,6 +50,16 @@ package "us.nineworlds.serenity" {
             class BrowseViewModel
             class ImmersiveBrowseScreen <<Composable>>
         }
+        package "ui.details (standalone screen)" {
+            interface VideoDetailsContract
+            class VideoDetailsViewModel
+            class VideoDetailsScreen <<Composable>>
+        }
+        package "ui.playback (standalone screen)" {
+            interface PlaybackContract
+            class PlaybackViewModel
+            class PlaybackScreen <<Composable>>
+        }
         package "ui.compose (empty; sub-component staging)" {
         }
         package "ui.views.tvclock (sub-component, slice)" {
@@ -88,6 +98,8 @@ package "us.nineworlds.serenity" {
             class ServerSelectionComposeActivity <<Activity shell>>
             class SearchComposeActivity <<Activity shell>>
             class MainActivity <<Activity shell>>
+            class VideoDetailsComposeActivity <<Activity shell>>
+            class PlaybackComposeActivity <<Activity shell>>
         }
         package "ui.preferences (compose hosts)" {
             class TvSettingsComposeActivity <<Activity shell>>
@@ -152,6 +164,12 @@ note as N3
   fragments/, widgets/ are frozen (R-007): no relocations,
   deletions happen in the migration phase, enforced by
   LegacyPackageFreezeTest.
+end note
+
+note as N4
+  REMOVED MODULES (ADR-20261228-02):
+  - :subtitle-converter removed in SPEC-004 Phase 3 (R-4)
+  - :serenity-android-common removed in SPEC-002 (R-3)
 end note
 
 ' Dependency relationships

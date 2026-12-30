@@ -9,10 +9,6 @@ plugins {
 }
 
 include ':serenity-app', ':emby-lib', ':serenity-common'
-// Scheduled removal (ADR-20261228-02, Phase 5): subtitle-converter is obsolete
-// once the player slice lands Media3 native subtitle formats. Do not add new
-// consumers.
-include ':subtitle-converter'
 include ':manager'
 include ':jellyfin-lib'
 include ':lint-rules', ':baseline-profile'

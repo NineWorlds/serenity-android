@@ -37,4 +37,12 @@ internal object ServiceLocator {
     val categoryRepository: us.nineworlds.serenity.core.repository.CategoryRepository by lazy {
         scope.getInstance(us.nineworlds.serenity.core.repository.CategoryRepository::class.java)
     }
+
+    val videoRepository: us.nineworlds.serenity.core.repository.VideoRepository by lazy {
+        scope.getInstance(us.nineworlds.serenity.core.repository.VideoRepository::class.java)
+    }
+
+    val vpUtils: us.nineworlds.serenity.ui.util.VideoPlayerIntentUtils by lazy {
+        scope.getInstance(us.nineworlds.serenity.ui.util.VideoPlayerIntentUtils::class.java)
+    }
 }

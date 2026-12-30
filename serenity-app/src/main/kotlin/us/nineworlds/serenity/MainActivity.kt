@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import us.nineworlds.serenity.ui.activity.SearchComposeActivity
 import us.nineworlds.serenity.ui.activity.ServiceLocator
-import us.nineworlds.serenity.ui.activity.leanback.details.DetailsActivity
+import us.nineworlds.serenity.ui.activity.VideoDetailsComposeActivity
 import us.nineworlds.serenity.ui.browse.BrowseEffect
 import us.nineworlds.serenity.ui.browse.BrowseIntent
 import us.nineworlds.serenity.ui.browse.BrowseViewModel
@@ -33,7 +33,7 @@ open class MainActivity : ComponentActivity() {
             .onEach { effect ->
                 when (effect) {
                     is BrowseEffect.NavigateToDetail -> {
-                        val intent = Intent(this, DetailsActivity::class.java).apply {
+                        val intent = Intent(this, VideoDetailsComposeActivity::class.java).apply {
                             putExtra("itemId", effect.item.id())
                             putExtra("videoType", effect.item.getType() ?: "movies")
                         }
