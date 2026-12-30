@@ -120,6 +120,16 @@ Serenity for Android is a media server client for Android (Plex/Emby).
 - Async: Coroutines / Retrofit
 - Testing: MockK / Robolectric
 
+## Commit-Time Lint Gate (Pre-Commit Hook Policy)
+
+Every commit runs an Android Lint change-set gate (`020-lint-violations.py`, dispatched by `multihooks.py`). Policy:
+
+1. **What blocks**: any lint issue of severity **Error or Fatal** whose line range intersects a staged hunk — issue-agnostic, no exceptions by id. The commit is refused (exit 1) and the violations are reported in BLOCKING/ADVISORY sections at `build/reports/lint-staged-violations.txt`.
+2. **What is advisory**: severity **Warning and below**, and anything outside changed lines — never blocks, reported for context.
+3. **`LintWiringRemoved` guard**: removing or breaking the hook wiring (`.git/hooks/multihooks.py`, the `pre-commit` symlink, `.git/hooks/pre-commit.d/020-lint-violations.py`, or the `subHooks` map in `gradle/plugins/git-hooks.gradle.kts`) triggers a synthetic blocking finding. Do not disable the gate.
+4. **Bypass policy**: `git commit --no-verify` exists for **human operators only**. **Agents must NOT use `--no-verify` when committing code.** If the gate blocks a commit, fix the reported lint errors (or, for advisory-only output, confirm the commit normally) and commit again — the bypass is not an agent escape hatch.
+5. **Detekt's home**: detekt has retired from pre-commit (not adopted in this build). Static analysis for JVM modules is covered by the standalone `com.android.lint` plugin on `serenity-common`; CI runs `lintDebug` across all AGP modules via the `lint-check` job.
+
 ## Agent Decision Checklist
 1. **Task Scope**: Is it small/defined?
 2. **Permission**: Received written approval?

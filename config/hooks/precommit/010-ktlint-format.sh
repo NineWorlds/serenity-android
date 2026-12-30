@@ -2,10 +2,16 @@
 #
 # ktlint pre-commit sub-hook (for multihooks.py).
 #
+# DISABLED (SPEC-06 Phase 4, 2026-12-30): NOT distributed by
+# gradle/plugins/git-hooks.gradle.kts — no ktlint Gradle plugin is applied in
+# this build (formatting is Spotless, which has no staged-subset mode), so
+# the :$module:ktlintFormat invocations below have no task to call and the
+# MODULES list (core:* / jvm:* / features:*) is stale for the current tree.
+# Keeping this file for re-enable when the ktlint plugin lands; see the
+# subHooks comment in git-hooks.gradle.kts.
+#
 # Adapted from the ktlint-gradle-plugin's generated pre-commit hook
-# (https://github.com/jlleitschuh/ktlint-gradle, Apache-2.0). Installed by
-# gradle/plugins/git-hooks.gradle.kts into .git/hooks/pre-commit.d/ and
-# executed by multihooks.py with the repo root as the working directory.
+# (https://github.com/jlleitschuh/ktlint-gradle, Apache-2.0).
 #
 # Formats only Kotlin files (.kt/.kts) staged for the commit, then re-stages
 # any file the formatter rewrote. Unstaged work is temporarily pulled out of

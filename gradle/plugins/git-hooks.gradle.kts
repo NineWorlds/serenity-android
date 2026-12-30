@@ -42,9 +42,19 @@ val multihooksSource: File = rootProject.file("config/hooks/multihooks.py")
  * Sub-hooks to distribute into "<hook>.d/" directories next to the multihook
  * symlinks. Each entry runs when git fires that hook (alphabetically, among
  * any other executable sub-hooks present).
+ *
+ * DISABLED (SPEC-06 Phase 4 deviation, 2026-12-30): 010-ktlint-format.sh is
+ * NOT mapped. No ktlint Gradle plugin is applied in this build — formatting
+ * is Spotless's (com.diffplug.spotless), which formats fixed target sets and
+ * has no staged-file-subset mode, so the hook's
+ * `:$module:ktlintFormat -PinternalKtlintGitFilter=...` invocation has no
+ * task to call and its core:* / jvm:* / features:* module list is stale.
+ * Mapping it would refuse every commit on task-not-found. The script is kept
+ * at config/hooks/precommit/010-ktlint-format.sh untouched; re-enable here
+ * when the ktlint plugin lands. Until then lint (020) analyzes the content as
+ * staged, unformatted.
  */
 val subHooks: Map<String, File> = mapOf(
-    "pre-commit.d/010-ktlint-format.sh" to rootProject.file("config/hooks/precommit/010-ktlint-format.sh"),
     "pre-commit.d/020-lint-violations.py" to rootProject.file("config/hooks/precommit/020-lint-violations.py")
 )
 

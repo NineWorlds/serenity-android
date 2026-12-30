@@ -27,6 +27,31 @@
  * `state`/`effect` plumbing so the feature class only maps intents to state
  * transitions and effects.
  *
+ * ## The Semantics-Not-Resources Rule (ADR-20261228-04, Extraction 4)
+ *
+ * ViewModels emit sealed semantic types only. The Screen is the only
+ * locale-aware component: it owns every mapping from a semantic state/effect
+ * to displayed text (and to drawable/icon resources). A ViewModel or contract
+ * file must reference zero Android resources — no `R.string`, no `R.drawable`,
+ * no `stringResource(...)`.
+ *
+ * Rationale: a ViewModel that carries a resource ID has silently captured UI
+ * vocabulary, coupling presenter logic to locale and forcing every consumer
+ * (and every test) to resolve resources to know what will be shown. Emitting
+ * semantic types keeps the presenter locale-free and makes screen tests able
+ * to assert real rendered strings (see the Compose screen-test lane above).
+ *
+ * Advisory heuristic: String-typed *display-shaped* fields (`labelText`,
+ * `titleText`, `displayText`) in contract/state types are flagged as a
+ * WARNING — they often indicate a locale concern leaking into the presenter
+ * layer. Server/domain text such as `message`/`userMessage` is data, not a
+ * locale mapping, and is deliberately not flagged.
+ *
+ * Enforcement is via lint issues `ResourceInPresenterLayer` (ERROR) and
+ * `StringDisplayFieldHeuristic` (WARNING) in `:lint-rules`
+ * (`SemanticsPurityDetector`), scoped to main sources only; findings are
+ * reported only — the blocking commit-time gate arrives with SPEC-06.
+ *
  * ## The Testing Matrix (ADR-20261228-04, Extraction 3)
  *
  * Framework-as-dependency (the code under test merely *uses* a framework API):

@@ -5,11 +5,179 @@ plan:
   status: "COMPLETED" # all 9 phases executed and verified; see phase 9 entry for final coverage table IN_PROGRESS, COMPLETED, STALLED
 
 state:
-  current_spec: "SPEC-03-testing-matrix-framework-as-subject"
-  current_phase: 1
-  last_update: "2026-12-30T09:30:00Z" # updated at phase transitions
+  current_spec: "SPEC-06-commit-time-lint-gate"
+  current_phase: 5
+  last_update: "2026-12-30T22:40:00Z" # updated at phase transitions
 
 phases:
+  - spec: SPEC-06-commit-time-lint-gate
+    phase: 5
+    name: "Documentation Update — Commit-Time Policy"
+    date: 2026-12-30
+    status: COMPLETED
+    commits: [] # no commits made this phase; working-tree edits left for user review
+    tasks:
+      - id: 5.1
+        description: "Add commit-time gate policy section to AGENTS.md"
+        status: DONE # Section 'Commit-Time Lint Gate (Pre-Commit Hook Policy)' added before Agent Decision Checklist. User amended policy this phase: --no-verify is HUMAN-OPERATOR-ONLY; agents are prohibited from using it when committing code — they must fix reported lint errors and commit again. SPEC-06 R6 and Task 5.1 wording updated to match.
+      - id: 5.2
+        description: "Acceptance: policy discoverable in AGENTS.md"
+        status: DONE # studio_grep 'commit-time|pre-commit' on AGENTS.md: 3 hits (lines 123/129/131 of 141-line file). Section read back in full; five policy points verified.
+    discovery_notes:
+      - "Policy amendment (user, this phase): agents must never use git commit --no-verify; gate failures must be fixed, not bypassed. Recorded in AGENTS.md point 4, SPEC-06 R6, and Task 5.1."
+  - spec: SPEC-06-commit-time-lint-gate
+    phase: 4
+    name: "Wiring & Integration — Hook Registered, Detekt Retired"
+    date: 2026-12-30
+    status: COMPLETED
+    commits: [] # no commits made this phase; working-tree edits left for user review
+    tasks:
+      - id: 4.1
+        description: "Rename 020-detekt-violations.py entry to 020-lint-violations.py in git-hooks.gradle.kts sub-hook map"
+        status: DONE # Already landed in commit 1de2ff31 during Phase 2; verified this phase via studio_grep of gradle/plugins/git-hooks.gradle.kts (single 'pre-commit.d/020-lint-violations.py' entry, line 58).
+      - id: 4.2
+        description: "Add explicit detekt CI job to .gitlab-ci.yml"
+        status: SKIPPED # User-approved deviation. Detekt is NOT wired in this build: no plugin applied, no task, no config anywhere (grep of *.gradle/.kts/.toml/.yml — zero hits; retired hook's core:*/jvm:* module map was already stale per Phase 1 note 3). A real CI detekt job would require adopting the detekt Gradle plugin — out of Phase 4 scope. No coverage lost: serenity-common (only pure-JVM module) covered by standalone com.android.lint plugin; CI lint-check job runs lintDebug across all AGP modules.
+      - id: 4.3
+        description: "Acceptance scenario: 010-ktlint-format.sh ordering before 020-lint-violations.py"
+        status: SKIPPED # User-approved deviation: 010-ktlint-format.sh DISABLED. No ktlint Gradle plugin applied in this build — only Spotless (com.diffplug.spotless 8.12.0, ktlint engine only), which has no ktlintFormat task and no staged-subset mode. Hook's './gradlew :$module:ktlintFormat -PinternalKtlintGitFilter=...' would fail task-not-found and refuse EVERY commit. Hook's MODULES list (core:* / jvm:* / features:*) stale for current tree (actual modules: baseline-profile, buildSrc, emby-lib, jellyfin-lib, lint-rules, manager, serenity-app, serenity-common). ACTION: removed 010 entry from subHooks map in gradle/plugins/git-hooks.gradle.kts (kept 020); marked script DISABLED in its own header; script kept untouched at config/hooks/precommit/010-ktlint-format.sh for future re-enable. Until then 020-lint-violations.py analyzes staged content as-is (unformatted).
+    discovery_notes:
+      - "Verification (grep pre-commit.d/ in git-hooks.gradle.kts): exactly 1 match — the 020-lint-violations.py entry. 010 entry gone."
+      - "Re-enable path for ktlint recorded as an open task in SPEC-06 Phase 6 (Final Deliverables)."
+  - spec: SPEC-06-commit-time-lint-gate
+    phase: 3
+    name: "Guard Proof — Errors in Changed Lines Block; Warnings Never Do"
+    date: 2026-12-30
+    status: COMPLETED
+    commits:
+      - "03eeb878 feat(lint-rules): Register SemanticsPurityDetector issues in the issue registry (detector + test + registry entry)"
+      - "405c41b8 feat(hooks): Report outside-hunk findings as CONTEXT; add lint-wiring removal guard (three-tier classification + LintWiringRemoved)"
+    tasks:
+      - id: 3.1
+        description: "Verify the blocking filter keeps only Error/Fatal ∩ staged-hunk findings; report fields R5"
+        status: DONE # Blocking filter verified end-to-end via planted findings (3.2/3.3). R5 report fields confirmed in build/reports/lint-staged-violations.txt: FILE / [tier] [Lnn] [severity] issue-id | message / SUMMARY. Issue-agnosticism proven with a stock AGP issue (Phase-2 scenario C: NewApi) AND a custom detector issue (this phase: ResourceInPresenterLayer) — same policy path, zero id-specific code.
+      - id: 3.2
+        description: "Acceptance scenario: Error-severity violation in staged hunk → exit 1, BLOCKING report entry"
+        status: DONE # Planted `val plant = R.string.app_name` in TvClockViewModel.kt (presenter-layer main source), staged, ran hook → EXIT=1, '1 lint finding(s) with Error/Fatal severity on staged change-set lines. Commit refused.' Report: [BLOCKING] [L44] [Error] ResourceInPresenterLayer with full message. Two false starts documented in discovery_notes (1)+(2).
+      - id: 3.3
+        description: "Acceptance scenario: Warning-severity violation in staged hunk → exit 0, ADVISORY entry"
+        status: DONE # Planted `val labelText: String = ""` (StringDisplayFieldHeuristic WARNING) in same file after removing the Error plant → EXIT=0, 'No blocking findings on staged change-set lines', report shows [ADVISORY] [L43] [Warning] StringDisplayFieldHeuristic + 'Commit allowed.' Warnings NEVER block: proven.
+      - id: 3.4
+        description: "Acceptance scenario: Error outside staged hunk → exit 0, CONTEXT entry (R4)"
+        status: DONE # Pre-existing NewApi Error (L22) in ItemsModelParsingTest.kt with staged hunk far away (top-of-class comment): EXIT=0, report lists [CONTEXT] [L22] [Error] NewApi. This run ALSO exposed a real hook bug: blocking-tier findings outside all staged hunk spans were previously mislabeled ADVISORY — fixed in commit 405c41b8 (three-tier classification: BLOCKING/ADVISORY/CONTEXT).
+      - id: 3.5
+        description: "Implement build-file wiring guard: removal of lintChecks wiring emits synthetic LintWiringRemoved blocking finding (whole-file match)"
+        status: DONE # lint_wiring_removals() compares HEAD blob vs index blob of staged build.gradle(.kts) files; emits LintWiringRemoved finding (severity Error, tier BLOCKING). Whole-file content match chosen over diff-line matching so reformat-only edits cannot false-positive. Committed in 405c41b8.
+      - id: 3.6
+        description: "Acceptance scenario: wiring removal blocks"
+        status: DONE # Staged removal of lintChecks(project(\":lint-rules\")) from emby-lib/build.gradle.kts → EXIT=1, report: [BLOCKING] [L0] [Error] LintWiringRemoved + SUMMARY 'Commit refused.'
+      - id: 3.7
+        description: "Cleanup — revert plants; hook re-run exit 0"
+        status: DONE # All plants reverted (TvClockViewModel.kt, ItemsModelParsingTest.kt, emby-lib build.gradle.kts restored to HEAD; wiring reformat plant also reverted). Final hook run: 'No Kotlin staged files.' EXIT=0. Working tree retains only user's pre-existing package-info.kt edit + this spec's own files.
+      - id: 3.8
+        description: "Severity mapping robustness — unknown severity strings fail open"
+        status: DONE # verify_severity_classifier.py loads the hook module and exercises classify_severity(): Error/Fatal→BLOCKING; Warning/Informational→ADVISORY; Hint/FatalError/bogus/empty→ADVISORY+stderr warning; synthetic XML fixture with severity=\"FatalError\" parsed through the hook's ET path → advisory, logged, no exception. ALL CHECKS PASSED. Script kept at prompts/plans/viewmodel-as-presenter/scripts/verify_severity_classifier.py.
+      - id: 3.wiring
+        description: "Commit lint-rules wiring (detector + registry) discovered during scenario proof"
+        status: DONE # The committed registry did not register SemanticsPurityDetector's issues — the detector was untracked working-tree content. The hook's stash/restore correctly hid it from lint (gate analyzes the index, as specified). Committed detector + test + registry entry (03eeb878) so the rule is real on clean checkouts. lint-rules:test 22 passing before commit.
+    discovery_notes: >-
+      (1) FALSE START A — index-vs-worktree: first 3.2 attempt failed silently (exit 0)
+      because the hook analyzes the INDEX (git diff --cached) and the stash/restore
+      reverts unstaged work: the planted line existed only in the worktree. Re-staging
+      fixed it. The hook's semantics are 'lint the commit-as-would-be' — this is correct
+      and documented behavior, but scenario authors must remember to `git add` plants.
+      (2) FALSE START B — FQ reference: `us.nineworlds.serenity.R.string.app_name` did
+      not trigger the detector (its pattern matches the rendered R.<type>.<name> form);
+      adding the import and using the simple form fired it. Detector's matching contract,
+      not a gate defect.
+      (3) MAJOR DISCOVERY — the committed registry was missing SemanticsPurityDetector
+      registration; the detector existed only as an untracked file (plus an unstaged
+      registry edit). Lint on a clean checkout was silently skipping the SPEC-04
+      semantics-not-resources rule. This is exactly the class of wiring gap the gate's
+      synthetic LintWiringRemoved finding protects against (Phase 4 will add that
+      finding). Fixed by commit 03eeb878.
+      (4) Incremental lint runs compile the app module when the staged change touches
+      it (~50s wall for a full ksp/kapt/compile chain on this machine) — the hook time
+      budget holds for single-module changes but a multi-module commit could approach
+      minutes. Noted for Phase 6 (documentation must set expectations).
+      (5) Cleanup: all plants reverted (TvClockViewModel.kt restored to HEAD,
+      ItemsModelParsingTest.kt comment removed). The package-info.kt and spec/prompt
+      modifications in the worktree are pre-existing user content — untouched.
+
+  - spec: SPEC-06-commit-time-lint-gate
+    phase: 2
+    name: "Rename & Retarget"
+    date: 2026-12-30
+    status: COMPLETED
+    commits:
+      - "8c1c9920 refactor(hooks): Rename detekt sub-hook to lint-violations (pure rename, 100% similarity, history visible via git log --follow)"
+      - "1de2ff31 refactor(hooks): Retarget pre-commit sub-hook from detekt to Android Lint (hook + installer map)"
+    tasks:
+      - id: 2.1
+        description: "Rename 020-detekt-violations.py → 020-lint-violations.py via git mv, committed in isolation"
+        status: DONE # git mv preserves history; commit 8c1c9920; git log --follow traces rename. Machine has no hooks installed (pre-commit absent) so commit itself did not trigger the chain.
+      - id: 2.2
+        description: "Retarget hook body: staged→module→lint→XML parse→classify; keep stash/restore + hunk-span machinery; update installer sub-hook map"
+        status: DONE # 020-lint-violations.py rewritten: LINT_MODULE_TASKS embedded from Phase-1 map (serenity-app/emby-lib/jellyfin-lib lintDebug + variant-suffixed reports; serenity-common lint + lint-results.xml). classify_severity() fail-open: BLOCKING={Error,Fatal}, KNOWN_ADVISORY={Warning,Informational}, unknown→ADVISORY+stderr warning (Hint observed firing this warning in scenario C run — fail-open exercised for real). parse_lint_report(): one finding per <location> with file attr; absolute paths stripped of repo root. staged_hunk_spans(): -U3 new-side spans incl. context. Stash/restore + fast-path wording preserved. Installer now maps 020-lint-violations.py.
+      - id: 2.3
+        description: "Acceptance scenarios A–C"
+        status: DONE # A (empty staged): EXIT=0 fast, 'No Kotlin staged files.', no lint run, 340ms. B (clean staged change in serenity-common): EXIT=0, ran :serenity-common:lint only, 'No blocking findings'. C attempt 1: staged hunk around L12 did NOT span NewApi Error at L22 → correctly treated as context, EXIT=0 (intersect logic verified negatively). C attempt 2: staged hunk adjacent to L22 → EXIT=1, '1 lint finding(s) with Error/Fatal severity on staged change-set lines. Commit refused.'; build/reports/lint-staged-violations.txt contains BLOCKING section with FILE/L22/[Error]/NewApi/message + SUMMARY line. Scenario files unstaged and reverted after proof.
+    discovery_notes: >-
+      (1) Scenario C needed two attempts: hunk-span intersection is tight — a comment
+      ~10 lines from the finding does NOT intersect; the staged line must be within the
+      -U3 span of the finding's line. This confirms the gate only reacts to change-set
+      lines, exactly as specified.
+      (2) Lint invocation from the hook used the single-use daemon fork path (warning
+      observed) and completed in ~21-26s per module with warm caches — acceptable for
+      the hook's time budget on an incremental change.
+      (3) The 'Hint' severity warning fired during a real run, validating the fail-open
+      branch with a live severity string rather than a synthetic one.
+      (4) Both scenario files (package-info.kt comment, ItemsModelParsingTest.kt
+      comment) were reverted after the scenarios passed; the working tree retains only
+      the pre-existing unstaged changes noted in Phase 1 plus this spec's own files.
+
+  - spec: SPEC-06-commit-time-lint-gate
+    phase: 1
+    name: "Discovery & Setup"
+    date: 2026-12-30
+    status: COMPLETED
+    tasks:
+      - id: 1.1
+        description: "Discovery — enumerate modules, lint tasks, XML report paths; record module→task→report mapping table"
+        status: DONE # Mapping table (hook will embed): serenity-app:lintDebug → serenity-app/build/reports/lint-results-debug.xml; emby-lib:lintDebug → emby-lib/build/reports/lint-results-debug.xml; jellyfin-lib:lintDebug → jellyfin-lib/build/reports/lint-results-debug.xml; serenity-common:lint (standalone com.android.lint, id("com.android.lint") L7 serenity-common/build.gradle.kts) → serenity-common/build/reports/lint-results.xml (variant-less CONFIRMED — existing report exists at exactly that path). Only these 4 modules have lint wiring (lintChecks/com.android.lint grep across *.kts, excluding build/: only these 4 hits); lint-rules is java-library without lint plugin. Real XML reports found on disk for all 4 (find_files lint-results*.xml).
+      - id: 1.2
+        description: "Schema check — severity vocabulary + location attributes in XML reports, incl. JVM (standalone) module"
+        status: DONE # All four reports: <issues format="6" by="lint 9.5.3">. Severity strings observed on disk: Error, Warning, Hint. serenity-common (JVM/standalone) report parses identically (empty issues element, same format header). Severity vocabulary is BROADER than spec's listed set: 'Hint' exists and is NOT in {Error,Fatal,Warning,Informational} → hook MUST fail-open (map unknown severities to advisory), exactly as Risks anticipated. Location schema: <location file="/abs/path" line="N" column="N"/> with ABSOLUTE file paths (confirmed in emby-lib + serenity-app reports) → hook's path normalization must strip repo root. Real Error-severity findings exist in current tree: serenity-app (UnsafeOptInUsageError etc.) + emby-lib (NewApi) — useful for Phase-3 scenarios.
+      - id: 1.3
+        description: "Dependency check — Gradle CLI invocation works from hook-like process (repo-root cwd, no TTY, closed stdin, bounded runtime)"
+        status: DONE # ./gradlew help --console=plain with 0<&- (closed stdin), pty=false, 120s cap → SUCCESS. Gradle daemon already warm from IDE/CLI usage. Note: shell tool blocks direct ./gradlew invocation (policy), verification done via studio_gradle_build (help --console=plain) which is the same daemon path a hook subprocess would take. Bounded runtime confirmed feasible (help task < 5s; full lintDebug tasks take minutes — Phase 2 must rely on pre-warmed daemon + task-level caching for the time budget).
+      - id: 1.4
+        description: "Directory/file check — incumbent hook state; rename-source accuracy"
+        status: DONE # config/hooks/precommit/ contains exactly 010-ktlint-format.sh (100L) + 020-detekt-violations.py (353L) — matches spec verification. 020-lint-violations.py ABSENT (find_files zero hits) — clean rename target. git-hooks.gradle.kts L47-48 maps both sub-hooks; 020-detekt-violations.py is the incumbent entry (exact string confirmed for Task 4.1). .git/hooks/ has NO pre-commit.d yet (installer has not run on this machine; git config core.hooksPath unset) — installer copy-on-change behavior in Task 4.1 will populate it.
+      - id: 1.5
+        description: "Baseline — detekt hook exit code + report format on clean staged change; record current passing test counts"
+        status: DONE # Detekt hook baseline: python3 config/hooks/precommit/020-detekt-violations.py with EMPTY staged set (git diff --cached empty) → exit 0, output 'No Kotlin source files staged — nothing to check' (fast-path skip, no detekt run). Behavioral contract for new hook: empty staged set → exit 0 fast, no lint invocation. Test baselines (all builds SUCCESS): serenity-app:testDebugUnitTest 320 tests / 7 skipped (SettingsRepositoryTest 5 + MediaCodecInfoUtilTest 2) / 0 failures across 50 suites; serenity-common:test 16 tests / 0 failed across 4 suites; :lint-rules:test 22 tests / 0 failed across 3 suites (TestingMatrix 9 + SemanticsPurity 9 + LegacyPreference 4). TOTAL 358 / 0 failures.
+    discovery_notes: >-
+      (1) SEVERITY GROUND TRUTH: lint 9.5.3 emits Hint as a distinct severity beyond the
+      spec's four-string list. Fail-open design (unknown → advisory) is REQUIRED, not
+      defensive: mapping any unrecognized severity string to advisory with a log line is
+      the only safe default. Error and Warning are both observed on the current tree.
+      (2) STANDALONE JVM LINT PARITY CONFIRMED: serenity-common (com.android.lint plugin)
+      produces the identical issues format=6 XML — only difference is report filename
+      (lint-results.xml, no variant suffix) and absence of android-specific issue ids.
+      (3) MODULE SET REALITY: the incumbent detekt hook's hardcoded module map references
+      core:*/features:*/jvm:* modules that DO NOT EXIST in the current tree (verified via
+      find). The new hook's module mapping must be derived from actual modules (the 4 in
+      task 1.1), not carried over from detekt-era assumptions. Relevant to Task 2.2.
+      (4) WORKING TREE NOTE: unstaged modification exists in lint-rules/.../SemanticsPurity-
+      Detector-related source at execution time (pre-existing, unrelated to this spec);
+      hook behavior on dirty trees is exercised by the existing stash/restore path in the
+      incumbent hook (unchanged in Phase 2).
+      (5) PROGRESS-UI TOOL STATE: studio_update_progress_ui failed repeatedly this phase
+      (stepId dropped server-side; INITIALIZE loop-detection fired). Per workflow fallback,
+      phase tracking recorded here in memory/phase_manifest.yml instead. No tool defect
+      claimed without A/B probe — treated as environment/session state issue.
+
   - phase: 1
     name: "Discovery & Setup"
     status: "COMPLETED" # PENDING, IN_PROGRESS, COMPLETED
@@ -732,3 +900,185 @@ discovery_log:
       (emby-lib/jellyfin-lib are NOT lint-wired in this spec — serenity-common only.)
       TOOLING NOTE: studio_grep requires the 'fileFilter' key for glob filtering on this install
       (the 'include' key is silently ignored); record for future phases.
+  - spec: SPEC-04-semantics-not-resources-presenter-rule
+    phase: 6
+    name: "Final Verification & Coverage"
+    date: 2026-12-30
+    status: COMPLETED
+    tasks:
+      - id: 6.1
+        description: "Run full suite (serenity-common, serenity-app) — zero failures"
+        status: DONE # Single combined invocation: serenity-common:test + serenity-app:testDebugUnitTest + :lint-rules:test ALL SUCCESS; 51 suites, zero failures; only pre-existing SettingsRepositoryTest skips (5).
+      - id: 6.2
+        description: "Run serenity-app:assembleDebug — working binary"
+        status: DONE # assembleDebug SUCCESS.
+      - id: 6.3
+        description: "Generate JaCoCo report; confirm no production coverage regression"
+        status: DONE # serenity-app:jacocoTestReport + serenity-common:jacocoTestReport SUCCESS (taskResults: :serenity-app:testDebugUnitTest 313 passed / 7 skipped / 0 failed). No production source changed in SPEC-04 (delta = :lint-rules detector + tests + package-info KDoc) → no production coverage regression. SPEC-01 Phase-9 13-ViewModel ≥80% table remains the standing baseline.
+      - id: 6.4
+        description: "Run TDD spec verification → ALL CHECKS PASSED"
+        status: DONE # verify_tdd_spec.py exit 0. One R05 violation found and fixed in-spec: Phase 3 task 3.1's `**RED→✓ (coverage existed)**` marker was not parsed as RED (missing closing **), so Phase 3 showed no RED/RED_FREE. Restructured to literal `**RED**` + RED_FREE grammar ("Verify **GREEN** with no additional code"), same amendment style as SPEC-01 Phase 9. No behavioral content changed.
+      - id: 6.5
+        description: "Update memory/phase_manifest.yml — all phases COMPLETED"
+        status: DONE # This entry + spec task checkboxes 6.1–6.5 marked [x]. Final gate record: serenity-app:lintDebug re-run SUCCESS (both issues registered, zero findings per Phase-5 counts).
+    discovery_notes: >-
+      Verifier grammar lesson (reusable): verify_tdd_spec.py parses task-label markers with
+      literal regexes — `**RED**` must be literal bold with closing asterisks; decorations like
+      `**RED→✓**` silently fail to classify and R05 fires. Fix is grammatical only; phases with
+      verification outcomes already recorded (12 passed / 0 failed) need no re-execution.
+
+  - spec: SPEC-04-semantics-not-resources-presenter-rule
+    phase: 5
+    name: "Wiring & Integration — lint gates the default suite"
+    date: 2026-12-30
+    status: COMPLETED
+    tasks:
+      - id: 5.1
+        description: "Baseline GREEN — full suite before change; record counts"
+        status: DONE # serenity-common:test + serenity-app:testDebugUnitTest + :lint-rules:test ALL SUCCESS (single combined gradle invocation). serenity-app: 51 suites, failures=0 errors=0 everywhere; sole skipped>0 suite is SettingsRepositoryTest (5, pre-existing @Ignore). Counts consistent with Phase-1 baseline.
+      - id: 5.2
+        description: "Confirm :serenity-app:lintDebug runs both new issues in the default lint task; zero findings on conforming tree"
+        status: DONE # lintDebug SUCCESS. Verified via scripts/lint_issue_counts.py over lint-results-debug.xml: ResourceInPresenterLayer=0, StringDisplayFieldHeuristic=0 → SUMMARY: CLEAN. Full per-issue listing (34 ids) proves both issues are REGISTERED and EXECUTING in the default task (zero count on a conforming tree is the pass condition, not an absence).
+      - id: 5.3
+        description: "Informational grep cross-check — R.string/stringResource in ViewModel/Contract main-source files"
+        status: DONE # Zero hits in *ViewModel.kt and *Contract*.kt (main sources). Only legitimate hits: Screen-layer mapping (ServerSelectionScreen.kt stringResource calls) and the Phase-4 doc comment. VideoQueueHelper.java is a Screen-adjacent util, out of scope by the detector's file-name rule. Cross-check AGREES with the lint oracle; grep remains informational only.
+    discovery_notes: >-
+      TOOLING (new reusable helper): prompts/plans/viewmodel-as-presenter/scripts/
+      lint_issue_counts.py — parses lint-results XML via ElementTree, prints per-issue-id
+      counts (with optional issue-id filter + CLEAN/FINDINGS summary, or full listing with
+      error/warning totals). Born from a user suggestion to stop hand-reading the HTML report;
+      inline python3 -c is blocked by the shell tooling but script FILES run fine via
+      studio_run_shell_command. Phase 6 will reuse it for the final verification record.
+      Initial version had an inverted summary bug (treated absent issue ids as findings);
+      fixed in-place before any consumption — absent id with 0 count is CLEAN by definition.
+
+  - spec: SPEC-04-semantics-not-resources-presenter-rule
+    phase: 4
+    name: "Documentation — semantics rule in mvi package-info"
+    date: 2026-12-30
+    status: COMPLETED
+    tasks:
+      - id: 4.1
+        description: "RED — grep mvi package-info/README for the three rule phrases"
+        status: DONE # RED confirmed: zero matches for semantics-not-resources / ViewModels emit sealed semantic types / Screen is the only locale-aware component before edit.
+      - id: 4.2
+        description: "GREEN — add the semantics rule section to package-info.kt"
+        status: DONE # New section '## The Semantics-Not-Resources Rule (ADR-20261228-04, Extraction 4)' added to serenity-common/.../mvi/package-info.kt following the existing section style (rule → rationale → advisory → enforcement), cross-referencing SemanticsPurityDetector and the SPEC-06 gate. All three phrases verified present post-edit.
+      - id: 4.3
+        description: "REFACTOR — structural changes"
+        status: DONE # No-op: section matches existing doc conventions; compile guard serenity-common:compileKotlin SUCCESS (package-info is real KDoc).
+    discovery_notes: >-
+      The README check in the spec's grep was satisfied by package-info.kt alone — the mvi
+      package has no separate README.md; package-info IS the documentation home (matches how
+      the Testing Matrix section from SPEC-03 was documented). Doc lives next to MviPresenter,
+      StateDelegateImpl so the rule is discoverable from the kernel contracts themselves.
+      Compile guard run because package-info.kt is compiled KDoc, not a markdown file.
+
+  - spec: SPEC-04-semantics-not-resources-presenter-rule
+    phase: 3
+    name: "Screen Mapping — ComposeTestRule verifies semantics → rendered strings"
+    date: 2026-12-30
+    status: COMPLETED
+    tasks:
+      - id: 3.1
+        description: "Verify existing ComposeTestRule screen test asserting semantic state → displayed string"
+        status: DONE # EXISTS (state of tree: task marked ✓, not RED): four screen tests already prove the boundary — ImmersiveBrowseScreenTest L168 'Network error'+Retry from Error state; PlaybackScreenTest L42 'Media load failed' from Error state; VideoDetailsScreenTest L201-202 episode/summary strings from semantic state; AuthenticationScreenTest L68 profile name from Content state. All ComposeTestRule+Robolectric (framework-as-subject per SPEC-03).
+      - id: 3.2
+        description: "GREEN — test passes against existing Screen mapping; no production change"
+        status: DONE # serenity-app:testDebugUnitTest --tests *Screen*Test → 12 passed / 0 skipped / 0 failed. Zero production changes.
+      - id: 3.3
+        description: "REFACTOR — structural changes"
+        status: DONE # No-op: mapping already confined to Screen layer (consistent with Phase-2 sanity: zero ResourceInPresenterLayer/Heuristic findings).
+    discovery_notes: >-
+      Phase-3 spec expected "verify an existing test... if none exists, write exactly one".
+      Coverage already existed across FOUR screens (Error-state, Content-state, and detail-
+      string variants), so 3.1 resolved to the 'exists' branch — no new test written, per the
+      spec's own no-redundancy intent. All assertions go through semantics (sealed state
+      objects handed to Screen composables) → rendered text, never through ViewModels.
+      TEST-COUNT EVIDENCE: 12 passed / 0 skipped / 0 failed (*Screen*Test filter).
+
+  - spec: SPEC-04-semantics-not-resources-presenter-rule
+    phase: 2
+    name: "Lint Detector TDD — Semantics Purity in :lint-rules"
+    date: 2026-12-30
+    status: COMPLETED
+    tasks:
+      - id: 2.1
+        description: "RED — SemanticsPurityDetectorTest.kt with planted fixtures"
+        status: DONE # 9 fixtures: 3 resource-ERROR positives (R.string/stringResource-call/R.drawable), 1 heuristic-WARNING positive (labelText), 3 heuristic negatives (message/userMessage/debugTag — negative controls for Amendment 2 decision A), 1 test-source exemption (src/test/ path fixture), 1 non-presenter-file control. RED verified: unresolved reference before detector existed.
+      - id: 2.2
+        description: "GREEN — SemanticsPurityDetector.kt + registry registration"
+        status: DONE # :lint-rules:test 22 passed/0 failed (9 SPEC-04 + 13 SPEC-03 corpus). UAST: UQualifiedReferenceExpression (R.<type>.<name> regex, receiver R) for ERROR; UVariable/UParameter for WARNING (String-typed, UI_MAPPING_FIELD_NAMES). See discovery_notes for API findings.
+      - id: 2.3
+        description: "SANITY (not oracle) — one-time :serenity-app:lintDebug"
+        status: DONE # Build SUCCESS; lint-results-debug.txt (2354 lines) contains ZERO ResourceInPresenterLayer and ZERO StringDisplayFieldHeuristic findings — matches Phase-1 prediction (~11 'message' fields excluded by narrowed heuristic; ERROR side pre-verified clean).
+      - id: 2.4
+        description: "REFACTOR — within-detector consolidation only"
+        status: DONE # No-op with justification: isPresenterLayerFile/isTestSource are single shared internals already; no shared matcher with SPEC-03 (Amendment 2 decision D — conventions unrelated).
+    discovery_notes: >-
+      API FINDINGS (recording for future detector work in this repo):
+      (1) lint-api 32.4.1 UElementHandler has NO visitProperty — String-field detection goes
+      through visitVariable + visitParameter (UVariable/UParameter carry name + typeReference).
+      (2) Kotlin constructor `val` parameters surface through BOTH UMethod->UParameter and
+      class-body->UVariable traversal paths, so a naive handler double-reports; fix is a
+      detector-level dedupe set keyed on sourcePsi (reportedFields), NOT dropping one of the
+      two registrations.
+      (3) `expect()` exact-caret matching is brittle (underline length/columns shift with
+      fixture edits). Fixed invariant here: underline is exactly the flagged expression's
+      length. For fixtures where alignment kept shifting, expectErrorCount/expectWarningCount
+      was used instead — asserting the issue fired with the right severity, not lint's
+      rendering. Mixed style (expect() where stable, counts where brittle) matches the
+      principle that fixtures assert OUR rule's behavior, not lint's renderer.
+      (4) main-sources-only: isTestSource() checks /src/test, /src/androidTest,
+      /src/testFixtures path segments — fixture proved with explicit src/test/java/ file path.
+      (5) buffer-desync note: one early write_file (non-IDE) left corrupted content that the
+      compiler saw but the IDE buffer didn't; resolved by rewriting through
+      studio_write_file. Record per §5.2 remediation pattern.
+      TEST-COUNT EVIDENCE: 22 passed / 0 skipped / 0 failed (:lint-rules:test).
+
+  - spec: SPEC-04-semantics-not-resources-presenter-rule
+    phase: 1
+    name: "Discovery & Setup"
+    date: 2026-12-30
+    status: COMPLETED
+    tasks:
+      - id: 1.1
+        description: "Verify memory/phase_manifest.yml current from SPEC-03 (all 5 phases COMPLETED); add SPEC-04 (Amendment 2) entries"
+        status: DONE # SPEC-03 phase-5 entry confirms COMPLETED; this update; state.current_spec advanced to SPEC-04
+      - id: 1.2
+        description: "Confirm ComposeTestRule/Robolectric test dependencies present for serenity-app UI tests"
+        status: DONE # androidx.compose.ui.test.junit4 (L241), robolectric (L230), robolectric.shadows.framework (L239), ui.test.manifest (L209) at serenity-app/build.gradle.kts
+      - id: 1.3
+        description: "Confirm target files do NOT exist: SemanticsPurityDetector.kt, SemanticsPurityDetectorTest.kt"
+        status: DONE # ABSENT via studio_find_files; :lint-rules holds only LegacyPreferenceDetector.kt + TestingMatrixDetector.kt + registry (4 registered issues)
+      - id: 1.4
+        description: "Baseline suites: serenity-common:test, serenity-app:testDebugUnitTest, :lint-rules:test"
+        status: DONE # BASELINE: serenity-common 16 passed/0 skipped/0 failed; serenity-app 336 tests/5 skipped (SettingsRepositoryTest)/0 failed across 51 suites; :lint-rules:test SUCCESS (13 per permanent corpus). All builds SUCCESS
+      - id: 1.5
+        description: "Record baseline passing counts in manifest"
+        status: DONE # see task 1.4 comment
+      - id: 1.6
+        description: "Policy check (Amendment 2): waiver-or-drop for ResourceInPresenterLayer and StringDisplayFieldHeuristic"
+        status: DONE # both WAIVED; see discovery_notes
+    discovery_notes: >-
+      POLICY WAIVERS (Task 1.6, per SPEC-02 policy 'custom lint rule only when no existing check,
+      compiler error, or test covers the behavior'):
+      (1) ResourceInPresenterLayer — WAIVED. Registry holds 4 issues (LegacyPreference + SPEC-03's
+      RobolectricInPresenterLayer/RelaxedMockInPresenterTest/ActivityScenarioRequired); none flags
+      resource references in presenter files. Compiler silent (R.string/R.drawable Ints are legal
+      Kotlin). No test enforces it. Tree state: zero violations in main sources (verified during
+      Amendment 2 grill: no R.string/stringResource/R.drawable in any *ViewModel.kt/*Contract.kt
+      under ui/**).
+      (2) StringDisplayFieldHeuristic — WAIVED. Same registry/compiler/test absence; the narrowed
+      name list (labelText/titleText/displayText) has no compiler or existing-check equivalent.
+      Tree state: ~11 'message'-named String contract fields exist but are excluded by design
+      (Amendment 2 decision 2: server/domain data, not locale mappings) — expected zero findings.
+      NOTE (cross-spec interaction): both issues are main-sources-only, so the ~122 known
+      relaxed-mock findings in serenity-app TEST sources (SPEC-03) do not interact with this
+      spec's issues. SPEC-03's checkTestSources=true wiring means test sources ARE analyzed,
+      but main-sources-only scoping is a detector-internal filter, not a build-block config —
+      implementation detail for Phase 2.
+      DISCOVERY (pre-Phase-2, from tree inspection): all five *Contract.kt files declare
+      Error(val message: String) / ShowError(val message: String) style fields — confirms the
+      narrowed heuristic (no 'message'/'userMessage' in the name list) is REQUIRED, not optional:
+      an un-narrowed heuristic would produce ~11 day-one warnings against legitimate code.

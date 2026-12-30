@@ -1,4 +1,8 @@
-# [SPEC] SPEC-05: Promotion-Triggered Use Cases (No Speculative Layer)
+# [SPEC — DEPRECATED] SPEC-05: Promotion-Triggered Use Cases (No Speculative Layer)
+
+> 🚫 **DEPRECATED (2026-12-30): This spec has been deprecated and will not be executed.**
+> Do not implement, reference, or plan against it. Content below is retained for historical
+> context only.
 
 > ⚠️ TDD Spec — strict RED→GREEN→REFACTOR. Horizontal slicing is prohibited.
 >

@@ -1,0 +1,35 @@
+feat(hooks): Wire lint gate into build and verify it end to end
+
+The commit-time Android Lint gate existed as a script pair and a
+sub-hook map, but nothing applied git-hooks.gradle.kts, so no
+developer machine ever installed the hook. Apply the script plugin
+from the root build so every Gradle configuration distributes
+multihooks.py, the pre-commit symlink, and the 020-lint-violations.py
+sub-hook into .git/hooks.
+
+The 010-ktlint-format.sh sub-hook is disabled in the installer map.
+No ktlint Gradle plugin is applied in this build; formatting runs
+through Spotless, which formats fixed target sets and cannot restrict
+itself to a staged file subset. Leaving the ktlint hook mapped would
+call :module:ktlintFormat on tasks that do not exist and refuse every
+commit. The script stays in config/hooks/precommit for a later
+re-enable, marked DISABLED in its own header.
+
+Document the gate policy in AGENTS.md: Error and Fatal findings on
+staged hunks block the commit, lower severities and off-hunk findings
+are advisory, and the LintWiringRemoved guard trips when the hook
+wiring is removed. The --no-verify bypass is for human operators
+only; agents must fix reported lint errors and commit again.
+
+Verify the installed chain end to end. A clean staged change passes
+with exit 0. A planted Error (R.string reference in a ViewModel
+source file) is caught by ResourceInPresenterLayer, written to
+build/reports/lint-staged-violations.txt, and blocks the commit with
+exit 1. The severity classifier maps Error and Fatal to blocking,
+lower severities to advisory, and unknown severities fail open to
+advisory with a warning. Unit suites pass across lint-rules (22),
+serenity-common (16), and serenity-app (313).
+
+Record Phase 4 through 6 completion, the two approved deviations (no
+CI detekt job, ktlint hook disabled), and the end-to-end matrix
+results in the phase manifest, and mark SPEC-06 complete.

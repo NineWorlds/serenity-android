@@ -172,3 +172,8 @@ subprojects {
   }
 
 }
+
+// Install vendored git hooks (multihooks.py + pre-commit.d sub-hooks).
+// Runs at configuration time; skipped on CI, outside a git work tree, or with
+// -PskipGitHooks=true. See gradle/plugins/git-hooks.gradle.kts.
+apply from: rootProject.file("gradle/plugins/git-hooks.gradle.kts")

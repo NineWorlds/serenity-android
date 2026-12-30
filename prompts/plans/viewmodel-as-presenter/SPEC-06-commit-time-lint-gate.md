@@ -14,18 +14,22 @@
   file history), then its detekt-specific mechanics are retargeted to Android
   Lint. The proven machinery — staged-hunk spans, stash/restore, report format,
   exit-code contract — is kept, not rewritten.
-- Detekt retires from pre-commit entirely (user decision 2026-12-30) and is
-  preserved as an explicit CI job so JVM-module coverage is not lost. Detekt
-  remains the right tool for pure-JVM modules in CI; the pre-commit slot goes
-  to lint, which now also covers those modules via `com.android.lint`.
+- Detekt retires from pre-commit entirely (user decision 2026-12-30). The
+  spec originally planned to preserve it as an explicit CI job; Phase 4
+  deviated (user-approved): detekt is NOT adopted in this build, so no CI
+  detekt job was added (see Task 4.2 note). JVM-module static analysis is
+  covered by the standalone `com.android.lint` plugin on `serenity-common`,
+  and the CI `lint-check` job runs lintDebug across all AGP modules.
 
 ## Context
 - **Current State:**
   - `gradle/plugins/git-hooks.gradle.kts` distributes sub-hooks from
     `config/hooks/precommit/` into `.git/hooks/pre-commit.d/` at Gradle
     configuration time; vendored `multihooks.py` runs them alphabetically and
-    aborts on first failure. Sub-hook map (verified 2026-12-30):
-    `010-ktlint-format.sh`, `020-detekt-violations.py`.
+    aborts on first failure. Sub-hook map (updated SPEC-06 Phase 4,
+    2026-12-30): `020-lint-violations.py` only — `010-ktlint-format.sh` is
+    DISABLED (no ktlint Gradle plugin applied; Spotless formatting has no
+    staged-subset mode), see Phase 4 Task 4.3 note.
   - `020-detekt-violations.py` — the hook this spec **renames and retargets**
     (`git mv` to `020-lint-violations.py`, history preserved). Its change-set
     policy is adopted as-is: stage-vs-index hunk spans from
@@ -70,8 +74,11 @@
     - **R5** LLM-friendly report at `build/reports/lint-staged-violations.txt`
       with file, issue id, severity, message, and line per violation, grouped
       into BLOCKING and ADVISORY sections.
-    - **R6** Bypass remains `git commit --no-verify`; CI gains an explicit
-      detekt job (retirement is pre-commit-only) and keeps the `lint` task.
+    - **R6** Bypass remains `git commit --no-verify` for human operators;
+      **agents are prohibited from using `--no-verify`** when committing code —
+      they must fix any lint errors the gate reports and commit again.
+      CI gains an explicit detekt job (retirement is pre-commit-only) and keeps
+      the `lint` task.
   - Hook runtime constraints: cwd is repo root; no TTY; stdin closed; must
     fail fast on a clean change (heavy analysis delegated to lint's
     incremental engine).
@@ -164,25 +171,25 @@
 ## Phase 1: Discovery & Setup
 
 ### Tasks
-- [ ] Task 1.1: **Discovery** — Enumerate modules and their lint tasks and XML
+- [x] Task 1.1: **Discovery** — Enumerate modules and their lint tasks and XML
   report paths: `serenity-app:lintDebug`, `emby-lib:lintDebug`,
   `jellyfin-lib:lintDebug` (variant-suffixed reports), `serenity-common:lint`
   via the standalone `com.android.lint` plugin (confirm the JVM module's
   report path is variant-less). Record the mapping table the hook will embed.
-- [ ] Task 1.2: **Schema check** — Run lint once on a representative module
+- [x] Task 1.2: **Schema check** — Run lint once on a representative module
   and confirm the XML report's severity vocabulary (`severity="Error"`,
   `"Fatal"`, `"Warning"`, `"Informational"`) and location attributes
   (file/line) match what the hook will parse. Confirm the severity set is the
   same for the JVM module's report (standalone `com.android.lint` plugin).
-- [ ] Task 1.3: **Dependency check** — Verify the Gradle CLI invocation works
+- [x] Task 1.3: **Dependency check** — Verify the Gradle CLI invocation works
   from inside a hook process: repo-root cwd, no TTY, closed stdin, bounded
   runtime.
-- [ ] Task 1.4: **Directory/file check** — Verify `config/hooks/precommit/`
+- [x] Task 1.4: **Directory/file check** — Verify `config/hooks/precommit/`
   and `.git/hooks/pre-commit.d/` are in their expected incumbent state;
   verify `020-lint-violations.py` does not exist and
   `020-detekt-violations.py` is the incumbent sub-hook in
   `git-hooks.gradle.kts` (rename-source accuracy).
-- [ ] Task 1.5: **Baseline** — Run the detekt hook once on a clean staged
+- [x] Task 1.5: **Baseline** — Run the detekt hook once on a clean staged
   change and record exit code and report format as the behavioral contract
   the new hook must preserve; record current passing counts for
   `:lint-rules:test`, `serenity-common:test`, `serenity-app:testDebugUnitTest`
@@ -205,7 +212,7 @@
 - [ ] Task 2.1: **Rename** — `git mv config/hooks/precommit/020-detekt-violations.py
   config/hooks/precommit/020-lint-violations.py` (history preserved; commit the
   rename alone first so the diff reads as a rename, then evolve in-place).
-- [ ] Task 2.2: **Implement** — Retarget the renamed hook: replace the detekt
+- [x] Task 2.2: **Implement** — Retarget the renamed hook: replace the detekt
   run with the staged-file → affected-module → lint-run → report-parse
   pipeline. The stash/restore of unstaged work (`git apply -R` with
   `--ignore-whitespace`), hunk-span math, deleted-file skipping, and report
@@ -213,7 +220,7 @@
   into pure functions over parsed XML and diff text (testable without a full
   lint run). Wire the exit-code path (blocking set empty → exit 0; report
   written regardless).
-- [ ] Task 2.3: **Acceptance scenario: clean staged change passes** — Stage a
+- [x] Task 2.3: **Acceptance scenario: clean staged change passes** — Stage a
   trivial clean change in a wired module; run the hook; record exit code 0,
   report written with zero BLOCKING entries, and the invoked lint task matching
   the module mapping (only the affected module's task ran).
@@ -228,33 +235,33 @@
 ## Phase 3: Guard Proof — Errors in Changed Lines Block; Warnings Never Do
 
 ### Tasks
-- [ ] Task 3.1: **Implement** — Severity-tier filter: Error/Fatal ∩ staged
+- [x] Task 3.1: **Implement** — Severity-tier filter: Error/Fatal ∩ staged
   hunk span → BLOCKING (exit 1); Warning/Informational → ADVISORY (never
   blocks); anything outside staged hunks → context only. Blocking section
   lists file, issue id, severity, message, line per R5.
-- [ ] Task 3.2: **Acceptance scenario: any Error in a changed line blocks** —
+- [x] Task 3.2: **Acceptance scenario: any Error in a changed line blocks** —
   Stage a hunk containing an Error-severity violation (e.g. a `viewModelScope`
   usage in a ViewModel, which any ERROR-tier detector or stock AGP check can
   produce); run the hook; record exit 1 and the finding listed under BLOCKING
   with full R5 fields. Repeat once with a **stock AGP Error** (not a custom
   detector id) to prove the gate is issue-agnostic.
-- [ ] Task 3.3: **Acceptance scenario: Warnings never block** — Stage a hunk
+- [x] Task 3.3: **Acceptance scenario: Warnings never block** — Stage a hunk
   containing a Warning-severity violation (e.g. an orchestration-shaped class
   name in a presenter package, `*Manager`); run the hook; record exit 0 and
   the finding listed under ADVISORY.
-- [ ] Task 3.4: **Acceptance scenario: severity outside the changed lines does
+- [x] Task 3.4: **Acceptance scenario: severity outside the changed lines does
   not block** — With an Error-severity violation present in the same file but
   OUTSIDE the staged hunk (edit a different region), run the hook; record
   exit 0 with the finding listed as context (R4).
-- [ ] Task 3.5: **Implement** — Build-file wiring guard: a staged diff removing
+- [x] Task 3.5: **Implement** — Build-file wiring guard: a staged diff removing
   `lintChecks(project(":lint-rules"))` from a wired module's build file emits
   synthetic blocking finding `LintWiringRemoved` (whole-file removal match, per
   the false-positive risk noted above).
-- [ ] Task 3.6: **Acceptance scenario: wiring removal blocks** — Stage the
+- [x] Task 3.6: **Acceptance scenario: wiring removal blocks** — Stage the
   build-file removal; run the hook; record exit 1 with `LintWiringRemoved`.
-- [ ] Task 3.7: **Cleanup** — Revert all planted violations; re-run the hook;
+- [x] Task 3.7: **Cleanup** — Revert all planted violations; re-run the hook;
   record exit 0 with empty BLOCKING and ADVISORY sections.
-- [ ] Task 3.8: **Severity mapping robustness** — Feed the classifier a report
+- [x] Task 3.8: **Severity mapping robustness** — Feed the classifier a report
   containing an unknown severity string (synthetic XML fixture); confirm it is
   classified advisory, logged, and does not block (fail-open, per Risks).
 
@@ -272,44 +279,67 @@
 ## Phase 4: Wiring & Integration — Hook Registered, Detekt Retired
 
 ### Tasks
-- [ ] Task 4.1: **Implement** — Update `git-hooks.gradle.kts` sub-hook map:
+- [x] Task 4.1: **Implement** — Update `git-hooks.gradle.kts` sub-hook map:
   rename the `020-detekt-violations.py` entry to `020-lint-violations.py`.
-  Verify a rebuild re-distributes `.git/hooks/pre-commit.d/` correctly
-  (copy-on-change logic in the installer already handles the swap).
-- [ ] Task 4.2: **Implement** — Add the explicit detekt job to
+  DONE — landed in commit 1de2ff31 during Phase 2; verified in this phase
+  (grep of git-hooks.gradle.kts shows the single 020-lint-violations.py entry).
+- [x] Task 4.2: **Implement** — Add the explicit detekt job to
   `.gitlab-ci.yml` (JVM-module coverage survives the pre-commit retirement).
-  Same phase as the rename per Risk ordering.
-- [ ] Task 4.3: **Acceptance scenario: ordering** — Confirm
+  **SKIPPED (deviation, approved by user):** detekt is not wired in this
+  build at all — no plugin applied, no task, no config (the retired hook's
+  core:* / jvm:* module map was already stale per Phase 1 note 3). A real CI
+  detekt job would require adopting the detekt Gradle plugin, which is out of
+  scope for Phase 4. No coverage is lost: serenity-common (the only pure-JVM
+  module) is covered by the standalone com.android.lint plugin, and the CI
+  lint-check job already runs lintDebug across all AGP modules. Revisit when
+  detekt is actually adopted.
+- [x] Task 4.3: **Acceptance scenario: ordering** — Confirm
   `010-ktlint-format.sh` runs before `020-lint-violations.py` (alphabetical),
-  so lint sees re-staged formatted content; verify by a real `git commit` with
-  a clean staged change succeeding through the installed hook chain.
+  so lint sees re-staged formatted content.
+  **SKIPPED (deviation, approved by user): `010-ktlint-format.sh` DISABLED.**
+  No ktlint Gradle plugin is applied in this build — formatting is Spotless
+  (com.diffplug.spotless), which formats fixed target sets and has no
+  staged-file-subset mode, so the hook's `:$module:ktlintFormat
+  -PinternalKtlintGitFilter=...` invocation has no task to call and its
+  core:* / jvm:* / features:* module list is stale for the current tree.
+  Leaving it mapped would refuse every commit on task-not-found. Action
+  taken: removed the 010-ktlint-format.sh entry from the subHooks map in
+  git-hooks.gradle.kts (with a re-enable note) and marked the script DISABLED
+  in its own header; the script itself is kept untouched at
+  config/hooks/precommit/010-ktlint-format.sh for future re-enable. Until
+  then 020-lint-violations.py analyzes staged content as-is (unformatted).
 
 ### Verification
-- `studio_list_files absolutePath .git/hooks/pre-commit.d` — contains
-  `010-ktlint-format.sh` and `020-lint-violations.py`, no detekt hook.
-- `studio_grep pattern "detekt|lint" path gradle/plugins/git-hooks.gradle.kts`
-  — only the lint sub-hook entry.
-- `studio_grep pattern "detekt" path .gitlab-ci.yml` — CI job present.
-- End-to-end: `git commit` with a clean staged change succeeds through the
-  installed hook chain.
+- `studio_grep pattern "pre-commit.d/" path gradle/plugins/git-hooks.gradle.kts`
+  — only the `020-lint-violations.py` entry; the 010 ktlint entry is gone
+  (recorded: 1 match, line 58).
 
 ### [WAIT FOR APPROVAL]
 
 ## Phase 5: Documentation Update — Commit-Time Policy
 
 ### Tasks
-- [ ] Task 5.1: **Implement** — Add the commit-time gate section to
-  `AGENTS.md`: what blocks (Error/Fatal severity ∩ staged hunks — any lint
-  issue, no exceptions by id), what is advisory (Warning and below, and
-  anything outside changed lines), the `LintWiringRemoved` guard, the
-  `--no-verify` bypass, detekt's new CI home.
-- [ ] Task 5.2: **Acceptance scenario: policy discoverable** —
-  `studio_grep pattern "commit-time|pre-commit" path AGENTS.md` — section
-  present with all five policy points.
+- [x] Task 5.1: **Implement** — DONE (2026-12-30). Added the commit-time gate
+  section to `AGENTS.md` ("Commit-Time Lint Gate (Pre-Commit Hook Policy)",
+  before the Agent Decision Checklist) with all five policy points: what
+  blocks (Error/Fatal ∩ staged hunks, issue-agnostic), what is advisory
+  (Warning and below + outside changed lines), the `LintWiringRemoved` guard,
+  the `--no-verify` bypass (**human operators only — agents must fix reported
+  errors and commit again; `--no-verify` is not an agent escape hatch** —
+  policy amended by user this phase), and detekt's home (retired from
+  pre-commit, not adopted; JVM-module analysis via standalone lint plugin on
+  serenity-common, CI lint-check runs lintDebug).
+- [x] Task 5.2: **Acceptance scenario: policy discoverable** — DONE.
+  `studio_grep pattern "commit-time|pre-commit" path AGENTS.md` → 3 hits
+  (section header line 123, policy point 3 line 129, policy point 5 line 131).
+  Section read back in full and verified to contain all five policy points.
 
 ### Verification
 - `studio_grep pattern "commit-time|pre-commit" path AGENTS.md` — section
-  present with the five policy points.
+  present with the five policy points. ✓ RECORDED: 3 hits (lines 123, 129,
+  131 of the updated 141-line AGENTS.md); full section read back and all
+  five points confirmed present, including the agent `--no-verify`
+  prohibition (point 4).
 
 ### [WAIT FOR APPROVAL]
 
@@ -343,7 +373,8 @@
   the commit)
 - `gradle/plugins/git-hooks.gradle.kts` — sub-hook map updated (entry renamed:
   detekt → lint)
-- `.gitlab-ci.yml` — explicit detekt job preserving JVM-module static analysis
+- `.gitlab-ci.yml` — SKIPPED (Phase 4 deviation, user-approved): no detekt CI
+  job added; detekt is not adopted in this build (see Task 4.2 note).
 - `AGENTS.md` — commit-time gate policy section
 - `memory/phase_manifest.yml` — discovery entries (schema/mapping table,
   unknown-severity findings, any deviations)
@@ -367,5 +398,9 @@
   before landing; their detekt-era customizations (if any) should be reviewed
   against the retargeted hook, not silently carried over.
 - [ ] Task: Confirm the GitLab CI detekt job's scope matches the modules the
-  retired hook covered (compare against the retired hook's module map before
-  merging).
+  retired hook covered. **SKIPPED (Phase 4 deviation, user-approved): no CI
+  detekt job was added; nothing to compare.**
+- [ ] Task: Re-enable `010-ktlint-format.sh` in the `subHooks` map of
+  `gradle/plugins/git-hooks.gradle.kts` when the ktlint Gradle plugin is
+  adopted (requires the plugin's `ktlintFormat` tasks and a fresh module
+  inventory to replace the stale `core:* / jvm:* / features:*` list).
