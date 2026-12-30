@@ -9,7 +9,6 @@ import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import us.nineworlds.serenity.AndroidTV
-import us.nineworlds.serenity.ui.activity.login.LoginUserActivity
 import us.nineworlds.serenity.ui.serverselection.ServerSelectionEffect
 import us.nineworlds.serenity.ui.serverselection.ServerSelectionIntent
 import us.nineworlds.serenity.ui.serverselection.ServerSelectionScreen
@@ -25,7 +24,7 @@ import us.nineworlds.serenity.ui.serverselection.ServerSelectionViewModel
  *    the server home (legacy `AndroidTV`), mirroring the legacy `onCreate`
  *    early-return.
  *  - Effect handling: [ServerSelectionEffect.NavigateToServer] routes to
- *    [LoginUserActivity] (Emby) or the server home (Plex) — same branches as
+ *    [AuthenticationComposeActivity] (Emby) or the server home (Plex) — same branches as
  *    legacy `startNextActivity`.
  *
  * Dependencies arrive via constructor injection from the Toothpick
@@ -69,7 +68,7 @@ class ServerSelectionComposeActivity : ComponentActivity() {
     private fun navigateToServer(effect: ServerSelectionEffect.NavigateToServer) {
         val intent = when (effect.connection.clientType) {
             us.nineworlds.serenity.common.domain.model.ClientType.Emby ->
-                Intent(this, LoginUserActivity::class.java)
+                Intent(this, AuthenticationComposeActivity::class.java)
             us.nineworlds.serenity.common.domain.model.ClientType.Plex ->
                 Intent(this, AndroidTV::class.java)
         }

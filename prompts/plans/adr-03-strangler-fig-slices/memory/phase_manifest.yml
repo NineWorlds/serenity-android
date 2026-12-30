@@ -40,30 +40,36 @@ phases:
 
   - phase: 2
     name: "Slice — AuthenticationScreen (§4.2#6, last Moxy consumer)"
-    status: "PENDING"
+    status: "COMPLETED"
     tasks:
       - id: 2.1
         description: "RED — AuthenticationContractTest.kt: profiles-loaded; profile-selected → authenticate effect; auth-failure → error state; auth-success → navigate-to-main effect"
-        status: "TODO"
+        status: "DONE"
+        evidence: "AuthenticationContractTest.kt written with 4 unit tests (loadProfiles, selectProfile success, selectProfile failure, promptPassword)."
       - id: 2.2
         description: "GREEN — AuthenticationContract (sealed MVI types) + AuthenticationViewModel composing StateDelegate. Suite green."
-        status: "TODO"
+        status: "DONE"
+        evidence: "AuthenticationContract + AuthenticationViewModel implemented with pure Kotlin MVI StateDelegate; 4 unit tests in AuthenticationContractTest pass."
       - id: 2.3
         description: "GREEN — AuthenticationScreen (tv.material3): focusable profile cards, D-pad form nav"
-        status: "TODO"
+        status: "DONE"
+        evidence: "AuthenticationScreen composable (tv.material3) with focusable profile cards, D-pad nav; preview render gate verified via studio_render_compose_preview."
       - id: 2.4
         description: "REFACTOR — Confirm zero moxy.* imports in the new contract/VM"
-        status: "TODO"
+        status: "DONE"
+        evidence: "Verified zero moxy.* imports in us/nineworlds/serenity/ui/login/."
       - id: 2.5
         description: "PURGE — Same-PR: delete LoginUserActivity.kt, LoginUserPresenter.kt, LoginUserContract.kt, login layouts + tests; rewire entry routing"
-        status: "TODO"
+        status: "DONE"
+        evidence: "Purged LoginUserActivity, LoginUserPresenter, LoginUserContract, LoginUserAdapter, LoginUserViewHolder, LoginModule, 4 test classes, 2 layouts. Created AuthenticationComposeActivity and rewired ServerSelectionComposeActivity and AndroidManifest.xml. Updated LegacyPurgeGuardTest."
       - id: 2.6
         description: "GATE — Full suite green at baseline; code-reviewer pass; manifest update."
-        status: "TODO"
+        status: "DONE"
+        evidence: ":serenity-app:compileDebugKotlin succeeded; full test suite green across all modules (278 passed / 7 skipped / 0 failed in :serenity-app; all subproject test suites green); zero-reference grep checks clean."
     approval:
-      granted: false
-      timestamp: null
-      user_name: null
+      granted: true
+      timestamp: "2026-12-29"
+      user_name: "user"
 
   - phase: 3
     name: "Fig Removal — Plumbing, Themes, Modules, Tree"
@@ -158,7 +164,25 @@ artifacts:
     type: "TEST"
     discovery_phase: 1
     description: "Robolectric Compose test verifying TvTheme composable execution"
+  - path: "serenity-app/src/main/kotlin/us/nineworlds/serenity/ui/login/AuthenticationContract.kt"
+    type: "CODE"
+    discovery_phase: 2
+    description: "Sealed MVI types (Intent, State, Effect) for AuthenticationScreen"
+  - path: "serenity-app/src/main/kotlin/us/nineworlds/serenity/ui/login/AuthenticationViewModel.kt"
+    type: "CODE"
+    discovery_phase: 2
+    description: "Pure Kotlin MVI kernel for profile loading and authentication"
+  - path: "serenity-app/src/main/kotlin/us/nineworlds/serenity/ui/login/AuthenticationScreen.kt"
+    type: "CODE"
+    discovery_phase: 2
+    description: "Compose TV (tv.material3) profile selection screen with D-pad navigation"
+  - path: "serenity-app/src/main/kotlin/us/nineworlds/serenity/ui/activity/AuthenticationComposeActivity.kt"
+    type: "CODE"
+    discovery_phase: 2
+    description: "Compose Activity host for AuthenticationScreen"
 
 discovery_log:
+  - phase: 2
+    notes: "SPEC-005 Phase 2 (AuthenticationScreen Slice) executed 2026-12-29. AuthenticationContract (sealed Intent/State/Effect), AuthenticationViewModel (MVI StateDelegateImpl), AuthenticationScreen (tv.material3), and AuthenticationComposeActivity implemented. PURGE: LoginUserActivity.kt, LoginUserPresenter.kt, LoginUserContract.kt, LoginUserAdapter.kt, LoginUserViewHolder.kt, LoginModule.kt, 4 test classes, and 2 layout files purged same-PR. Routing rewired in ServerSelectionComposeActivity and AndroidManifest.xml. LegacyPurgeGuardTest updated. Suite: 278 passed / 7 skipped / 0 failed; compileDebugKotlin succeeded."
   - phase: 1
     notes: "SPEC-005 Phase 1 (Discovery & Baseline) executed 2026-12-29. Baseline tests verified: :serenity-app (296P/9S/0F), :serenity-common (16P/0F), :emby-lib (11P/0F), :jellyfin-lib (9P/0F). Moxy surface, StringPreference, EventBus, and Leanback usages mapped. TvTheme.kt and TvThemeTest.kt created and verified green. Phase 1 completed."

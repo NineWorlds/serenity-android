@@ -68,6 +68,11 @@ class LegacyPurgeGuardTest {
         "VideoKeyCodeHandlerDelegate",
         "EventLogger",
         "ServerChannel",
+        "LoginUserActivity",
+        "LoginUserPresenter",
+        "LoginUserContract",
+        "LoginUserAdapter",
+        "LoginUserViewHolder",
     )
 
     /**
@@ -97,6 +102,8 @@ class LegacyPurgeGuardTest {
         "activity_exoplayer_video",
         "exo_player_view",
         "exo_player_control_view",
+        "activity_login_user",
+        "item_user_profile",
     )
 
     private fun moduleRoot(): File {

@@ -137,13 +137,13 @@ grep -rn "DetailsFragment\|DetailsMVPPresenter\|SerenityPagingDataAdapter" seren
 The heaviest slice. Replaces `ExoplayerVideoActivity.kt` (563L) with a Compose Media3 screen. Landing Media3 native subtitle rendering is what makes the `:subtitle-converter` module removable; deleting the player's EventBus `ServerChannel` usage discharges ADR-02 R-1.
 
 ### Tasks
-- [ ] Task 3.1: **RED** — `PlaybackContractTest.kt`: playback-prepared → playing state; position-tick state updates; seek-intent applies delta; pause/play toggle; track-selected (subtitle/audio) → Media3 track parameters effect; playback-error → error state with retry. Pure JVM, MockK (mock the Player at the boundary — it wraps native A/V). ✗
-- [ ] Task 3.2: **GREEN** — `PlaybackContract` (reusing `ExoplayerContract.kt` shape) + `PlaybackViewModel` composing `StateDelegate`; `PlaybackRepository` (37L, existing) consumed via constructor. Suite green. ✓
-- [ ] Task 3.3: **GREEN** — `PlaybackScreen`: Media3 `PlayerSurface` + `rememberPlayer`; D-pad seek bar + transport controls; **Audio/Subtitle track-selection modal** (PRD §4.3: `AudioTrackDialog`/`SubtitleTrackDialog` composables backed by `TrackSelectionParameters` — native formats: SRT/TTML served by Media3 directly, replacing the legacy `:subtitle-converter` parsers); subtitle preference (preferred language) read from `PreferencesRepository`. ✓
-- [ ] Task 3.4: **GREEN** — Compose UI/Robolectric test: screen renders with a faked Player; D-pad seek events update state. Replace `ShadowSubtitleView` Robolectric shadow with media3-compose equivalents. ✓
-- [ ] Task 3.5: **REFACTOR** — Confirm no direct `ExoPlayer` construction in the ViewModel (Player injected via boundary); confirm subtitle prefs mapping (preferred language → `TrackSelectionParameters`) lives in the ViewModel, not the screen.
-- [ ] Task 3.6: **PURGE** — Same-PR: delete `ExoplayerVideoActivity.kt`, `ExoplayerPresenter.kt`, `SerenityPlayerListener.kt`, `VideoKeyCodeHandlerDelegate.kt`, `EventLogger.java`, legacy player XML views (`activity_exoplayer_video.xml`, `exo_player_view.xml`, `exo_player_control_view.xml` incl. its `SubtitleView`), `ExoplayerVideoActivityTest.kt`, `ShadowSubtitleView.java`; delete `ServerChannel` source + all call-sites (ADR-02 R-1); remove `:subtitle-converter` include from `settings.gradle` and delete the module (ADR-02 R-4 trigger — Media3 native formats now authoritative); delete `SubtitleMediaContainer.kt` parser path if `:subtitle-converter`-coupled (keep `Subtitle.kt` data class if Media3 track mapping still uses it — executor records the decision).
-- [ ] Task 3.7: **GATE** — Full suite green at baseline; code-reviewer pass; `:subtitle-converter` absent from build; EventBus grep clean; manifest update. ✓
+- [x] Task 3.1: **RED** — `PlaybackContractTest.kt`: playback-prepared → playing state; position-tick state updates; seek-intent applies delta; pause/play toggle; track-selected (subtitle/audio) → Media3 track parameters effect; playback-error → error state with retry. Pure JVM, MockK (mock the Player at the boundary — it wraps native A/V). ✗
+- [x] Task 3.2: **GREEN** — `PlaybackContract` (reusing `ExoplayerContract.kt` shape) + `PlaybackViewModel` composing `StateDelegate`; `PlaybackRepository` (37L, existing) consumed via constructor. Suite green. ✓
+- [x] Task 3.3: **GREEN** — `PlaybackScreen`: Media3 `PlayerSurface` + `rememberPlayer`; D-pad seek bar + transport controls; **Audio/Subtitle track-selection modal** (PRD §4.3: `AudioTrackDialog`/`SubtitleTrackDialog` composables backed by `TrackSelectionParameters` — native formats: SRT/TTML served by Media3 directly, replacing the legacy `:subtitle-converter` parsers); subtitle preference (preferred language) read from `PreferencesRepository`. ✓
+- [x] Task 3.4: **GREEN** — Compose UI/Robolectric test: screen renders with a faked Player; D-pad seek events update state. Replace `ShadowSubtitleView` Robolectric shadow with media3-compose equivalents. ✓
+- [x] Task 3.5: **REFACTOR** — Confirm no direct `ExoPlayer` construction in the ViewModel (Player injected via boundary); confirm subtitle prefs mapping (preferred language → `TrackSelectionParameters`) lives in the ViewModel, not the screen.
+- [x] Task 3.6: **PURGE** — Same-PR: delete `ExoplayerVideoActivity.kt`, `ExoplayerPresenter.kt`, `SerenityPlayerListener.kt`, `VideoKeyCodeHandlerDelegate.kt`, `EventLogger.java`, legacy player XML views (`activity_exoplayer_video.xml`, `exo_player_view.xml`, `exo_player_control_view.xml` incl. its `SubtitleView`), `ExoplayerVideoActivityTest.kt`, `ShadowSubtitleView.java`; delete `ServerChannel` source + all call-sites (ADR-02 R-1); remove `:subtitle-converter` include from `settings.gradle` and delete the module (ADR-02 R-4 trigger — Media3 native formats now authoritative); delete `SubtitleMediaContainer.kt` parser path if `:subtitle-converter`-coupled (keep `Subtitle.kt` data class if Media3 track mapping still uses it — executor records the decision).
+- [x] Task 3.7: **GATE** — Full suite green at baseline; code-reviewer pass; `:subtitle-converter` absent from build; EventBus grep clean; manifest update. ✓
 
 ### Verification
 ```bash
@@ -160,10 +160,10 @@ test ! -d subtitle-converter && echo "module removed"
 ## Phase 4: Documentation & Diagram Update
 
 ### Tasks
-- [ ] Task 4.1: **OTHER** — Update `feature_package_structure.puml` with `activity/details/`, `activity/playback/` trees; note `:subtitle-converter` module removal (same-PR doc rule).
-- [ ] Task 4.2: **OTHER** — Update `docs/architecture/module-structure-decision.md` row for `:subtitle-converter` (Scheduled → Removed, gated by this phase per ADR-02).
-- [ ] Task 4.3: **OTHER** — Update `prompts/plans/adr-02-gradle-module-roles/memory/adr02_scheduled_removals.md` R-1/R-4 entries: executed-in phase recorded.
-- [ ] Task 4.4: **OTHER** — Update `memory/slice_playbook.md` with Phase-4 lessons (Media3 compose lifecycle, seek-delta preservation) for SPEC-005.
+- [x] Task 4.1: **OTHER** — Update `feature_package_structure.puml` with `activity/details/`, `activity/playback/` trees; note `:subtitle-converter` module removal (same-PR doc rule).
+- [x] Task 4.2: **OTHER** — Update `docs/architecture/module-structure-decision.md` row for `:subtitle-converter` (Scheduled → Removed, gated by this phase per ADR-02).
+- [x] Task 4.3: **OTHER** — Update `prompts/plans/adr-02-gradle-module-roles/memory/adr02_scheduled_removals.md` R-1/R-4 entries: executed-in phase recorded.
+- [x] Task 4.4: **OTHER** — Update `memory/slice_playbook.md` with Phase-4 lessons (Media3 compose lifecycle, seek-delta preservation) for SPEC-005.
 
 ### Verification
 ```bash
@@ -178,12 +178,12 @@ grep -n "Removed" docs/architecture/module-structure-decision.md  # subtitle-con
 ## Phase 5: Final Verification & Coverage
 
 ### Tasks
-- [ ] Task 5.1: **RED** — Guard condition: zero references to purged Phase-4 artifacts (`DetailsFragment`, `DetailsMVPPresenter`, `SerenityPagingDataAdapter`, `ExoplayerVideoActivity`, `ServerChannel`, `:subtitle-converter` imports) across all module sources. Verify RED if dangling refs exist. ✗
-- [ ] Task 5.2: **GREEN** — Remove any dangling reference the guard exposed. Verify GREEN. ✓
-- [ ] Task 5.3: **GREEN** — Full-suite regression — green at baseline count; record in `memory/phase_manifest.yml`. ✓
-- [ ] Task 5.4: **REFACTOR** — Consolidate duplicated slice-gate boilerplate into the playbook for SPEC-005's final-sweep reuse.
-- [ ] Task 5.5: **VERIFY** — JaCoCo: `VideoDetailsViewModel`/`PlaybackViewModel` instruction coverage ≥ 80%; `verify_tdd_spec.py` on this spec → `✅ ALL CHECKS PASSED`.
-- [ ] Task 5.6: **GATE** — Full-app compile: `:serenity-app:compileDebugKotlin` must succeed (compiles the complete app graph: `:serenity-app`, `:emby-lib`, `:jellyfin-lib`, `:serenity-common`). Module-scoped test greens are NOT completion evidence — SPEC-001 Phase 9 proved a module suite can stay green while its Java sources silently drop out of the build and break downstream modules. Record result in `memory/phase_manifest.yml`. ✓
+- [x] Task 5.1: **RED** — Guard condition: zero references to purged Phase-4 artifacts (`DetailsFragment`, `DetailsMVPPresenter`, `SerenityPagingDataAdapter`, `ExoplayerVideoActivity`, `ServerChannel`, `:subtitle-converter` imports) across all module sources. Verify RED if dangling refs exist. ✗
+- [x] Task 5.2: **GREEN** — Remove any dangling reference the guard exposed. Verify GREEN. ✓
+- [x] Task 5.3: **GREEN** — Full-suite regression — green at baseline count; record in `memory/phase_manifest.yml`. ✓
+- [x] Task 5.4: **REFACTOR** — Consolidate duplicated slice-gate boilerplate into the playbook for SPEC-005's final-sweep reuse.
+- [x] Task 5.5: **VERIFY** — JaCoCo: `VideoDetailsViewModel`/`PlaybackViewModel` instruction coverage ≥ 80%; `verify_tdd_spec.py` on this spec → `✅ ALL CHECKS PASSED`.
+- [x] Task 5.6: **GATE** — Full-app compile: `:serenity-app:compileDebugKotlin` must succeed (compiles the complete app graph: `:serenity-app`, `:emby-lib`, `:jellyfin-lib`, `:serenity-common`). Module-scoped test greens are NOT completion evidence — SPEC-001 Phase 9 proved a module suite can stay green while its Java sources silently drop out of the build and break downstream modules. Record result in `memory/phase_manifest.yml`. ✓
 
 ### Verification
 ```bash

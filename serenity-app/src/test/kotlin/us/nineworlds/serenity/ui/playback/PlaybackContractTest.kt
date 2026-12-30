@@ -5,6 +5,7 @@ import assertk.assertThat
 import assertk.assertions.isEqualTo
 import assertk.assertions.isFalse
 import assertk.assertions.isInstanceOf
+import assertk.assertions.isTrue
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -175,5 +176,138 @@ class PlaybackContractTest {
         val state = viewModel.state.value
         assertThat(state).isInstanceOf(PlaybackState.Error::class)
         assertThat((state as PlaybackState.Error).message).isEqualTo("Connection timeout")
+    }
+
+    @Test
+    fun `seekTo intent sets exact position within bounds and emits SeekPlayerTo effect`() = runTest {
+        val videoItem = mockVideo()
+        val viewModel = underTest()
+        viewModel.processIntent(PlaybackIntent.PreparePlayback(videoItem))
+        viewModel.processIntent(PlaybackIntent.UpdatePosition(positionMs = 30000L, durationMs = 120000L))
+        runCurrent()
+
+        viewModel.effect.test {
+            viewModel.processIntent(PlaybackIntent.SeekTo(positionMs = 75000L))
+            advanceUntilIdle()
+
+            val effect = awaitItem() as PlaybackEffect.SeekPlayerTo
+            assertThat(effect.positionMs).isEqualTo(75000L)
+        }
+
+        val state = viewModel.state.value as PlaybackState.Playing
+        assertThat(state.currentPosition).isEqualTo(75000L)
+    }
+
+    @Test
+    fun `toggleHud updates HUD visibility state`() = runTest {
+        val videoItem = mockVideo()
+        val viewModel = underTest()
+        viewModel.processIntent(PlaybackIntent.PreparePlayback(videoItem))
+        runCurrent()
+
+        viewModel.processIntent(PlaybackIntent.ToggleHud(visible = false))
+        val state1 = viewModel.state.value as PlaybackState.Playing
+        assertThat(state1.isHudVisible).isFalse()
+
+        viewModel.processIntent(PlaybackIntent.ToggleHud(visible = null))
+        val state2 = viewModel.state.value as PlaybackState.Playing
+        assertThat(state2.isHudVisible).isTrue()
+    }
+
+    @Test
+    fun `showAudioTrackDialog and showSubtitleTrackDialog update dialog visibility state`() = runTest {
+        val videoItem = mockVideo()
+        val viewModel = underTest()
+        viewModel.processIntent(PlaybackIntent.PreparePlayback(videoItem))
+        runCurrent()
+
+        viewModel.processIntent(PlaybackIntent.ShowAudioTrackDialog(true))
+        var state = viewModel.state.value as PlaybackState.Playing
+        assertThat(state.isAudioTrackDialogVisible).isTrue()
+
+        viewModel.processIntent(PlaybackIntent.ShowSubtitleTrackDialog(true))
+        state = viewModel.state.value as PlaybackState.Playing
+        assertThat(state.isSubtitleTrackDialogVisible).isTrue()
+    }
+
+    @Test
+    fun `updateTracks updates available audio and subtitle tracks`() = runTest {
+        val videoItem = mockVideo()
+        val audioTrack = TrackOption(id = "a1", label = "English", isSelected = true)
+        val subtitleTrack = TrackOption(id = "s1", label = "English Subs", isSelected = true)
+
+        val viewModel = underTest()
+        viewModel.processIntent(PlaybackIntent.PreparePlayback(videoItem))
+        runCurrent()
+
+        viewModel.processIntent(PlaybackIntent.UpdateTracks(audioTracks = listOf(audioTrack), subtitleTracks = listOf(subtitleTrack)))
+        val state = viewModel.state.value as PlaybackState.Playing
+        assertThat(state.availableAudioTracks).isEqualTo(listOf(audioTrack))
+        assertThat(state.selectedAudioTrack).isEqualTo(audioTrack)
+        assertThat(state.availableSubtitleTracks).isEqualTo(listOf(subtitleTrack))
+        assertThat(state.selectedSubtitleTrack).isEqualTo(subtitleTrack)
+    }
+
+    @Test
+    fun `toggleDebugView toggles debug view visibility`() = runTest {
+        val videoItem = mockVideo()
+        val viewModel = underTest()
+        viewModel.processIntent(PlaybackIntent.PreparePlayback(videoItem))
+        runCurrent()
+
+        viewModel.processIntent(PlaybackIntent.ToggleDebugView)
+        val state = viewModel.state.value as PlaybackState.Playing
+        assertThat(state.isDebugViewVisible).isTrue()
+    }
+
+    @Test
+    fun `stopPlayback invokes repository stop and updatePlaybackPosition then emits PlaybackEnded`() = runTest {
+        val videoItem = mockVideo("200")
+        coEvery { playbackRepository.startPlaying("200") } returns "session-200"
+
+        val viewModel = underTest()
+        viewModel.processIntent(PlaybackIntent.PreparePlayback(videoItem))
+        runCurrent()
+        advanceUntilIdle()
+
+        viewModel.effect.test {
+            viewModel.processIntent(PlaybackIntent.StopPlayback)
+            advanceUntilIdle()
+
+            val effect = awaitItem()
+            assertThat(effect).isInstanceOf(PlaybackEffect.PlaybackEnded::class)
+        }
+
+        coVerify { playbackRepository.stopPlaying("200", 15000L) }
+        coVerify { playbackRepository.updatePlaybackPosition(videoItem, "session-200") }
+    }
+
+    @Test
+    fun `retry intent re-triggers last prepare intent`() = runTest {
+        val videoItem = mockVideo("300")
+        coEvery { playbackRepository.startPlaying("300") } throws RuntimeException("Error") andThen "session-300"
+
+        val viewModel = underTest()
+        viewModel.processIntent(PlaybackIntent.PreparePlayback(videoItem))
+        runCurrent()
+        advanceUntilIdle()
+
+        assertThat(viewModel.state.value).isInstanceOf(PlaybackState.Error::class)
+
+        viewModel.processIntent(PlaybackIntent.Retry)
+        runCurrent()
+        advanceUntilIdle()
+
+        val state = viewModel.state.value as PlaybackState.Playing
+        assertThat(state.playSessionId).isEqualTo("session-300")
+    }
+
+    @Test
+    fun `intents ignored when in Loading state`() = runTest {
+        val viewModel = underTest()
+        assertThat(viewModel.state.value).isInstanceOf(PlaybackState.Loading::class)
+
+        viewModel.processIntent(PlaybackIntent.TogglePlayPause)
+        assertThat(viewModel.state.value).isInstanceOf(PlaybackState.Loading::class)
     }
 }
