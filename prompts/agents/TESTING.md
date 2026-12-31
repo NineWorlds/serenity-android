@@ -5,7 +5,8 @@ Ensure high reliability and regression safety through standardized, decoupled un
 
 ## Core Rules
 - **MockK Mandatory**: Use MockK for all mocking. No other libraries (e.g., Mockito).
-- **NO Annotations**: Do not use `@MockK` or `@RelaxedMockK`. Initialize mocks explicitly via `mockk(relaxed = true)` as class properties.
+- **NO Annotations**: Do not use `@MockK` or `@RelaxedMockK`. Initialize mocks explicitly via `mockk()` as class properties.
+- **NO Relaxed Mocks**: Do not use `relaxed = true`. Every stubbed collaborator must declare only the behavior the test exercises — relaxed mocks hide unstubbed calls and let tests pass against interfaces the production code never agreed to.
 - **Tear Down**: Always call `clearAllMocks()` and `Toothpick.reset()` in `@After`.
 - **Standard JUnit 4 & Coroutines**: Use standard JUnit 4 with `runTest` / `TestScope` for pure Kotlin MVI presenters and UseCases.
 
