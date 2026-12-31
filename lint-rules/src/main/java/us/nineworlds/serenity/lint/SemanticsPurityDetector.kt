@@ -14,7 +14,6 @@ import org.jetbrains.uast.UParameter
 import org.jetbrains.uast.UQualifiedReferenceExpression
 import org.jetbrains.uast.UVariable
 
-
 /**
  * Enforces the semantics-not-resources presenter rule (SPEC-04; ADR-20261228-04 Extraction 4).
  *
@@ -34,7 +33,9 @@ import org.jetbrains.uast.UVariable
  * `checkTestSources = true`, so test sources enter lint analysis, but a resource ID inside a fake
  * ViewModel fixture in a screen test is acceptable — Amendment 2, decision C).
  */
-class SemanticsPurityDetector : Detector(), SourceCodeScanner {
+class SemanticsPurityDetector :
+    Detector(),
+    SourceCodeScanner {
 
     // Kotlin constructor `val` parameters are reachable through more than one UAST traversal
     // path (UParameter via UMethod, UVariable via class body); dedupe on the backing PSI

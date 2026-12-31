@@ -16,10 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -30,14 +26,20 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Devices
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.Player
 import androidx.media3.ui.PlayerView
-import androidx.tv.material3.MaterialTheme
+import androidx.tv.material3.Button
 import androidx.tv.material3.Surface
+import androidx.tv.material3.Text
+import us.nineworlds.serenity.ui.androidtv.PreviewVideoContentInfo
+import us.nineworlds.serenity.ui.androidtv.TvLinearProgressBar
+import us.nineworlds.serenity.ui.androidtv.TvLoadingIndicator
+import us.nineworlds.serenity.ui.theme.TvTheme
 
 /**
  * Task 3.3 — Compose TV PlaybackScreen (§4.2#5) with Media3 PlayerSurface,
@@ -59,7 +61,7 @@ fun PlaybackScreen(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center,
                 ) {
-                    CircularProgressIndicator(color = Color.White)
+                    TvLoadingIndicator(color = Color.White)
                 }
             }
 
@@ -184,7 +186,7 @@ private fun PlayingContent(
                     } else {
                         0f
                     }
-                    LinearProgressIndicator(
+                    TvLinearProgressBar(
                         progress = { progress },
                         modifier = Modifier
                             .fillMaxWidth()
@@ -364,10 +366,77 @@ private fun formatTime(ms: Long): String {
     }
 }
 
-@Preview(name = "Playback Screen Loading")
+@Preview(name = "PlaybackScreen — Playing HUD", device = Devices.TV_1080p)
 @Composable
-fun PlaybackScreenLoadingPreview() {
-    MaterialTheme {
+private fun PlaybackScreenPlayingPreview() {
+    val audioTracks = listOf(
+        TrackOption(id = "a1", language = "en", label = "English 5.1 (AC3)", isSelected = true),
+        TrackOption(id = "a2", language = "es", label = "Spanish Stereo"),
+    )
+    val subtitleTracks = listOf(
+        TrackOption(id = "s1", language = "en", label = "English (SDH)", isSelected = true),
+    )
+    TvTheme {
+        PlaybackScreen(
+            state = PlaybackState.Playing(
+                video = PreviewVideoContentInfo(
+                    videoTitle = "Interstellar",
+                    videoSummary = "A team of explorers travel through a wormhole in space in an attempt to ensure humanity's survival.",
+                ),
+                currentPosition = 3_420_000L,
+                duration = 10_140_000L,
+                isPlaying = true,
+                isHudVisible = true,
+                availableAudioTracks = audioTracks,
+                selectedAudioTrack = audioTracks.first(),
+                availableSubtitleTracks = subtitleTracks,
+                selectedSubtitleTrack = subtitleTracks.first(),
+            ),
+            onIntent = {},
+        )
+    }
+}
+
+@Preview(name = "PlaybackScreen — Audio Track Modal", device = Devices.TV_1080p)
+@Composable
+private fun PlaybackScreenTrackDialogPreview() {
+    val audioTracks = listOf(
+        TrackOption(id = "a1", language = "en", label = "English 5.1 (AC3)", isSelected = true),
+        TrackOption(id = "a2", language = "en", label = "English Commentary"),
+        TrackOption(id = "a3", language = "fr", label = "French 5.1"),
+    )
+    TvTheme {
+        PlaybackScreen(
+            state = PlaybackState.Playing(
+                video = PreviewVideoContentInfo(videoTitle = "Interstellar"),
+                currentPosition = 1_800_000L,
+                duration = 10_140_000L,
+                isPlaying = false,
+                isHudVisible = true,
+                availableAudioTracks = audioTracks,
+                selectedAudioTrack = audioTracks.first(),
+                isAudioTrackDialogVisible = true,
+            ),
+            onIntent = {},
+        )
+    }
+}
+
+@Preview(name = "PlaybackScreen — Error", device = Devices.TV_1080p)
+@Composable
+private fun PlaybackScreenErrorPreview() {
+    TvTheme {
+        PlaybackScreen(
+            state = PlaybackState.Error("Unable to connect to media stream"),
+            onIntent = {},
+        )
+    }
+}
+
+@Preview(name = "PlaybackScreen — Loading", device = Devices.TV_1080p)
+@Composable
+private fun PlaybackScreenLoadingPreview() {
+    TvTheme {
         PlaybackScreen(
             state = PlaybackState.Loading,
             onIntent = {},

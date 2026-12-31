@@ -57,12 +57,14 @@ class SearchViewModel(
     override fun processIntent(intent: SearchIntent) {
         when (intent) {
             is SearchIntent.Query -> queryFlow.value = intent.text
+
             is SearchIntent.Submit -> {
                 val trimmed = intent.text.trim()
                 if (trimmed.isNotEmpty()) {
                     executeSearch(trimmed)
                 }
             }
+
             is SearchIntent.Select -> select(intent.index)
         }
     }

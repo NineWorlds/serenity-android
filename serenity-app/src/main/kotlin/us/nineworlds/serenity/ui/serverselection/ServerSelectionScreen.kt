@@ -14,22 +14,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.stringResource
@@ -39,8 +30,13 @@ import androidx.compose.ui.tooling.preview.Devices
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.tv.material3.Border
+import androidx.tv.material3.ClickableSurfaceDefaults
+import androidx.tv.material3.Surface
+import androidx.tv.material3.Text
 import us.nineworlds.serenity.R
 import us.nineworlds.serenity.common.domain.model.EmbyServer
+import us.nineworlds.serenity.ui.androidtv.TvLoadingIndicator
 import us.nineworlds.serenity.ui.theme.TvTheme
 
 /**
@@ -117,7 +113,7 @@ private fun DiscoveringContent(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(24.dp),
         ) {
-            CircularProgressIndicator(color = Color.White)
+            TvLoadingIndicator(color = Color.White)
             Text(
                 text = "Discovering media servers…",
                 color = Color.LightGray,
@@ -208,26 +204,34 @@ private fun ServerActionButton(
     modifier: Modifier = Modifier,
     subtitle: String? = null,
 ) {
-    var isFocused by remember { mutableStateOf(false) }
-
-    OutlinedButton(
+    Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(8.dp),
-        border = BorderStroke(
-            width = if (isFocused) 3.dp else 1.dp,
-            color = if (isFocused) Color.White else Color.White.copy(alpha = 0.4f),
+        shape = ClickableSurfaceDefaults.shape(shape = RoundedCornerShape(8.dp)),
+        border = ClickableSurfaceDefaults.border(
+            border = Border(
+                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.4f)),
+                shape = RoundedCornerShape(8.dp),
+            ),
+            focusedBorder = Border(
+                border = BorderStroke(3.dp, Color.White),
+                shape = RoundedCornerShape(8.dp),
+            ),
         ),
-        colors = ButtonDefaults.outlinedButtonColors(
+        colors = ClickableSurfaceDefaults.colors(
             containerColor = containerColor,
             contentColor = Color.White,
+            focusedContainerColor = containerColor,
+            focusedContentColor = Color.White,
         ),
-        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp),
-        modifier = modifier
-            .width(400.dp)
-            .scale(if (isFocused) 1.04f else 1f)
-            .onFocusChanged { isFocused = it.isFocused },
+        scale = ClickableSurfaceDefaults.scale(focusedScale = 1.04f),
+        modifier = modifier.width(400.dp),
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp, vertical = 14.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
             Text(
                 text = label,
                 fontSize = 20.sp,
@@ -276,6 +280,18 @@ private fun ServerSelectionEmptyPreview() {
             savedConnection = null,
             isDiscovering = false,
         ),
+        onSelect = {},
+        onConnect = {},
+        onRetry = {},
+        onManualEntry = {},
+    )
+}
+
+@Preview(name = "Server Selection — Discovering", device = Devices.TV_1080p)
+@Composable
+private fun ServerSelectionDiscoveringPreview() {
+    ServerSelectionScreen(
+        state = ServerSelectionState.Loading,
         onSelect = {},
         onConnect = {},
         onRetry = {},

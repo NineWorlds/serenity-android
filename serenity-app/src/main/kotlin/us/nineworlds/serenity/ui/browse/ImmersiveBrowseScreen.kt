@@ -22,9 +22,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -43,16 +40,20 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Devices
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Border
+import androidx.tv.material3.Button
 import androidx.tv.material3.ClickableSurfaceDefaults
+import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.SelectableSurfaceDefaults
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text as TvText
@@ -61,7 +62,11 @@ import coil.request.ImageRequest
 import us.nineworlds.serenity.R
 import us.nineworlds.serenity.common.rest.Types
 import us.nineworlds.serenity.core.menus.MenuItem
+import us.nineworlds.serenity.core.model.CategoryInfo
 import us.nineworlds.serenity.core.model.VideoContentInfo
+import us.nineworlds.serenity.ui.androidtv.PreviewVideoContentInfo
+import us.nineworlds.serenity.ui.androidtv.TvLoadingIndicator
+import us.nineworlds.serenity.ui.androidtv.TvPreviewBackdropPlaceholder
 import us.nineworlds.serenity.ui.theme.TvTheme
 import us.nineworlds.serenity.ui.views.posterindicator.PosterIndicatorScreen
 import us.nineworlds.serenity.ui.views.posterindicator.PosterIndicatorState
@@ -96,7 +101,7 @@ fun ImmersiveBrowseScreen(
                         modifier = Modifier.fillMaxSize(),
                         contentAlignment = Alignment.Center,
                     ) {
-                        CircularProgressIndicator(color = Color.White)
+                        TvLoadingIndicator(color = Color.White)
                     }
                 }
 
@@ -123,11 +128,11 @@ fun ImmersiveBrowseScreen(
                                 style = MaterialTheme.typography.bodyLarge,
                                 color = MaterialTheme.colorScheme.error,
                             )
-                            androidx.compose.material3.Button(
+                            Button(
                                 onClick = onRetry,
                                 modifier = Modifier.padding(top = 16.dp),
                             ) {
-                                Text(text = "Retry")
+                                TvText(text = "Retry")
                             }
                         }
                     }
@@ -239,15 +244,19 @@ private fun HeroBackground(bgUrl: String?, modifier: Modifier = Modifier) {
             label = "hero_bg_crossfade",
         ) { url ->
             if (!url.isNullOrEmpty()) {
-                AsyncImage(
-                    model = ImageRequest.Builder(LocalContext.current)
-                        .data(url)
-                        .crossfade(true)
-                        .build(),
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize(),
-                )
+                if (LocalInspectionMode.current) {
+                    TvPreviewBackdropPlaceholder(modifier = Modifier.fillMaxSize())
+                } else {
+                    AsyncImage(
+                        model = ImageRequest.Builder(LocalContext.current)
+                            .data(url)
+                            .crossfade(true)
+                            .build(),
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
             }
         }
         Box(
@@ -496,11 +505,95 @@ private fun formatEpisodeEyebrow(item: VideoContentInfo): String? {
     return listOfNotNull(series, episodeCode).joinToString(" • ").ifBlank { null }
 }
 
-@Preview(name = "ImmersiveBrowseScreen — Loading")
+@Preview(name = "ImmersiveBrowseScreen — Content", device = Devices.TV_1080p)
+@Composable
+private fun ImmersiveBrowseScreenContentPreview() {
+    val moviesMenu = MenuItem().apply {
+        title = "Movies"
+        type = "movies"
+    }
+    val tvMenu = MenuItem().apply {
+        title = "TV Shows"
+        type = "tvshows"
+    }
+    val searchMenu = MenuItem().apply {
+        title = "Search"
+        type = "search"
+    }
+    val featured = PreviewVideoContentInfo(
+        videoId = "m1",
+        videoTitle = "Interstellar",
+        videoSummary = "When Earth becomes uninhabitable in the future, a farmer and ex-NASA pilot is tasked to pilot a spacecraft through a wormhole.",
+        resumeOffset = 2_880_000,
+        duration = 10_140_000,
+    )
+    val continueWatching = listOf(
+        featured,
+        PreviewVideoContentInfo(
+            videoId = "e1",
+            videoTitle = "Ozymandias",
+            seriesName = "Breaking Bad",
+            seasonNumber = 5,
+            episodeNumber = 14,
+            videoType = Types.EPISODE,
+            resumeOffset = 1_500_000,
+            duration = 2_880_000,
+        ),
+        PreviewVideoContentInfo(
+            videoId = "m2",
+            videoTitle = "Blade Runner 2049",
+            viewCount = 1,
+        ),
+        PreviewVideoContentInfo(
+            videoId = "m3",
+            videoTitle = "Arrival",
+        ),
+    )
+    val recentMovies = listOf(
+        PreviewVideoContentInfo(videoId = "m4", videoTitle = "Dune: Part Two"),
+        PreviewVideoContentInfo(videoId = "m5", videoTitle = "The Martian", viewCount = 1),
+        PreviewVideoContentInfo(videoId = "m6", videoTitle = "Ex Machina"),
+        PreviewVideoContentInfo(videoId = "m7", videoTitle = "Inception"),
+    )
+    val cat1 = CategoryInfo().apply { category = "Continue Watching" }
+    val cat2 = CategoryInfo().apply { category = "Recently Added Movies" }
+
+    ImmersiveBrowseScreen(
+        state = BrowseState.Content(
+            menuItems = listOf(moviesMenu, tvMenu, searchMenu),
+            selectedMenuItem = moviesMenu,
+            categories = listOf(cat1, cat2),
+            rows = listOf(
+                BrowseCategoryRow(category = cat1, items = continueWatching),
+                BrowseCategoryRow(category = cat2, items = recentMovies),
+            ),
+            focusedItem = featured,
+        ),
+        onSelectMenuItem = {},
+        onFocusItem = {},
+        onSelectItem = {},
+        onRetry = {},
+        clockState = TvClockState.Visible(formattedTime = "9:41 pm", is24Hour = false),
+    )
+}
+
+@Preview(name = "ImmersiveBrowseScreen — Loading", device = Devices.TV_1080p)
 @Composable
 private fun ImmersiveBrowseScreenLoadingPreview() {
     ImmersiveBrowseScreen(
         state = BrowseState.Loading,
+        onSelectMenuItem = {},
+        onFocusItem = {},
+        onSelectItem = {},
+        onRetry = {},
+    )
+}
+
+@Preview(name = "ImmersiveBrowseScreen — Error", device = Devices.TV_1080p)
+@Composable
+private fun ImmersiveBrowseScreenErrorPreview() {
+    ImmersiveBrowseScreen(
+        state = BrowseState.Error("Unable to reach media server"),
         onSelectMenuItem = {},
         onFocusItem = {},
         onSelectItem = {},

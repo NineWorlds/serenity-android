@@ -18,7 +18,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -33,10 +32,12 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Devices
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -48,8 +49,14 @@ import androidx.tv.material3.Surface
 import androidx.tv.material3.Text as TvText
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
+import us.nineworlds.serenity.common.rest.Types
 import us.nineworlds.serenity.core.model.SeriesContentInfo
 import us.nineworlds.serenity.core.model.VideoContentInfo
+import us.nineworlds.serenity.core.model.impl.TVShowSeriesInfo
+import us.nineworlds.serenity.ui.androidtv.PreviewVideoContentInfo
+import us.nineworlds.serenity.ui.androidtv.TvLoadingIndicator
+import us.nineworlds.serenity.ui.androidtv.TvPreviewBackdropPlaceholder
+import us.nineworlds.serenity.ui.androidtv.TvPreviewPosterPlaceholder
 import us.nineworlds.serenity.ui.theme.TvTheme
 
 /**
@@ -81,7 +88,7 @@ fun VideoDetailsScreen(
                             modifier = Modifier.fillMaxSize(),
                             contentAlignment = Alignment.Center,
                         ) {
-                            CircularProgressIndicator(color = Color.White)
+                            TvLoadingIndicator(color = Color.White)
                         }
                     }
 
@@ -136,17 +143,23 @@ private fun VideoDetailsContentScreen(
         }
     }
 
+    val isInspectionMode = LocalInspectionMode.current
+
     Box(modifier = Modifier.fillMaxSize()) {
         info?.getBackgroundURL()?.let { bgUrl ->
-            AsyncImage(
-                model = ImageRequest.Builder(LocalContext.current)
-                    .data(bgUrl)
-                    .crossfade(true)
-                    .build(),
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
-            )
+            if (isInspectionMode) {
+                TvPreviewBackdropPlaceholder(modifier = Modifier.fillMaxSize())
+            } else {
+                AsyncImage(
+                    model = ImageRequest.Builder(LocalContext.current)
+                        .data(bgUrl)
+                        .crossfade(true)
+                        .build(),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -173,17 +186,26 @@ private fun VideoDetailsContentScreen(
                 verticalAlignment = Alignment.Top,
             ) {
                 posterUrl?.let { url ->
-                    AsyncImage(
-                        model = ImageRequest.Builder(LocalContext.current)
-                            .data(url)
-                            .crossfade(true)
-                            .build(),
-                        contentDescription = info?.getTitle(),
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier
-                            .width(120.dp)
-                            .height(180.dp),
-                    )
+                    if (isInspectionMode) {
+                        TvPreviewPosterPlaceholder(
+                            title = info?.getTitle().orEmpty(),
+                            modifier = Modifier
+                                .width(120.dp)
+                                .height(180.dp),
+                        )
+                    } else {
+                        AsyncImage(
+                            model = ImageRequest.Builder(LocalContext.current)
+                                .data(url)
+                                .crossfade(true)
+                                .build(),
+                            contentDescription = info?.getTitle(),
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .width(120.dp)
+                                .height(180.dp),
+                        )
+                    }
                 }
 
                 Column(
@@ -333,12 +355,19 @@ private fun VideoDetailsContentScreen(
                                 CompactCard(
                                     onClick = { onSelectEpisode(episode) },
                                     image = {
-                                        AsyncImage(
-                                            model = episode.getImageURL(),
-                                            contentDescription = episode.getTitle(),
-                                            contentScale = ContentScale.Crop,
-                                            modifier = Modifier.fillMaxSize(),
-                                        )
+                                        if (isInspectionMode) {
+                                            TvPreviewPosterPlaceholder(
+                                                title = "E${episode.episodeNumber}",
+                                                modifier = Modifier.fillMaxSize(),
+                                            )
+                                        } else {
+                                            AsyncImage(
+                                                model = episode.getImageURL(),
+                                                contentDescription = episode.getTitle(),
+                                                contentScale = ContentScale.Crop,
+                                                modifier = Modifier.fillMaxSize(),
+                                            )
+                                        }
                                     },
                                     title = {
                                         TvText(
@@ -384,12 +413,19 @@ private fun VideoDetailsContentScreen(
                                 CompactCard(
                                     onClick = { onPlayVideo(similarVideo, false) },
                                     image = {
-                                        AsyncImage(
-                                            model = similarVideo.getImageURL(),
-                                            contentDescription = similarVideo.getTitle(),
-                                            contentScale = ContentScale.Crop,
-                                            modifier = Modifier.fillMaxSize(),
-                                        )
+                                        if (isInspectionMode) {
+                                            TvPreviewPosterPlaceholder(
+                                                title = similarVideo.getTitle().orEmpty(),
+                                                modifier = Modifier.fillMaxSize(),
+                                            )
+                                        } else {
+                                            AsyncImage(
+                                                model = similarVideo.getImageURL(),
+                                                contentDescription = similarVideo.getTitle(),
+                                                contentScale = ContentScale.Crop,
+                                                modifier = Modifier.fillMaxSize(),
+                                            )
+                                        }
                                     },
                                     title = {
                                         TvText(
@@ -429,13 +465,95 @@ private fun formatFocusedEpisodeHeader(episode: VideoContentInfo): String {
     }
 }
 
-@Preview(name = "VideoDetailsScreen Preview")
+@Preview(name = "VideoDetailsScreen — Movie", device = Devices.TV_1080p)
 @Composable
-fun VideoDetailsScreenPreview() {
+private fun VideoDetailsMoviePreview() {
+    val movie = PreviewVideoContentInfo(
+        videoId = "m1",
+        videoTitle = "Interstellar",
+        videoSummary = "A team of explorers travel through a wormhole in space to ensure humanity's survival.",
+        year = "2014",
+        rating = 8.7,
+        resumeOffset = 2_400_000,
+    )
+    val similar = listOf(
+        PreviewVideoContentInfo(videoId = "s1", videoTitle = "Arrival"),
+        PreviewVideoContentInfo(videoId = "s2", videoTitle = "The Martian"),
+        PreviewVideoContentInfo(videoId = "s3", videoTitle = "Gravity"),
+    )
     VideoDetailsScreen(
         state = VideoDetailsState.Content(
-            cast = listOf("Actor A", "Actor B"),
+            videoInfo = movie,
+            resumePosition = 2_400_000L,
+            similarItems = similar,
+            cast = listOf("Matthew McConaughey", "Anne Hathaway", "Jessica Chastain"),
         ),
+        onPlayVideo = { _, _ -> },
+        onSelectEpisode = {},
+        onAddToQueue = {},
+        onRetry = {},
+    )
+}
+
+@Preview(name = "VideoDetailsScreen — TV Series", device = Devices.TV_1080p)
+@Composable
+private fun VideoDetailsSeriesPreview() {
+    val series = TVShowSeriesInfo().apply {
+        setId("tv1")
+        setTitle("Breaking Bad")
+        setSummary("A chemistry teacher diagnosed with inoperable lung cancer turns to manufacturing and selling methamphetamine.")
+        setImageURL("https://preview.local/bb.jpg")
+        setBackgroundURL("https://preview.local/bb-bg.jpg")
+    }
+    val season1 = TVShowSeriesInfo().apply {
+        setId("season-1")
+        setTitle("Season 1")
+    }
+    val ep1 = PreviewVideoContentInfo(
+        videoId = "e1",
+        videoTitle = "Pilot",
+        videoSummary = "Diagnosed with terminal lung cancer, Walter White teams up with former student Jesse Pinkman.",
+        seriesName = "Breaking Bad",
+        seasonNumber = 1,
+        episodeNumber = 1,
+        videoType = Types.EPISODE,
+    )
+    val ep2 = PreviewVideoContentInfo(
+        videoId = "e2",
+        videoTitle = "Cat's in the Bag...",
+        seriesName = "Breaking Bad",
+        seasonNumber = 1,
+        episodeNumber = 2,
+        videoType = Types.EPISODE,
+    )
+    val ep3 = PreviewVideoContentInfo(
+        videoId = "e3",
+        videoTitle = "...And the Bag's in the River",
+        seriesName = "Breaking Bad",
+        seasonNumber = 1,
+        episodeNumber = 3,
+        videoType = Types.EPISODE,
+    )
+    VideoDetailsScreen(
+        state = VideoDetailsState.Content(
+            videoInfo = series,
+            seasons = listOf(season1),
+            seasonEpisodes = mapOf("Season 1" to listOf(ep1, ep2, ep3)),
+            focusedEpisode = ep1,
+            cast = listOf("Bryan Cranston", "Aaron Paul", "Anna Gunn"),
+        ),
+        onPlayVideo = { _, _ -> },
+        onSelectEpisode = {},
+        onAddToQueue = {},
+        onRetry = {},
+    )
+}
+
+@Preview(name = "VideoDetailsScreen — Loading", device = Devices.TV_1080p)
+@Composable
+private fun VideoDetailsLoadingPreview() {
+    VideoDetailsScreen(
+        state = VideoDetailsState.Loading,
         onPlayVideo = { _, _ -> },
         onSelectEpisode = {},
         onAddToQueue = {},

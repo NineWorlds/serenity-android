@@ -1,9 +1,10 @@
 package us.nineworlds.serenity.ui.playback
 
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import assertk.assertThat
 import assertk.assertions.isEqualTo
 import io.mockk.every
@@ -40,7 +41,7 @@ class PlaybackScreenTest {
         }
 
         composeTestRule.onNodeWithText("Media load failed").assertExists()
-        composeTestRule.onNodeWithTag("retry_button").performClick()
+        composeTestRule.onNodeWithTag("retry_button").performSemanticsAction(SemanticsActions.OnClick)
 
         assertThat(receivedIntent).isEqualTo(PlaybackIntent.Retry)
     }
@@ -67,13 +68,13 @@ class PlaybackScreenTest {
 
         composeTestRule.onNodeWithText("Interstellar").assertExists()
 
-        composeTestRule.onNodeWithTag("seek_back_button").performClick()
+        composeTestRule.onNodeWithTag("seek_back_button").performSemanticsAction(SemanticsActions.OnClick)
         assertThat(lastIntent).isEqualTo(PlaybackIntent.SeekBy(-10000L))
 
-        composeTestRule.onNodeWithTag("seek_forward_button").performClick()
+        composeTestRule.onNodeWithTag("seek_forward_button").performSemanticsAction(SemanticsActions.OnClick)
         assertThat(lastIntent).isEqualTo(PlaybackIntent.SeekBy(30000L))
 
-        composeTestRule.onNodeWithTag("play_pause_button").performClick()
+        composeTestRule.onNodeWithTag("play_pause_button").performSemanticsAction(SemanticsActions.OnClick)
         assertThat(lastIntent).isEqualTo(PlaybackIntent.TogglePlayPause)
     }
 
@@ -102,7 +103,7 @@ class PlaybackScreenTest {
         }
 
         composeTestRule.onNodeWithText("Select Audio Track").assertExists()
-        composeTestRule.onNodeWithTag("track_item_a1").performClick()
+        composeTestRule.onNodeWithTag("track_item_a1").performSemanticsAction(SemanticsActions.OnClick)
 
         assertThat(selectedTrack).isEqualTo(audioTrack)
     }

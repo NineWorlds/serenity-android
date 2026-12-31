@@ -20,7 +20,9 @@ import org.jetbrains.uast.UImportStatement
  * Lane convention (shared): a presenter-lane test is a test file whose simple name matches
  * `*ContractTest` or whose package path contains a `presenter` segment.
  */
-class TestingMatrixDetector : Detector(), SourceCodeScanner {
+class TestingMatrixDetector :
+    Detector(),
+    SourceCodeScanner {
 
     override fun getApplicableUastTypes(): List<Class<out UElement>> = listOf(
         UImportStatement::class.java,

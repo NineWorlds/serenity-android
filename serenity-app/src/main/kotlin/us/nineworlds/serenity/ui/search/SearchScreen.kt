@@ -19,8 +19,6 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -43,19 +41,25 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.key.utf16CodePoint
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Devices
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Border
 import androidx.tv.material3.ClickableSurfaceDefaults
+import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text as TvText
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
+import us.nineworlds.serenity.ui.androidtv.PreviewVideoContentInfo
+import us.nineworlds.serenity.ui.androidtv.TvLoadingIndicator
+import us.nineworlds.serenity.ui.androidtv.TvPreviewPosterPlaceholder
 import us.nineworlds.serenity.ui.theme.TvTheme
 
 /**
@@ -319,7 +323,7 @@ private fun SearchResultsPane(
             modifier = Modifier.fillMaxSize(),
             contentAlignment = Alignment.Center,
         ) {
-            CircularProgressIndicator(color = Color.White)
+            TvLoadingIndicator(color = Color.White)
         }
 
         is SearchState.Results -> LazyVerticalGrid(
@@ -404,20 +408,48 @@ private fun PosterImage(
     contentDescription: String,
     modifier: Modifier = Modifier,
 ) {
-    AsyncImage(
-        model = ImageRequest.Builder(LocalContext.current)
-            .data(posterUrl)
-            .crossfade(true)
-            .build(),
-        contentDescription = contentDescription,
-        contentScale = ContentScale.Crop,
-        modifier = modifier
-            .fillMaxWidth()
-            .aspectRatio(POSTER_ASPECT_RATIO),
+    if (LocalInspectionMode.current) {
+        TvPreviewPosterPlaceholder(
+            title = contentDescription,
+            modifier = modifier
+                .fillMaxWidth()
+                .aspectRatio(POSTER_ASPECT_RATIO),
+        )
+    } else {
+        AsyncImage(
+            model = ImageRequest.Builder(LocalContext.current)
+                .data(posterUrl)
+                .crossfade(true)
+                .build(),
+            contentDescription = contentDescription,
+            contentScale = ContentScale.Crop,
+            modifier = modifier
+                .fillMaxWidth()
+                .aspectRatio(POSTER_ASPECT_RATIO),
+        )
+    }
+}
+
+@Preview(name = "SearchScreen — Results", device = Devices.TV_1080p)
+@Composable
+private fun SearchScreenResultsPreview() {
+    SearchScreen(
+        state = SearchState.Results(
+            items = listOf(
+                PreviewVideoContentInfo(videoId = "1", videoTitle = "Interstellar"),
+                PreviewVideoContentInfo(videoId = "2", videoTitle = "Inception"),
+                PreviewVideoContentInfo(videoId = "3", videoTitle = "Arrival"),
+                PreviewVideoContentInfo(videoId = "4", videoTitle = "Blade Runner 2049"),
+                PreviewVideoContentInfo(videoId = "5", videoTitle = "Dune: Part Two"),
+                PreviewVideoContentInfo(videoId = "6", videoTitle = "The Martian"),
+            ),
+        ),
+        onQueryChanged = {},
+        onSelect = {},
     )
 }
 
-@Preview(name = "SearchScreen — Idle", widthDp = 960, heightDp = 540)
+@Preview(name = "SearchScreen — Idle", device = Devices.TV_1080p)
 @Composable
 private fun SearchScreenIdlePreview() {
     SearchScreen(

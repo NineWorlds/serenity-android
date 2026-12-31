@@ -1,14 +1,14 @@
 package us.nineworlds.serenity.ui.views.tvclock
 
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.tv.material3.MaterialTheme
+import androidx.tv.material3.Text
 
 /**
  * SPEC-002 Task 4.3 (Phase 4) — Compose re-implementation of the TV clock,
@@ -47,13 +47,13 @@ private val ClockTextColor = Color(0xFFF0F0F0)
 /** Legacy `android:paddingRight="10dp"` from `clock_layout.xml`. */
 private val ClockEndPadding = 10.dp
 
-@Preview(name = "TvClock — 12h", widthDp = 240, heightDp = 48)
+@Preview(name = "TvClock — 12h", widthDp = 240, heightDp = 48, showBackground = true, backgroundColor = 0xFF121212)
 @Composable
 private fun TvClock12hPreview() {
     TvClockScreen(state = TvClockState.Visible(formattedTime = "9:41 pm", is24Hour = false))
 }
 
-@Preview(name = "TvClock — 24h", widthDp = 240, heightDp = 48)
+@Preview(name = "TvClock — 24h", widthDp = 240, heightDp = 48, showBackground = true, backgroundColor = 0xFF121212)
 @Composable
 private fun TvClock24hPreview() {
     TvClockScreen(state = TvClockState.Visible(formattedTime = "21:41", is24Hour = true))
