@@ -62,6 +62,7 @@ Agents and developers should consult the PlantUML diagrams in `docs/diagrams/`:
 6. **Toothpick DI Bindings:** All interfaces are bound to implementations in Toothpick `Module()` classes.
 7. **Safe Coroutine Exception Handling:** DO NOT use standard `runCatching` inside coroutine scopes, as it catches and swallows `CancellationException`, breaking structured concurrency. Use `try { ... } catch (e: CancellationException) { throw e } catch (e: Exception) { ... }`.
 8. **Sealed Connection State:** Server connection is never exposed as a default-valued `ServerConnection`. `PreferencesRepository.serverConnectionState` is a `StateFlow<ServerConnectionState>` with exactly two states: `None` (nothing configured — the only unset representation) and `Connected(connection)`. UI/presenters consume the sealed state and must handle `None` explicitly; port defaulting ("8096"/"32400") is repository-internal.
+9. **DataStore Persistence (Connection Preferences):** `PreferencesRepository` is implemented by `DataStorePreferencesRepository` (wiring layer, `data/` ring) and persisted in a dedicated Preference DataStore file (`server_connection.preferences_pb`). Legacy SharedPreferences (`serverclient`/`server`/`serverport`) are migrated on first read via the official `SharedPreferencesMigration` — never hand-rolled migration code. DataStore is confined to the wiring adapter: it MUST NOT be imported in `:serenity-common` or presenter/UI code, and the DataStore instance must be a single app-scoped singleton (DataStore forbids multiple instances over the same file).
 
 ---
 

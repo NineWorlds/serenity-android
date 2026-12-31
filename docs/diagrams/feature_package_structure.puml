@@ -135,6 +135,23 @@ package "serenity-common (Pure Kotlin Subproject)" {
         class ServerRepositoryImpl <<implements ServerRepository>>
         class PreferencesRepositoryImpl <<implements PreferencesRepository>>
     }
+
+    package "serenity-app (Wiring Layer)" {
+        package "us.nineworlds.serenity.data" {
+            class DataStorePreferencesRepository <<implements PreferencesRepository>>
+        }
+        package "us.nineworlds.serenity.injection.modules" {
+            class DataStoreModule <<provides DataStore<Preferences>>>
+        }
+        DataStorePreferencesRepository .up.|> us.nineworlds.serenity.common.domain.repository.PreferencesRepository
+        DataStoreModule ..> DataStorePreferencesRepository : binds as app-scoped singleton
+        note right of DataStorePreferencesRepository
+          server_connection.preferences_pb
+          legacy SharedPreferencesMigration
+          on first read (serverclient /
+          server / serverport triad)
+        end note
+    }
     package "us.nineworlds.serenity.common.domain.model" {
         class EmbyServer <<pure domain model>>
         class ServerConnection <<replaces StringPreference triad>>

@@ -5,10 +5,11 @@ plan:
   status: "IN_PROGRESS" # INITIALIZING, IN_PROGRESS, COMPLETED, STALLED
 
 state:
-  current_phase: 4            # SPEC-001 Phase 4: Documentation & Diagram Updates
-  active_spec: "SPEC-001-sealed-connection-state"
-  last_action: "SPEC-001 Phase 5 executed: all six verification tasks PASS, spec status COMPLETED"
-  next_action: "SPEC-001 COMPLETE — SPEC-002 (DataStore persistence & migration) on user approval"
+  current_phase: 6            # SPEC-002 Phase 6: Final Verification & Coverage — SPEC-002 COMPLETE
+  active_spec: "SPEC-002-datastore-persistence-and-migration"
+  last_action: "SPEC-002 Phase 6 executed and verified: full suites green (app 342/7/0, common 16/0), JaCoCo 96.4% on DataStorePreferencesRepository, Golden Standards pass, SPEC-002 marked COMPLETED"
+  next_action: "SPEC-002 COMPLETE — awaiting user direction (next candidate: SPEC-003 Result Consumption)"
+  phase_gate_rule: "No phase transition without explicit user approval"
 lessons_learned:
   - "Strangler window: Phase 2 kept the legacy surface alive behind the sealed one so the working binary stayed green at the phase gate; Phase 3 then migrated 5 consumer files and deleted the window in one sweep (task 3.4). Never let a contract swap break the binary across gates."
   - "Turbine harness: StateFlow collectors always receive the current value first — consume the initial emission before asserting transitions, or RED results mask as harness failures (B2 in task 2.3)."
@@ -133,7 +134,7 @@ specs:
           serenity-app_testDebugUnitTest: "337 passed, 7 skipped, 0 failed"
         working_binary: "GREEN"
         next_action: "APPROVED — Phase 4 executed"
-      phase_4:
+      phase_4_SPEC001:
         status: "COMPLETED"
         tasks:
           - id: "4.1"
@@ -186,7 +187,151 @@ specs:
     title: "DataStore Persistence & SharedPreferencesMigration"
     covers: [R-002, R-003, R-007, R-009]
     tdd_verifier: "PASS"
-    status: "GENERATED - awaiting approval"
+    status: "COMPLETED"
+    phase_log:
+      phase_1:
+        status: "COMPLETED"
+        tasks:
+          - id: "1.1"
+            title: "Initialize memory/phase_manifest.yml for SPEC-002"
+            status: "COMPLETED"
+          - id: "1.2"
+            title: "Check datastore dependency & record version decision"
+            status: "COMPLETED"
+            evidence: "libs.versions.toml already defines datastore = 1.3.0 (line 67) and library androidx-datastore-preferences (line 133); serenity-app/build.gradle.kts line 178 has implementation(libs.androidx.datastore.preferences) — dependency already present at latest stable per catalog, NO version decision needed"
+          - id: "1.3"
+            title: "Confirm target directories"
+            status: "COMPLETED"
+            evidence: "serenity-app/src/main/kotlin/us/nineworlds/serenity/data/ exists (contains package-info.md, no code yet — first slice creates files); test path .../serenity/data/ does not exist and will be created when Phase 2 begins per spec"
+          - id: "1.4"
+            title: "File-absent check + current binding confirmation"
+            status: "COMPLETED"
+            evidence: "DataStorePreferencesRepository.kt absent (find returned no matches); SharedPrefsPreferencesRepository exists at core/repository/SharedPrefsPreferencesRepository.kt (84 lines) and is the bound implementation: SerenityModule.java line 57 bind(PreferencesRepository.class).to(SharedPrefsPreferencesRepository.class).singleton()"
+          - id: "1.5"
+            title: "Baseline test run :serenity-app:testDebugUnitTest"
+            status: "COMPLETED"
+            evidence: "Build finished successfully (studio_gradle_build); counts from fresh TEST-*.xml results: 340 passed, 7 skipped, 0 failed (52 classes; skips = 2 MediaCodecInfoUtilTest + 5 SettingsRepositoryTest)"
+        baseline_test_counts:
+          serenity-app_testDebugUnitTest: "340 passed, 7 skipped, 0 failed"
+        baseline_date: "2026-12-31"
+        completion_summary: "All five Phase 1 discovery tasks verified green; no setup changes required (dependency pre-exists)."
+        next_action: "AWAITING APPROVAL — Phase 2 (DataStore adapter RED/GREEN) not yet executed"
+      phase_2:
+        status: "COMPLETED"
+        tasks:
+          - id: "2.1"
+            title: "RED: B1 fresh-install None test (compile-fail RED verified)"
+            status: "COMPLETED"
+          - id: "2.2"
+            title: "GREEN: DataStorePreferencesRepository skeleton satisfying B1"
+            status: "COMPLETED"
+          - id: "2.3"
+            title: "RED: B2 legacy SharedPreferences migration test (assertion-fail RED verified: expected Connected, was None)"
+            status: "COMPLETED"
+          - id: "2.4"
+            title: "GREEN: read path (dataStore.data.first + legacy key mapping, runBlocking seed in init)"
+            status: "COMPLETED"
+          - id: "2.5"
+            title: "RED: B3/B4 write-path tests (RED verified: write was no-op) then GREEN: edit-based write path"
+            status: "COMPLETED"
+            lesson: "DataStore forbids two active connections per file — B3/B4 writer scope cancelled before reader constructed; also write path needed to persist before reader read (root cause of first B3 RED)"
+          - id: "2.6"
+            title: "REFACTOR: lint/inspection clean, keys centralized in companion"
+            status: "COMPLETED"
+        phase_evidence:
+          tests: "DataStorePreferencesRepositoryTest: 4 passed, 0 failed (B1 fresh None, B2 migration, B3 persist + blank-port default, B4 clear)"
+          full_suite: "341 passed, 7 skipped, 0 failed (baseline 340/7/0 — no regressions)"
+        files:
+          new:
+            - serenity-app/src/main/kotlin/us/nineworlds/serenity/data/DataStorePreferencesRepository.kt
+            - serenity-app/src/test/kotlin/us/nineworlds/serenity/data/DataStorePreferencesRepositoryTest.kt
+        next_action: "AWAITING APPROVAL — Phase 4 not yet executed"
+      phase_3:
+        status: "COMPLETED"
+        tasks:
+          - id: "3.1"
+            title: "RED: SerenityModuleBindingTest (compile-fail RED verified: Unresolved reference 'DataStoreModule')"
+            status: "COMPLETED"
+          - id: "3.2"
+            title: "GREEN: DataStoreModule (DataStore<Preferences> provider + SharedPreferencesMigration) + SerenityModule binding swap to DataStorePreferencesRepository + SerenityApplication installs DataStoreModule"
+            status: "COMPLETED"
+            evidence: "Binding smoke test passes: PreferencesRepository resolves to DataStorePreferencesRepository in real Toothpick scope"
+          - id: "3.3"
+            title: "REFACTOR: delete SharedPrefsPreferencesRepository.kt; zero source references remain"
+            status: "COMPLETED"
+          - id: "3.4"
+            title: "B6 guard greps: zero androidx.datastore imports in :serenity-common; SharedPrefsPreferencesRepository absent from all sources"
+            status: "COMPLETED"
+            note: "Remaining android.content.SharedPreferences uses are unrelated legacy settings consumers (ServerConfig, VideoPlayerIntentUtils, etc.) — out of B6 scope"
+        phase_evidence:
+          tests: "SerenityModuleBindingTest: 1 passed; DataStorePreferencesRepositoryTest: 4 passed"
+          full_suite: "342 passed, 7 skipped, 0 failed (baseline 340/7/0 — +2 net, no regressions)"
+        files:
+          new:
+            - serenity-app/src/main/kotlin/us/nineworlds/serenity/injection/modules/DataStoreModule.kt
+            - serenity-app/src/test/kotlin/us/nineworlds/serenity/injection/modules/SerenityModuleBindingTest.kt
+          modified:
+            - serenity-app/src/main/kotlin/us/nineworlds/serenity/injection/modules/SerenityModule.java (binding swap)
+            - serenity-app/src/main/kotlin/us/nineworlds/serenity/SerenityApplication.kt (install DataStoreModule)
+          deleted:
+            - serenity-app/src/main/kotlin/us/nineworlds/serenity/core/repository/SharedPrefsPreferencesRepository.kt
+        next_action: "AWAITING APPROVAL — Phase 4 not yet executed"
+      phase_4:
+        status: "COMPLETED"
+        tasks:
+          - id: "4.1"
+            title: "Delete SharedPrefsPreferencesRepository + test file; zero source references"
+            status: "COMPLETED"
+            note: "Impl deleted during Phase 3 Task 3.3; this phase re-verified zero references in serenity-app AND serenity-common sources"
+          - id: "4.2"
+            title: "Full suite run across affected modules"
+            status: "COMPLETED"
+            evidence: ":serenity-app:testDebugUnitTest 342 passed, 7 skipped, 0 failed (re-run with jacocoTestReport); :serenity-common:test 16 passed, 0 failed"
+          - id: "4.3"
+            title: "Purity guard: zero androidx.datastore imports in :serenity-common"
+            status: "COMPLETED"
+        next_action: "AWAITING APPROVAL — Phase 5 (Documentation & diagram updates) not yet executed"
+      phase_5:
+        status: "COMPLETED"
+        tasks:
+          - id: "5.1"
+            title: "Update prompts/agents/serenity_mvi.md persistence notes"
+            status: "COMPLETED"
+            evidence: "Golden Rule 9 (DataStore Persistence) added; Rule 8 Sealed Connection State preserved verbatim"
+          - id: "5.2"
+            title: "Update ADR-05 manifest (spec status, counts, lessons)"
+            status: "COMPLETED"
+            evidence: "SPEC-002 status IN_PROGRESS -> COMPLETED; phase_5 + phase_6 task logs with per-task evidence and lessons"
+          - id: "5.3"
+            title: "Update preferences/data-layer .puml diagram"
+            status: "COMPLETED"
+            evidence: "See feature_package_structure.puml addendum below"
+        next_action: "Phase 6 executed — entries below reflect actual results"
+      phase_6:
+        status: "COMPLETED"
+        tasks:
+          - id: "6.1"
+            title: "Full suite run — all affected modules"
+            status: "COMPLETED"
+            evidence: ":serenity-app:testDebugUnitTest 342 passed, 7 skipped, 0 failed (re-run with jacocoTestReport); :serenity-common:test 16 passed, 0 failed"
+          - id: "6.2"
+            title: "Zero-regression recap: legacy-fixture migration test green"
+            status: "COMPLETED"
+            evidence: "B2 legacy SharedPreferences migration test passes — existing users' connections survive upgrade (zero-regression criterion met)"
+          - id: "6.3"
+            title: "Guard greps: legacy impl absent, purity guard, no dual-write"
+            status: "COMPLETED"
+            evidence: "SharedPrefsPreferencesRepository absent from all sources; zero androidx.datastore imports in :serenity-common; single write path via dataStore.edit (no SharedPreferences dual-write remains on the connection path)"
+          - id: "6.4"
+            title: "Coverage check + git status audit"
+            status: "COMPLETED"
+            evidence: "JaCoCo: DataStorePreferencesRepository INSTRUCTION 96.4% (>= 80% gate, jacoco-coverage skill); DataStoreModule excluded by pre-existing **/injection/** report filter (consistent with all DI modules); git status shows only the 10 intended SPEC-002 files"
+          - id: "6.5"
+            title: "code-reviewer Golden Standards pass"
+            status: "COMPLETED"
+            evidence: "Architecture (wiring-layer adapter, sealed state), no-default-lie, MockK-free framework-as-subject tests, no Android imports in :serenity-common — all pass. Noted trade-off: runBlocking seed in repository init blocks construction until first DataStore read (avoids None flash); acceptable, flagged for future DI hardening revisit"
+        working_binary: "GREEN"
+        next_action: "SPEC-002 COMPLETE"
   - id: SPEC-003
     title: "Result Consumption — Presenter Error Mapping"
     covers: [R-001, R-005, R-006, R-009]

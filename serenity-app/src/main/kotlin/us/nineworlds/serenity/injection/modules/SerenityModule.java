@@ -29,7 +29,7 @@ import us.nineworlds.serenity.common.domain.repository.ServerRepositoryImpl;
 import us.nineworlds.serenity.core.logger.Logger;
 import us.nineworlds.serenity.core.logger.TimberLogger;
 import us.nineworlds.serenity.core.repository.EmbyServerDiscoveryAdapter;
-import us.nineworlds.serenity.core.repository.SharedPrefsPreferencesRepository;
+import us.nineworlds.serenity.data.DataStorePreferencesRepository;
 import us.nineworlds.serenity.core.util.TimeUtil;
 import us.nineworlds.serenity.injection.ForMediaServers;
 import us.nineworlds.serenity.injection.ForVideoQueue;
@@ -54,6 +54,6 @@ public class SerenityModule extends Module {
     bind(Logger.class).toInstance(new TimberLogger());
     bind(ServerRepository.class)
         .toInstance(new ServerRepositoryImpl(new EmbyServerDiscoveryAdapter(mediaServers)));
-    bind(PreferencesRepository.class).to(SharedPrefsPreferencesRepository.class).singleton();
+    bind(PreferencesRepository.class).to(DataStorePreferencesRepository.class).singleton();
   }
 }

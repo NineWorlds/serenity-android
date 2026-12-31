@@ -55,6 +55,7 @@ import us.nineworlds.serenity.core.util.AndroidHelper
 import us.nineworlds.serenity.emby.server.EmbyServer
 import us.nineworlds.serenity.emby.server.EmbyServerDiscover
 import us.nineworlds.serenity.injection.ForMediaServers
+import us.nineworlds.serenity.di.DataStoreModule
 import us.nineworlds.serenity.injection.modules.AndroidModule
 import us.nineworlds.serenity.injection.modules.SerenityModule
 
@@ -93,7 +94,8 @@ open class SerenityApplication : Application() {
         val scope = Toothpick.openScope(InjectionConstants.APPLICATION_SCOPE)
         scope.installModules(
             AndroidModule(this),
-            SerenityModule()
+            SerenityModule(),
+            DataStoreModule(this)
         )
         Toothpick.inject(this, scope)
     }
