@@ -291,6 +291,7 @@ private fun PlayingContent(
                 selectedTrack = state.selectedSubtitleTrack,
                 onSelectTrack = { onIntent(PlaybackIntent.SelectSubtitleTrack(it)) },
                 onDismiss = { onIntent(PlaybackIntent.ShowSubtitleTrackDialog(false)) },
+                onClearSelection = { onIntent(PlaybackIntent.SelectSubtitleTrack(null)) },
             )
         }
     }
@@ -303,6 +304,7 @@ fun TrackSelectionModal(
     selectedTrack: TrackOption?,
     onSelectTrack: (TrackOption) -> Unit,
     onDismiss: () -> Unit,
+    onClearSelection: (() -> Unit)? = null,
 ) {
     Box(
         modifier = Modifier
@@ -324,6 +326,23 @@ fun TrackSelectionModal(
                     modifier = Modifier.padding(bottom = 16.dp),
                 )
                 LazyColumn(modifier = Modifier.height(250.dp)) {
+                    if (onClearSelection != null) {
+                        item(key = "track_item_off") {
+                            val isOffSelected = selectedTrack == null
+                            Button(
+                                onClick = onClearSelection,
+                                modifier = Modifier
+                                    .testTag("track_item_off")
+                                    .fillMaxWidth()
+                                    .padding(vertical = 4.dp),
+                            ) {
+                                Text(
+                                    text = "Off ${if (isOffSelected) "✓" else ""}",
+                                    color = if (isOffSelected) Color.Green else Color.White,
+                                )
+                            }
+                        }
+                    }
                     items(tracks) { track ->
                         val isSelected = selectedTrack?.id == track.id
                         Button(

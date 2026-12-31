@@ -10,8 +10,11 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -51,9 +54,12 @@ class PlaybackContractTest {
         every { isWatched } returns false
     }
 
-    private fun TestScope.underTest(): MviPresenter<PlaybackIntent, PlaybackState, PlaybackEffect> = PlaybackViewModel(
+    private fun TestScope.underTest(
+        hudAutoHideTimeout: Duration = 5.seconds
+    ): MviPresenter<PlaybackIntent, PlaybackState, PlaybackEffect> = PlaybackViewModel(
         playbackRepository = playbackRepository,
-        scope = backgroundScope
+        scope = backgroundScope,
+        hudAutoHideTimeout = hudAutoHideTimeout
     )
 
     @Test
@@ -309,5 +315,103 @@ class PlaybackContractTest {
 
         viewModel.processIntent(PlaybackIntent.TogglePlayPause)
         assertThat(viewModel.state.value).isInstanceOf(PlaybackState.Loading::class)
+    }
+
+    @Test
+    fun `hud auto-hides after configured timeout once playback starts`() = runTest {
+        val videoItem = mockVideo("400")
+        coEvery { playbackRepository.startPlaying("400") } returns "session-400"
+
+        val viewModel = underTest(hudAutoHideTimeout = 5.seconds)
+        viewModel.state.test {
+            assertThat(awaitItem()).isEqualTo(PlaybackState.Loading)
+
+            viewModel.processIntent(PlaybackIntent.PreparePlayback(videoItem))
+            val initialPlaying = awaitItem() as PlaybackState.Playing
+            assertThat(initialPlaying.isHudVisible).isTrue()
+
+            val withSession = awaitItem() as PlaybackState.Playing
+            assertThat(withSession.isHudVisible).isTrue()
+
+            advanceTimeBy(4.seconds)
+            runCurrent()
+            expectNoEvents()
+
+            advanceTimeBy(1.seconds)
+            runCurrent()
+            val hiddenState = awaitItem() as PlaybackState.Playing
+            assertThat(hiddenState.isHudVisible).isFalse()
+
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `hud stays visible while paused and auto-hides after resuming`() = runTest {
+        val videoItem = mockVideo("401")
+        coEvery { playbackRepository.startPlaying("401") } returns "session-401"
+
+        val viewModel = underTest(hudAutoHideTimeout = 5.seconds)
+        viewModel.processIntent(PlaybackIntent.PreparePlayback(videoItem))
+        runCurrent()
+
+        viewModel.processIntent(PlaybackIntent.TogglePlayPause)
+        advanceTimeBy(10.seconds)
+        runCurrent()
+
+        val pausedState = viewModel.state.value as PlaybackState.Playing
+        assertThat(pausedState.isPlaying).isFalse()
+        assertThat(pausedState.isHudVisible).isTrue()
+
+        viewModel.processIntent(PlaybackIntent.TogglePlayPause)
+        advanceTimeBy(5.seconds)
+        runCurrent()
+
+        val resumedHiddenState = viewModel.state.value as PlaybackState.Playing
+        assertThat(resumedHiddenState.isPlaying).isTrue()
+        assertThat(resumedHiddenState.isHudVisible).isFalse()
+    }
+
+    @Test
+    fun `hud stays visible while track dialog is open and auto-hides after closing`() = runTest {
+        val videoItem = mockVideo("402")
+        coEvery { playbackRepository.startPlaying("402") } returns "session-402"
+
+        val viewModel = underTest(hudAutoHideTimeout = 5.seconds)
+        viewModel.processIntent(PlaybackIntent.PreparePlayback(videoItem))
+        runCurrent()
+
+        viewModel.processIntent(PlaybackIntent.ShowAudioTrackDialog(true))
+        advanceTimeBy(10.seconds)
+        runCurrent()
+
+        val dialogOpenState = viewModel.state.value as PlaybackState.Playing
+        assertThat(dialogOpenState.isHudVisible).isTrue()
+
+        viewModel.processIntent(PlaybackIntent.ShowAudioTrackDialog(false))
+        advanceTimeBy(5.seconds)
+        runCurrent()
+
+        val dialogClosedHiddenState = viewModel.state.value as PlaybackState.Playing
+        assertThat(dialogClosedHiddenState.isHudVisible).isFalse()
+    }
+
+    @Test
+    fun `toggleHud true re-shows HUD and auto-hides again after timeout`() = runTest {
+        val videoItem = mockVideo("403")
+        coEvery { playbackRepository.startPlaying("403") } returns "session-403"
+
+        val viewModel = underTest(hudAutoHideTimeout = 5.seconds)
+        viewModel.processIntent(PlaybackIntent.PreparePlayback(videoItem))
+        advanceTimeBy(5.seconds)
+        runCurrent()
+        assertThat((viewModel.state.value as PlaybackState.Playing).isHudVisible).isFalse()
+
+        viewModel.processIntent(PlaybackIntent.ToggleHud(visible = true))
+        assertThat((viewModel.state.value as PlaybackState.Playing).isHudVisible).isTrue()
+
+        advanceTimeBy(5.seconds)
+        runCurrent()
+        assertThat((viewModel.state.value as PlaybackState.Playing).isHudVisible).isFalse()
     }
 }

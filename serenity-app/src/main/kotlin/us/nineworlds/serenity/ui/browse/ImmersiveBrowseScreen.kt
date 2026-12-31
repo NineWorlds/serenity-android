@@ -20,6 +20,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -28,6 +29,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,6 +44,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -87,6 +90,7 @@ fun ImmersiveBrowseScreen(
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
     onSelectUser: () -> Unit = {},
+    onLoadMoreCategory: (String) -> Unit = {},
     clockState: TvClockState = TvClockState.Hidden,
 ) {
     TvTheme {
@@ -101,6 +105,10 @@ fun ImmersiveBrowseScreen(
                         modifier = Modifier.fillMaxSize(),
                         contentAlignment = Alignment.Center,
                     ) {
+                        HeroBackground(
+                            bgUrl = null,
+                            defaultBackgroundRes = R.drawable.movies,
+                        )
                         TvLoadingIndicator(color = Color.White)
                     }
                 }
@@ -112,6 +120,7 @@ fun ImmersiveBrowseScreen(
                         onFocusItem = onFocusItem,
                         onSelectItem = onSelectItem,
                         onSelectUser = onSelectUser,
+                        onLoadMoreCategory = onLoadMoreCategory,
                         clockState = clockState,
                         modifier = Modifier.fillMaxSize(),
                     )
@@ -149,12 +158,16 @@ private fun ImmersiveBrowseContent(
     onFocusItem: (VideoContentInfo) -> Unit,
     onSelectItem: (VideoContentInfo) -> Unit,
     onSelectUser: () -> Unit,
+    onLoadMoreCategory: (String) -> Unit,
     clockState: TvClockState,
     modifier: Modifier = Modifier,
 ) {
     Box(modifier = modifier.fillMaxSize()) {
-        // Hero background image crossfade
-        HeroBackground(bgUrl = state.focusedItem?.getBackgroundURL())
+        // Hero background image crossfade (falls back to section default background while loading)
+        HeroBackground(
+            bgUrl = state.focusedItem?.getBackgroundURL(),
+            defaultBackgroundRes = defaultBackgroundResForMenuType(state.selectedMenuItem?.type),
+        )
 
         Column(
             modifier = Modifier
@@ -215,35 +228,59 @@ private fun ImmersiveBrowseContent(
                 }
             }
 
-            // Category rows
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f),
-                contentPadding = PaddingValues(bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                items(state.rows) { row ->
-                    CategoryRow(
-                        row = row,
-                        onFocusItem = onFocusItem,
-                        onSelectItem = onSelectItem,
-                    )
+            // Category rows (or centered loading spinner while rows are fetching)
+            if (state.isLoadingRows) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    TvLoadingIndicator(color = Color.White)
+                }
+            } else {
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f),
+                    contentPadding = PaddingValues(bottom = 24.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    items(state.rows) { row ->
+                        CategoryRow(
+                            row = row,
+                            onFocusItem = onFocusItem,
+                            onSelectItem = onSelectItem,
+                            onLoadMoreCategory = onLoadMoreCategory,
+                        )
+                    }
                 }
             }
         }
     }
 }
 
+internal fun defaultBackgroundResForMenuType(menuType: String?): Int =
+    when (menuType?.lowercase()) {
+        "tvshows", "show", "tv show", "series" -> R.drawable.tvshows
+        "artist", "music" -> R.drawable.music
+        "search" -> R.drawable.search
+        else -> R.drawable.movies
+    }
+
 @Composable
-private fun HeroBackground(bgUrl: String?, modifier: Modifier = Modifier) {
+private fun HeroBackground(
+    bgUrl: String?,
+    defaultBackgroundRes: Int,
+    modifier: Modifier = Modifier,
+) {
     Box(modifier = modifier.fillMaxSize()) {
         Crossfade(
-            targetState = bgUrl,
+            targetState = bgUrl?.takeIf { it.isNotBlank() } to defaultBackgroundRes,
             animationSpec = tween(durationMillis = 500),
             label = "hero_bg_crossfade",
-        ) { url ->
-            if (!url.isNullOrEmpty()) {
+        ) { (url, fallbackRes) ->
+            if (url != null) {
                 if (LocalInspectionMode.current) {
                     TvPreviewBackdropPlaceholder(modifier = Modifier.fillMaxSize())
                 } else {
@@ -257,6 +294,15 @@ private fun HeroBackground(bgUrl: String?, modifier: Modifier = Modifier) {
                         modifier = Modifier.fillMaxSize(),
                     )
                 }
+            } else {
+                Image(
+                    painter = painterResource(fallbackRes),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .testTag("browse_default_background"),
+                )
             }
         }
         Box(
@@ -373,16 +419,32 @@ private fun TopMenuBar(
     }
 }
 
+private const val PREFETCH_THRESHOLD = 3
+
 @Composable
 private fun CategoryRow(
     row: BrowseCategoryRow,
     onFocusItem: (VideoContentInfo) -> Unit,
     onSelectItem: (VideoContentInfo) -> Unit,
+    onLoadMoreCategory: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val categoryId = row.category.category.orEmpty()
+    val listState = rememberLazyListState()
+
+    LaunchedEffect(listState, row.items.size, row.hasMore, row.isLoadingMore) {
+        if (!row.hasMore || row.isLoadingMore || categoryId.isEmpty()) return@LaunchedEffect
+        snapshotFlow { listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index }
+            .collect { lastVisible ->
+                if (lastVisible != null && lastVisible >= (row.items.size - PREFETCH_THRESHOLD).coerceAtLeast(0)) {
+                    onLoadMoreCategory(categoryId)
+                }
+            }
+    }
+
     Column(modifier = modifier.fillMaxWidth()) {
         TvText(
-            text = row.category.category ?: "",
+            text = categoryId,
             color = Color.White,
             style = MaterialTheme.typography.titleLarge.copy(
                 fontSize = 20.sp,
@@ -392,18 +454,42 @@ private fun CategoryRow(
         )
 
         LazyRow(
+            state = listState,
             modifier = Modifier
                 .fillMaxWidth()
-                .focusRestorer(),
+                .focusRestorer()
+                .testTag("category_row_$categoryId"),
             contentPadding = PaddingValues(horizontal = 24.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            items(row.items) { item ->
+            itemsIndexed(row.items) { index, item ->
                 BrowseItemCard(
                     item = item,
-                    onFocus = { onFocusItem(item) },
+                    onFocus = {
+                        onFocusItem(item)
+                        if (row.hasMore && !row.isLoadingMore && categoryId.isNotEmpty() &&
+                            index >= (row.items.size - PREFETCH_THRESHOLD).coerceAtLeast(0)
+                        ) {
+                            onLoadMoreCategory(categoryId)
+                        }
+                    },
                     onClick = { onSelectItem(item) },
                 )
+            }
+            if (row.isLoadingMore) {
+                item(key = "loading_more_$categoryId") {
+                    Box(
+                        modifier = Modifier
+                            .width(80.dp)
+                            .height(210.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        TvLoadingIndicator(
+                            color = Color.White,
+                            modifier = Modifier.size(32.dp),
+                        )
+                    }
+                }
             }
         }
     }
@@ -568,6 +654,31 @@ private fun ImmersiveBrowseScreenContentPreview() {
                 BrowseCategoryRow(category = cat2, items = recentMovies),
             ),
             focusedItem = featured,
+        ),
+        onSelectMenuItem = {},
+        onFocusItem = {},
+        onSelectItem = {},
+        onRetry = {},
+        clockState = TvClockState.Visible(formattedTime = "9:41 pm", is24Hour = false),
+    )
+}
+
+@Preview(name = "ImmersiveBrowseScreen — Loading Rows", device = Devices.TV_1080p)
+@Composable
+private fun ImmersiveBrowseScreenLoadingRowsPreview() {
+    val moviesMenu = MenuItem().apply {
+        title = "Movies"
+        type = "movies"
+    }
+    val tvMenu = MenuItem().apply {
+        title = "TV Shows"
+        type = "tvshows"
+    }
+    ImmersiveBrowseScreen(
+        state = BrowseState.Content(
+            menuItems = listOf(moviesMenu, tvMenu),
+            selectedMenuItem = moviesMenu,
+            isLoadingRows = true,
         ),
         onSelectMenuItem = {},
         onFocusItem = {},

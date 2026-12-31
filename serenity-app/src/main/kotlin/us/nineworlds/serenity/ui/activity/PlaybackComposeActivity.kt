@@ -1,6 +1,8 @@
 package us.nineworlds.serenity.ui.activity
 
 import android.os.Bundle
+import android.preference.PreferenceManager
+import android.view.KeyEvent
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -12,6 +14,8 @@ import androidx.media3.common.Player
 import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.Tracks
 import androidx.media3.exoplayer.ExoPlayer
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.launchIn
@@ -36,7 +40,8 @@ class PlaybackComposeActivity : ComponentActivity() {
     private val viewModel by lazy {
         PlaybackViewModel(
             playbackRepository = playbackRepository,
-            scope = lifecycleScope
+            scope = lifecycleScope,
+            hudAutoHideTimeout = resolveHudAutoHideTimeout()
         )
     }
 
@@ -78,6 +83,10 @@ class PlaybackComposeActivity : ComponentActivity() {
         }
 
         val exoPlayer = ExoPlayer.Builder(this).build().also { created ->
+            created.trackSelectionParameters = created.trackSelectionParameters
+                .buildUpon()
+                .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
+                .build()
             created.addListener(playerListener)
             player = created
         }
@@ -149,6 +158,42 @@ class PlaybackComposeActivity : ComponentActivity() {
         }
     }
 
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (event.action == KeyEvent.ACTION_DOWN) {
+            val playing = viewModel.state.value as? us.nineworlds.serenity.ui.playback.PlaybackState.Playing
+            if (playing != null) {
+                if (!playing.isHudVisible && event.keyCode in HUD_REVEAL_KEYS) {
+                    viewModel.processIntent(PlaybackIntent.ToggleHud(visible = true))
+                    return true
+                }
+                if (playing.isHudVisible) {
+                    if (event.keyCode == KeyEvent.KEYCODE_BACK &&
+                        !playing.isAudioTrackDialogVisible &&
+                        !playing.isSubtitleTrackDialogVisible
+                    ) {
+                        viewModel.processIntent(PlaybackIntent.ToggleHud(visible = false))
+                        return true
+                    }
+                    if (event.keyCode in HUD_RESET_KEYS) {
+                        viewModel.processIntent(PlaybackIntent.ToggleHud(visible = true))
+                    }
+                }
+            }
+        }
+        return super.dispatchKeyEvent(event)
+    }
+
+    @Suppress("DEPRECATION")
+    private fun resolveHudAutoHideTimeout(): Duration {
+        val prefs = PreferenceManager.getDefaultSharedPreferences(this)
+        val timeoutMs = prefs.getString("osd_display_time", null)?.toLongOrNull()
+        return if (timeoutMs != null && timeoutMs > 0L) {
+            timeoutMs.milliseconds
+        } else {
+            PlaybackViewModel.DEFAULT_HUD_AUTO_HIDE_TIMEOUT
+        }
+    }
+
     override fun onStop() {
         super.onStop()
         player?.playWhenReady = false
@@ -211,5 +256,24 @@ class PlaybackComposeActivity : ComponentActivity() {
 
     private companion object {
         val POSITION_POLL_INTERVAL = 1.seconds
+        val HUD_REVEAL_KEYS = setOf(
+            KeyEvent.KEYCODE_DPAD_CENTER,
+            KeyEvent.KEYCODE_ENTER,
+            KeyEvent.KEYCODE_DPAD_UP,
+            KeyEvent.KEYCODE_DPAD_DOWN,
+            KeyEvent.KEYCODE_DPAD_LEFT,
+            KeyEvent.KEYCODE_DPAD_RIGHT,
+            KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE,
+            KeyEvent.KEYCODE_MEDIA_PLAY,
+            KeyEvent.KEYCODE_MEDIA_PAUSE,
+            KeyEvent.KEYCODE_INFO,
+            KeyEvent.KEYCODE_MENU
+        )
+        val HUD_RESET_KEYS = setOf(
+            KeyEvent.KEYCODE_DPAD_UP,
+            KeyEvent.KEYCODE_DPAD_DOWN,
+            KeyEvent.KEYCODE_DPAD_LEFT,
+            KeyEvent.KEYCODE_DPAD_RIGHT
+        )
     }
 }

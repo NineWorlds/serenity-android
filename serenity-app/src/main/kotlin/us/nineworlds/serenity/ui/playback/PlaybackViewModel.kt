@@ -1,6 +1,10 @@
 package us.nineworlds.serenity.ui.playback
 
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import us.nineworlds.serenity.common.mvi.MviPresenter
 import us.nineworlds.serenity.common.mvi.StateDelegate
@@ -19,11 +23,13 @@ class PlaybackViewModel(
     private val playbackRepository: PlaybackRepository,
     private val scope: CoroutineScope,
     private val delegate: StateDelegate<PlaybackState, PlaybackEffect> =
-        StateDelegateImpl(PlaybackState.Loading)
+        StateDelegateImpl(PlaybackState.Loading),
+    private val hudAutoHideTimeout: Duration = DEFAULT_HUD_AUTO_HIDE_TIMEOUT
 ) : MviPresenter<PlaybackIntent, PlaybackState, PlaybackEffect>,
     StateDelegate<PlaybackState, PlaybackEffect> by delegate {
 
     private var lastPrepareIntent: PlaybackIntent.PreparePlayback? = null
+    private var hudAutoHideJob: Job? = null
 
     override fun processIntent(intent: PlaybackIntent) {
         when (intent) {
@@ -59,6 +65,7 @@ class PlaybackViewModel(
                 isPlaying = true
             )
         }
+        syncHudAutoHideTimer()
 
         scope.launch {
             try {
@@ -88,6 +95,7 @@ class PlaybackViewModel(
         val current = state.value as? PlaybackState.Playing ?: return
         val newPlaying = !current.isPlaying
         updateState { current.copy(isPlaying = newPlaying) }
+        syncHudAutoHideTimer()
         scope.launch {
             emitEffect(PlaybackEffect.SetPlayerPlayWhenReady(newPlaying))
         }
@@ -98,6 +106,7 @@ class PlaybackViewModel(
         val maxDuration = if (current.duration > 0) current.duration else Long.MAX_VALUE
         val newPos = (current.currentPosition + intent.deltaMs).coerceIn(0L, maxDuration)
         updateState { current.copy(currentPosition = newPos) }
+        syncHudAutoHideTimer()
         scope.launch {
             emitEffect(PlaybackEffect.SeekPlayerTo(newPos))
         }
@@ -108,6 +117,7 @@ class PlaybackViewModel(
         val maxDuration = if (current.duration > 0) current.duration else Long.MAX_VALUE
         val newPos = intent.positionMs.coerceIn(0L, maxDuration)
         updateState { current.copy(currentPosition = newPos) }
+        syncHudAutoHideTimer()
         scope.launch {
             emitEffect(PlaybackEffect.SeekPlayerTo(newPos))
         }
@@ -117,6 +127,7 @@ class PlaybackViewModel(
         val current = state.value as? PlaybackState.Playing ?: return
         val newHud = intent.visible ?: !current.isHudVisible
         updateState { current.copy(isHudVisible = newHud) }
+        syncHudAutoHideTimer()
     }
 
     private fun selectAudioTrack(intent: PlaybackIntent.SelectAudioTrack) {
@@ -131,6 +142,7 @@ class PlaybackViewModel(
                 isAudioTrackDialogVisible = false
             )
         }
+        syncHudAutoHideTimer()
         scope.launch {
             emitEffect(PlaybackEffect.ApplyTrackSelection(audioTrack = intent.track, subtitleTrack = current.selectedSubtitleTrack))
         }
@@ -148,6 +160,7 @@ class PlaybackViewModel(
                 isSubtitleTrackDialogVisible = false
             )
         }
+        syncHudAutoHideTimer()
         scope.launch {
             emitEffect(PlaybackEffect.ApplyTrackSelection(audioTrack = current.selectedAudioTrack, subtitleTrack = intent.track))
         }
@@ -156,11 +169,13 @@ class PlaybackViewModel(
     private fun showAudioTrackDialog(intent: PlaybackIntent.ShowAudioTrackDialog) {
         val current = state.value as? PlaybackState.Playing ?: return
         updateState { current.copy(isAudioTrackDialogVisible = intent.show) }
+        syncHudAutoHideTimer()
     }
 
     private fun showSubtitleTrackDialog(intent: PlaybackIntent.ShowSubtitleTrackDialog) {
         val current = state.value as? PlaybackState.Playing ?: return
         updateState { current.copy(isSubtitleTrackDialogVisible = intent.show) }
+        syncHudAutoHideTimer()
     }
 
     private fun updateTracks(intent: PlaybackIntent.UpdateTracks) {
@@ -183,6 +198,7 @@ class PlaybackViewModel(
     }
 
     private fun stopPlayback() {
+        hudAutoHideJob?.cancel()
         val current = state.value as? PlaybackState.Playing ?: return
         scope.launch {
             try {
@@ -196,5 +212,34 @@ class PlaybackViewModel(
 
     private fun retry() {
         lastPrepareIntent?.let { preparePlayback(it) }
+    }
+
+    private fun syncHudAutoHideTimer() {
+        hudAutoHideJob?.cancel()
+        val current = state.value as? PlaybackState.Playing ?: return
+        val shouldAutoHide = current.isHudVisible &&
+            current.isPlaying &&
+            !current.isAudioTrackDialogVisible &&
+            !current.isSubtitleTrackDialogVisible &&
+            hudAutoHideTimeout > Duration.ZERO
+        if (!shouldAutoHide) return
+
+        hudAutoHideJob = scope.launch {
+            delay(hudAutoHideTimeout)
+            updateState { state ->
+                val playing = state as? PlaybackState.Playing ?: return@updateState state
+                if (playing.isHudVisible && playing.isPlaying &&
+                    !playing.isAudioTrackDialogVisible && !playing.isSubtitleTrackDialogVisible
+                ) {
+                    playing.copy(isHudVisible = false)
+                } else {
+                    playing
+                }
+            }
+        }
+    }
+
+    companion object {
+        val DEFAULT_HUD_AUTO_HIDE_TIMEOUT: Duration = 5.seconds
     }
 }

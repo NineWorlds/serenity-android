@@ -223,6 +223,30 @@ class EmbyAPIClientTest {
         assertThat(searchRequest.requestUrl?.queryParameter("IncludeItemTypes")).isEqualTo("Movie")
     }
 
+    @Test
+    fun createUserImageUrlNormalizesTrailingSlashAndIncludesEmbyPrefix() {
+        val originalBaseUrl = client.baseURL()
+        val user = SerenityUser.builder()
+            .userId("user-123")
+            .userName("Alice")
+            .hasPassword(false)
+            .build()
+
+        try {
+            client.updateBaseUrl("http://192.168.1.10:8096/")
+            assertThat(client.createUserImageUrl(user, 150, 150))
+                .isEqualTo("http://192.168.1.10:8096/emby/Users/user-123/Images/Primary?Width=150&Height=150")
+            assertThat(client.userImageUrl("user-123"))
+                .isEqualTo("http://192.168.1.10:8096/emby/Users/user-123/Images/Primary")
+
+            client.updateBaseUrl("http://192.168.1.10:8096")
+            assertThat(client.createUserImageUrl(user, 150, 150))
+                .isEqualTo("http://192.168.1.10:8096/emby/Users/user-123/Images/Primary?Width=150&Height=150")
+        } finally {
+            client.updateBaseUrl(originalBaseUrl)
+        }
+    }
+
     private fun authenticate(): AuthenticationResult {
         val users = client.allAvailableUsers()
         val user = users.first { !it.hasPassword() }

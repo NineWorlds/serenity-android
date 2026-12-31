@@ -1,7 +1,9 @@
 package us.nineworlds.serenity.ui.browse
 
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.yield
 import us.nineworlds.serenity.common.mvi.MviPresenter
 import us.nineworlds.serenity.common.mvi.StateDelegate
 import us.nineworlds.serenity.common.mvi.StateDelegateImpl
@@ -30,6 +32,9 @@ class BrowseViewModel(
 ) : MviPresenter<BrowseIntent, BrowseState, BrowseEffect>,
     StateDelegate<BrowseState, BrowseEffect> by delegate {
 
+    private var loadCategoriesJob: Job? = null
+    private val loadMoreJobs = mutableMapOf<String, Job>()
+
     init {
         loadMainMenu()
     }
@@ -40,6 +45,7 @@ class BrowseViewModel(
             is BrowseIntent.SelectMenuItem -> selectMenuItem(intent.menuItem)
             is BrowseIntent.FocusItem -> focusItem(intent.item)
             is BrowseIntent.SelectItem -> selectItem(intent.item)
+            is BrowseIntent.LoadMoreCategory -> loadMoreCategory(intent.categoryId)
             is BrowseIntent.Retry -> loadMainMenu()
         }
     }
@@ -58,7 +64,8 @@ class BrowseViewModel(
 
                     val initialState = BrowseState.Content(
                         menuItems = menuItems,
-                        selectedMenuItem = firstCategoryItem
+                        selectedMenuItem = firstCategoryItem,
+                        isLoadingRows = firstCategoryItem?.section != null
                     )
                     updateState { initialState }
 
@@ -89,7 +96,8 @@ class BrowseViewModel(
                         selectedMenuItem = menuItem,
                         categories = emptyList(),
                         rows = emptyList(),
-                        focusedItem = null
+                        focusedItem = null,
+                        isLoadingRows = menuItem.section != null
                     )
                 }
                 loadCategoriesForMenuItem(menuItem)
@@ -98,43 +106,136 @@ class BrowseViewModel(
     }
 
     private fun loadCategoriesForMenuItem(menuItem: MenuItem) {
+        loadCategoriesJob?.cancel()
+        loadMoreJobs.values.forEach { it.cancel() }
+        loadMoreJobs.clear()
         val itemId = menuItem.section ?: return
         val type = menuItem.type ?: "movies"
-        scope.launch {
+        loadCategoriesJob = scope.launch {
             when (val result = categoryRepository.retrieveCategories(itemId)) {
                 is Success -> {
-                    val categories = result.data.filter { it.category != "unwatched" }
-                    val rows = categories.map { category ->
+                    val categories = result.data
+                        .filter { it.category != "unwatched" }
+                        .sortedBy { categorySortPriority(it.category) }
+                    val loadedRows = mutableListOf<BrowseCategoryRow>()
+                    var hasDisplayedData = false
+
+                    for (category in categories) {
                         val itemsResult = categoryRepository.fetchItemsByCategory(
                             categoryId = category.category.orEmpty(),
                             itemId = itemId,
-                            type = type
+                            type = type,
+                            startIndex = 0,
+                            limit = PAGE_SIZE
                         )
                         val items = if (itemsResult is Success) itemsResult.data else emptyList()
-                        BrowseCategoryRow(category = category, items = items)
+                        loadedRows.add(
+                            BrowseCategoryRow(
+                                category = category,
+                                items = items,
+                                hasMore = items.size >= PAGE_SIZE
+                            )
+                        )
+                        if (items.isNotEmpty()) {
+                            hasDisplayedData = true
+                        }
+                        if (hasDisplayedData) {
+                            publishLoadedRows(menuItem, categories, loadedRows.toList())
+                            yield()
+                        }
                     }
-                    val firstItem = rows.firstOrNull { it.items.isNotEmpty() }?.items?.firstOrNull()
+
+                    if (!hasDisplayedData) {
+                        publishLoadedRows(menuItem, categories, loadedRows.toList())
+                    }
+                }
+
+                is Error -> {
                     updateState {
-                        val c = currentState as? BrowseState.Content
-                        c?.copy(
-                            categories = categories,
-                            rows = rows,
-                            focusedItem = firstItem
-                        ) ?: BrowseState.Content(
-                            menuItems = listOf(menuItem),
-                            selectedMenuItem = menuItem,
-                            categories = categories,
-                            rows = rows,
-                            focusedItem = firstItem
+                        (currentState as? BrowseState.Content)?.copy(isLoadingRows = false) ?: currentState
+                    }
+                    val msg = result.exception.message ?: "Failed to load categories"
+                    emitEffect(BrowseEffect.ShowError(msg))
+                }
+            }
+        }
+    }
+
+    private fun loadMoreCategory(categoryId: String) {
+        val current = currentState as? BrowseState.Content ?: return
+        val selectedMenu = current.selectedMenuItem ?: return
+        val itemId = selectedMenu.section ?: return
+        val type = selectedMenu.type ?: "movies"
+        val targetRow = current.rows.firstOrNull { it.category.category == categoryId } ?: return
+        if (!targetRow.hasMore || targetRow.isLoadingMore) return
+
+        val startIndex = targetRow.items.size
+        updateRow(categoryId) { it.copy(isLoadingMore = true) }
+
+        loadMoreJobs[categoryId] = scope.launch {
+            when (
+                val result = categoryRepository.fetchItemsByCategory(
+                    categoryId = categoryId,
+                    itemId = itemId,
+                    type = type,
+                    startIndex = startIndex,
+                    limit = PAGE_SIZE
+                )
+            ) {
+                is Success -> {
+                    updateRow(categoryId) { row ->
+                        row.copy(
+                            items = row.items + result.data,
+                            hasMore = result.data.size >= PAGE_SIZE,
+                            isLoadingMore = false
                         )
                     }
                 }
 
                 is Error -> {
-                    val msg = result.exception.message ?: "Failed to load categories"
+                    updateRow(categoryId) { it.copy(isLoadingMore = false) }
+                    val msg = result.exception.message ?: "Failed to load more items"
                     emitEffect(BrowseEffect.ShowError(msg))
                 }
             }
+        }
+    }
+
+    private fun updateRow(
+        categoryId: String,
+        transform: (BrowseCategoryRow) -> BrowseCategoryRow
+    ) {
+        updateState {
+            val content = currentState as? BrowseState.Content ?: return@updateState currentState
+            content.copy(
+                rows = content.rows.map { row ->
+                    if (row.category.category == categoryId) transform(row) else row
+                }
+            )
+        }
+    }
+
+    private fun publishLoadedRows(
+        menuItem: MenuItem,
+        categories: List<CategoryInfo>,
+        rows: List<BrowseCategoryRow>
+    ) {
+        val firstItem = rows.firstOrNull { it.items.isNotEmpty() }?.items?.firstOrNull()
+        updateState {
+            val c = currentState as? BrowseState.Content
+            c?.copy(
+                categories = categories,
+                rows = rows,
+                focusedItem = c.focusedItem ?: firstItem,
+                isLoadingRows = false
+            ) ?: BrowseState.Content(
+                menuItems = listOf(menuItem),
+                selectedMenuItem = menuItem,
+                categories = categories,
+                rows = rows,
+                focusedItem = firstItem,
+                isLoadingRows = false
+            )
         }
     }
 
@@ -152,8 +253,17 @@ class BrowseViewModel(
         }
     }
 
+    private fun categorySortPriority(categoryKey: String?): Int =
+        when (categoryKey?.lowercase()) {
+            "ondeck" -> 0
+            "recentlyadded" -> 1
+            "all" -> 2
+            else -> 3
+        }
+
     private companion object {
         const val SEARCH_TYPE = "search"
         const val SETTINGS_TYPE = "settings"
+        const val PAGE_SIZE = 10
     }
 }

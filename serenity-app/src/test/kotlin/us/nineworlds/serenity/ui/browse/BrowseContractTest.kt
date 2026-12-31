@@ -5,8 +5,11 @@ import android.content.res.Resources
 import app.cash.turbine.test
 import assertk.assertThat
 import assertk.assertions.isEqualTo
+import assertk.assertions.isFalse
 import assertk.assertions.isInstanceOf
 import assertk.assertions.isNotNull
+import assertk.assertions.isNull
+import assertk.assertions.isTrue
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
@@ -89,7 +92,7 @@ class BrowseContractTest {
 
         coEvery { categoryRepository.loadMainMenu() } returns Result.Success(menuEvent)
         coEvery { categoryRepository.retrieveCategories("1") } returns Result.Success(listOf(categoryInfo))
-        coEvery { categoryRepository.fetchItemsByCategory("Action", "1", any()) } returns Result.Success(items)
+        coEvery { categoryRepository.fetchItemsByCategory("Action", "1", any(), any(), any()) } returns Result.Success(items)
 
         val underTest = underTest()
         runCurrent()
@@ -177,9 +180,9 @@ class BrowseContractTest {
 
         coEvery { categoryRepository.loadMainMenu() } returns Result.Success(menuEvent)
         coEvery { categoryRepository.retrieveCategories("1") } returns Result.Success(listOf(movieCategory))
-        coEvery { categoryRepository.fetchItemsByCategory("all", "1", "movie") } returns Result.Success(listOf(movie))
+        coEvery { categoryRepository.fetchItemsByCategory("all", "1", "movie", any(), any()) } returns Result.Success(listOf(movie))
         coEvery { categoryRepository.retrieveCategories("2") } returns Result.Success(listOf(tvCategory))
-        coEvery { categoryRepository.fetchItemsByCategory("all", "2", "tvshows") } returns Result.Success(listOf(tvShow))
+        coEvery { categoryRepository.fetchItemsByCategory("all", "2", "tvshows", any(), any()) } returns Result.Success(listOf(tvShow))
 
         val underTest = underTest()
         runCurrent()
@@ -216,7 +219,7 @@ class BrowseContractTest {
 
         coEvery { categoryRepository.loadMainMenu() } returns Result.Success(menuEvent)
         coEvery { categoryRepository.retrieveCategories("1") } returns Result.Success(listOf(movieCategory))
-        coEvery { categoryRepository.fetchItemsByCategory("all", "1", "movie") } returns Result.Success(listOf(movie))
+        coEvery { categoryRepository.fetchItemsByCategory("all", "1", "movie", any(), any()) } returns Result.Success(listOf(movie))
 
         val underTest = underTest()
         runCurrent()
@@ -246,7 +249,7 @@ class BrowseContractTest {
 
         coEvery { categoryRepository.loadMainMenu() } returns Result.Success(menuEvent)
         coEvery { categoryRepository.retrieveCategories("1") } returns Result.Success(listOf(movieCategory))
-        coEvery { categoryRepository.fetchItemsByCategory("all", "1", "movie") } returns Result.Success(listOf(movie))
+        coEvery { categoryRepository.fetchItemsByCategory("all", "1", "movie", any(), any()) } returns Result.Success(listOf(movie))
 
         val underTest = underTest()
         runCurrent()
@@ -266,5 +269,170 @@ class BrowseContractTest {
         val afterSearch = underTest.state.value as BrowseState.Content
         assertThat(afterSearch.rows).isEqualTo(initialContent.rows)
         assertThat(afterSearch.selectedMenuItem).isEqualTo(initialContent.selectedMenuItem)
+    }
+
+    @Test
+    fun `initial category load emits isLoadingRows true then false once rows populate`() = runTest {
+        val menuEvent = mockMainMenuEvent()
+        val categoryInfo = CategoryInfo().apply { category = "all" }
+        val movie = video("movie-1")
+
+        coEvery { categoryRepository.loadMainMenu() } returns Result.Success(menuEvent)
+        coEvery { categoryRepository.retrieveCategories("1") } returns Result.Success(listOf(categoryInfo))
+        coEvery { categoryRepository.fetchItemsByCategory("all", "1", "movie", any(), any()) } returns Result.Success(listOf(movie))
+
+        val underTest = underTest()
+        underTest.state.test {
+            assertThat(awaitItem()).isEqualTo(BrowseState.Loading)
+
+            val loadingRowsState = awaitItem() as BrowseState.Content
+            assertThat(loadingRowsState.isLoadingRows).isTrue()
+            assertThat(loadingRowsState.rows).isEqualTo(emptyList())
+            assertThat(loadingRowsState.focusedItem).isNull()
+
+            val loadedState = awaitItem() as BrowseState.Content
+            assertThat(loadedState.isLoadingRows).isFalse()
+            assertThat(loadedState.rows.size).isEqualTo(1)
+            assertThat(loadedState.focusedItem).isEqualTo(movie)
+
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `switching menu item emits isLoadingRows true then false after error`() = runTest {
+        val menuEvent = mockMainMenuEvent()
+        val movieCategory = CategoryInfo().apply { category = "all" }
+        val movie = video("movie-1")
+
+        coEvery { categoryRepository.loadMainMenu() } returns Result.Success(menuEvent)
+        coEvery { categoryRepository.retrieveCategories("1") } returns Result.Success(listOf(movieCategory))
+        coEvery { categoryRepository.fetchItemsByCategory("all", "1", "movie", any(), any()) } returns Result.Success(listOf(movie))
+        coEvery { categoryRepository.retrieveCategories("2") } returns Result.Error(RuntimeException("Network error"))
+
+        val underTest = underTest()
+        runCurrent()
+        advanceUntilIdle()
+
+        val tvMenuItem = MenuItem().apply {
+            title = "TV Shows"
+            type = "tvshows"
+            section = "2"
+        }
+
+        underTest.state.test {
+            val initial = awaitItem() as BrowseState.Content
+            assertThat(initial.isLoadingRows).isFalse()
+
+            underTest.processIntent(BrowseIntent.SelectMenuItem(tvMenuItem))
+
+            val switchingState = awaitItem() as BrowseState.Content
+            assertThat(switchingState.isLoadingRows).isTrue()
+            assertThat(switchingState.selectedMenuItem).isEqualTo(tvMenuItem)
+            assertThat(switchingState.focusedItem).isNull()
+
+            val errorClearedState = awaitItem() as BrowseState.Content
+            assertThat(errorClearedState.isLoadingRows).isFalse()
+
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `spinner stops as soon as first category row arrives while remaining rows stream in`() = runTest {
+        val menuEvent = mockMainMenuEvent()
+        val firstCategory = CategoryInfo().apply { category = "all" }
+        val secondCategory = CategoryInfo().apply { category = "recentlyAdded" }
+        val movie1 = video("movie-1")
+        val movie2 = video("movie-2")
+
+        coEvery { categoryRepository.loadMainMenu() } returns Result.Success(menuEvent)
+        coEvery { categoryRepository.retrieveCategories("1") } returns Result.Success(listOf(firstCategory, secondCategory))
+        coEvery { categoryRepository.fetchItemsByCategory("all", "1", "movie", any(), any()) } returns Result.Success(listOf(movie1))
+        coEvery { categoryRepository.fetchItemsByCategory("recentlyAdded", "1", "movie", any(), any()) } returns Result.Success(listOf(movie2))
+
+        val underTest = underTest()
+        underTest.state.test {
+            assertThat(awaitItem()).isEqualTo(BrowseState.Loading)
+
+            val loadingState = awaitItem() as BrowseState.Content
+            assertThat(loadingState.isLoadingRows).isTrue()
+            assertThat(loadingState.rows).isEqualTo(emptyList())
+
+            val firstRowState = awaitItem() as BrowseState.Content
+            assertThat(firstRowState.isLoadingRows).isFalse()
+            assertThat(firstRowState.rows.size).isEqualTo(1)
+            assertThat(firstRowState.rows[0].category.category).isEqualTo("recentlyAdded")
+            assertThat(firstRowState.focusedItem).isEqualTo(movie2)
+
+            val secondRowState = awaitItem() as BrowseState.Content
+            assertThat(secondRowState.isLoadingRows).isFalse()
+            assertThat(secondRowState.rows.size).isEqualTo(2)
+            assertThat(secondRowState.rows[1].category.category).isEqualTo("all")
+            assertThat(secondRowState.focusedItem).isEqualTo(movie2)
+
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `initial fetch requests page of 10 and LoadMoreCategory appends next page`() = runTest {
+        val menuEvent = mockMainMenuEvent()
+        val allCategory = CategoryInfo().apply { category = "all" }
+        val firstPage = (1..10).map { video("movie-$it") }
+        val secondPage = (11..14).map { video("movie-$it") }
+
+        coEvery { categoryRepository.loadMainMenu() } returns Result.Success(menuEvent)
+        coEvery { categoryRepository.retrieveCategories("1") } returns Result.Success(listOf(allCategory))
+        coEvery { categoryRepository.fetchItemsByCategory("all", "1", "movie", 0, 10) } returns Result.Success(firstPage)
+        coEvery { categoryRepository.fetchItemsByCategory("all", "1", "movie", 10, 10) } returns Result.Success(secondPage)
+
+        val underTest = underTest()
+        underTest.state.test {
+            assertThat(awaitItem()).isEqualTo(BrowseState.Loading)
+            assertThat((awaitItem() as BrowseState.Content).isLoadingRows).isTrue()
+
+            val firstPageState = awaitItem() as BrowseState.Content
+            assertThat(firstPageState.rows[0].items.size).isEqualTo(10)
+            assertThat(firstPageState.rows[0].hasMore).isTrue()
+            assertThat(firstPageState.rows[0].isLoadingMore).isFalse()
+
+            underTest.processIntent(BrowseIntent.LoadMoreCategory("all"))
+
+            val loadingMoreState = awaitItem() as BrowseState.Content
+            assertThat(loadingMoreState.rows[0].isLoadingMore).isTrue()
+
+            val secondPageState = awaitItem() as BrowseState.Content
+            assertThat(secondPageState.rows[0].items.size).isEqualTo(14)
+            assertThat(secondPageState.rows[0].hasMore).isFalse()
+            assertThat(secondPageState.rows[0].isLoadingMore).isFalse()
+
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `categories are ordered On Deck, Recently Added, All, then remaining categories`() = runTest {
+        val menuEvent = mockMainMenuEvent()
+        val categories = listOf(
+            CategoryInfo().apply { category = "all" },
+            CategoryInfo().apply { category = "Comedy" },
+            CategoryInfo().apply { category = "recentlyAdded" },
+            CategoryInfo().apply { category = "Action" },
+            CategoryInfo().apply { category = "ondeck" },
+        )
+        val item = video("movie-1")
+
+        coEvery { categoryRepository.loadMainMenu() } returns Result.Success(menuEvent)
+        coEvery { categoryRepository.retrieveCategories("1") } returns Result.Success(categories)
+        coEvery { categoryRepository.fetchItemsByCategory(any(), "1", "movie", any(), any()) } returns Result.Success(listOf(item))
+
+        val underTest = underTest()
+        runCurrent()
+        advanceUntilIdle()
+
+        val state = underTest.state.value as BrowseState.Content
+        assertThat(state.rows.map { it.category.category })
+            .isEqualTo(listOf("ondeck", "recentlyAdded", "all", "Comedy", "Action"))
     }
 }

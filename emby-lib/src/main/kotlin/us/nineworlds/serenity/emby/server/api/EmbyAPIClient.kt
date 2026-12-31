@@ -88,7 +88,7 @@ class EmbyAPIClient @JvmOverloads constructor(val context: Context, baseUrl: Str
         return allPublicUsers.executeOrThrow()
     }
 
-    fun userImageUrl(userId: String): String = "$baseUrl/Users/$userId/Images/Primary"
+    fun userImageUrl(userId: String): String = "${baseUrl.trimEnd('/')}/emby/Users/$userId/Images/Primary"
 
     fun authenticate(userName: String, password: String = ""): AuthenticationResult {
         val authenticationResul = AuthenticateUserByName(userName, "", password, password)
@@ -522,7 +522,8 @@ class EmbyAPIClient @JvmOverloads constructor(val context: Context, baseUrl: Str
         TODO("not implemented") // To change body of created functions use File | Settings | File Templates.
     }
 
-    override fun createUserImageUrl(user: SerenityUser, width: Int, height: Int): String = "$baseUrl/Users/${user.userId}/Images/Primary?Width=$width&Height=$height"
+    override fun createUserImageUrl(user: SerenityUser, width: Int, height: Int): String =
+        "${baseUrl.trimEnd('/')}/emby/Users/${user.userId}/Images/Primary?Width=$width&Height=$height"
 
     override fun startPlaying(itemId: String): String? {
         if (userId == null) {

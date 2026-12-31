@@ -107,6 +107,9 @@ open class MainActivity : ComponentActivity() {
                     startActivity(Intent(this, AuthenticationComposeActivity::class.java))
                     finish()
                 },
+                onLoadMoreCategory = { categoryId ->
+                    viewModel.processIntent(BrowseIntent.LoadMoreCategory(categoryId))
+                },
                 clockState = clockState.value
             )
         }

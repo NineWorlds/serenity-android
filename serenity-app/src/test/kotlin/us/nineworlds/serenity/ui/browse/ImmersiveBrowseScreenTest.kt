@@ -9,19 +9,23 @@ import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.WindowInfo
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasProgressBarRangeInfo
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import assertk.assertThat
+import assertk.assertions.isEqualTo
 import assertk.assertions.isGreaterThan
 import assertk.assertions.isGreaterThanOrEqualTo
 import assertk.assertions.isLessThanOrEqualTo
@@ -35,6 +39,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import us.nineworlds.serenity.R
 import us.nineworlds.serenity.common.rest.Types
 import us.nineworlds.serenity.core.menus.MenuItem
 import us.nineworlds.serenity.core.model.CategoryInfo
@@ -300,5 +305,122 @@ class ImmersiveBrowseScreenTest {
         val clockBounds = clockNode.getUnclippedBoundsInRoot()
         val menuBounds = composeTestRule.onNodeWithText("Movies").getUnclippedBoundsInRoot()
         assertThat(menuBounds.left - clockBounds.right).isGreaterThanOrEqualTo(12.dp)
+    }
+
+    @Test
+    fun `loading rows displays spinner and default background until items populate`() {
+        val movies = MenuItem().apply {
+            title = "Movies"
+            type = "movies"
+        }
+        val categoryInfo = CategoryInfo().apply { category = "All" }
+        val movieItem = video("1", "Inception")
+
+        var state by mutableStateOf(
+            BrowseState.Content(
+                menuItems = listOf(movies),
+                selectedMenuItem = movies,
+                isLoadingRows = true,
+            ),
+        )
+
+        composeTestRule.setContent {
+            ImmersiveBrowseScreen(
+                state = state,
+                onSelectMenuItem = {},
+                onFocusItem = {},
+                onSelectItem = {},
+                onRetry = {},
+            )
+        }
+        composeTestRule.waitForIdle()
+
+        composeTestRule
+            .onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate))
+            .assertIsDisplayed()
+        composeTestRule.onNodeWithTag("browse_default_background").assertExists()
+
+        state = state.copy(
+            categories = listOf(categoryInfo),
+            rows = listOf(BrowseCategoryRow(category = categoryInfo, items = listOf(movieItem))),
+            focusedItem = movieItem,
+            isLoadingRows = false,
+        )
+        composeTestRule.waitForIdle()
+
+        composeTestRule
+            .onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate))
+            .assertDoesNotExist()
+        composeTestRule.onNodeWithText("Inception").assertIsDisplayed()
+    }
+
+    @Test
+    fun `defaultBackgroundResForMenuType maps movies and tvshows to default drawables`() {
+        assertThat(defaultBackgroundResForMenuType("movies")).isEqualTo(R.drawable.movies)
+        assertThat(defaultBackgroundResForMenuType("movie")).isEqualTo(R.drawable.movies)
+        assertThat(defaultBackgroundResForMenuType("tvshows")).isEqualTo(R.drawable.tvshows)
+        assertThat(defaultBackgroundResForMenuType("show")).isEqualTo(R.drawable.tvshows)
+        assertThat(defaultBackgroundResForMenuType("tv show")).isEqualTo(R.drawable.tvshows)
+        assertThat(defaultBackgroundResForMenuType("artist")).isEqualTo(R.drawable.music)
+        assertThat(defaultBackgroundResForMenuType("search")).isEqualTo(R.drawable.search)
+        assertThat(defaultBackgroundResForMenuType(null)).isEqualTo(R.drawable.movies)
+    }
+
+    @Test
+    fun `scrolling near end of paged row triggers onLoadMoreCategory and shows tail spinner`() {
+        val movies = MenuItem().apply {
+            title = "Movies"
+            type = "movies"
+        }
+        val allCategory = CategoryInfo().apply { category = "all" }
+        val items = (1..10).map { video("$it", "Movie $it") }
+        val loadMoreRequests = mutableListOf<String>()
+
+        var state by mutableStateOf(
+            BrowseState.Content(
+                menuItems = listOf(movies),
+                selectedMenuItem = movies,
+                categories = listOf(allCategory),
+                rows = listOf(
+                    BrowseCategoryRow(
+                        category = allCategory,
+                        items = items,
+                        hasMore = true,
+                        isLoadingMore = false,
+                    ),
+                ),
+                focusedItem = items.first(),
+            ),
+        )
+
+        composeTestRule.setContent {
+            ImmersiveBrowseScreen(
+                state = state,
+                onSelectMenuItem = {},
+                onFocusItem = {},
+                onSelectItem = {},
+                onRetry = {},
+                onLoadMoreCategory = { loadMoreRequests.add(it) },
+            )
+        }
+        composeTestRule.waitForIdle()
+
+        composeTestRule.onNodeWithTag("category_row_all").performScrollToIndex(8)
+        composeTestRule.waitForIdle()
+
+        assertThat(loadMoreRequests).isEqualTo(listOf("all"))
+
+        state = state.copy(
+            rows = listOf(
+                state.rows.first().copy(isLoadingMore = true),
+            ),
+        )
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag("category_row_all").performScrollToIndex(10)
+        composeTestRule.waitForIdle()
+
+        composeTestRule
+            .onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate))
+            .assertExists()
     }
 }

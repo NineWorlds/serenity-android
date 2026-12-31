@@ -153,6 +153,32 @@ class JellyfinAPIClientTest {
         assertThat(searchRequest.requestUrl?.queryParameter("IncludeItemTypes")).isEqualTo("Movie")
     }
 
+    @Test
+    fun createUserImageUrlNormalizesTrailingSlash() {
+        val originalBaseUrl = client.baseURL()
+        val user = object : us.nineworlds.serenity.common.rest.SerenityUser {
+            override fun getUserName(): String = "Alice"
+            override fun getUserId(): String = "user-123"
+            override fun getAccessToken(): String? = null
+            override fun hasPassword(): Boolean = false
+            override fun getUserServer(): us.nineworlds.serenity.common.Server? = null
+        }
+
+        try {
+            client.updateBaseUrl("http://192.168.1.10:8096/")
+            assertThat(client.createUserImageUrl(user, 150, 150))
+                .isEqualTo("http://192.168.1.10:8096/Users/user-123/Images/Primary?Width=150&Height=150")
+            assertThat(client.userImageUrl("user-123"))
+                .isEqualTo("http://192.168.1.10:8096/Users/user-123/Images/Primary")
+
+            client.updateBaseUrl("http://192.168.1.10:8096")
+            assertThat(client.createUserImageUrl(user, 150, 150))
+                .isEqualTo("http://192.168.1.10:8096/Users/user-123/Images/Primary?Width=150&Height=150")
+        } finally {
+            client.updateBaseUrl(originalBaseUrl)
+        }
+    }
+
     private fun authenticate(): AuthenticationResult {
         enqueueResponse("emby_Users_Public.json")
         val users = client.fetchAllPublicUsers()

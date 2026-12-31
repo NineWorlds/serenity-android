@@ -107,4 +107,31 @@ class PlaybackScreenTest {
 
         assertThat(selectedTrack).isEqualTo(audioTrack)
     }
+
+    @Test
+    fun `subtitle selection modal offers Off option that clears subtitle track`() {
+        val videoItem = mockVideo()
+        val subtitleTrack = TrackOption(id = "s1", label = "English (SDH)", isSelected = true)
+        var receivedIntent: PlaybackIntent? = null
+
+        val playingState = PlaybackState.Playing(
+            video = videoItem,
+            availableSubtitleTracks = listOf(subtitleTrack),
+            selectedSubtitleTrack = subtitleTrack,
+            isSubtitleTrackDialogVisible = true,
+            isHudVisible = true
+        )
+
+        composeTestRule.setContent {
+            PlaybackScreen(
+                state = playingState,
+                onIntent = { receivedIntent = it }
+            )
+        }
+
+        composeTestRule.onNodeWithText("Select Subtitle Track").assertExists()
+        composeTestRule.onNodeWithTag("track_item_off").performSemanticsAction(SemanticsActions.OnClick)
+
+        assertThat(receivedIntent).isEqualTo(PlaybackIntent.SelectSubtitleTrack(null))
+    }
 }
