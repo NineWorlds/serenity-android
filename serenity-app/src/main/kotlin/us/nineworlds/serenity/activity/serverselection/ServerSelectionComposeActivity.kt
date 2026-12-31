@@ -1,4 +1,4 @@
-package us.nineworlds.serenity.ui.activity
+package us.nineworlds.serenity.activity.serverselection
 
 import android.content.Intent
 import android.os.Bundle
@@ -20,19 +20,17 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import us.nineworlds.serenity.AndroidTV
-import us.nineworlds.serenity.common.domain.model.ClientType
-import us.nineworlds.serenity.common.domain.model.ServerConnection
-import us.nineworlds.serenity.common.domain.model.ServerConnectionState
-import us.nineworlds.serenity.emby.server.EmbyServer
-import us.nineworlds.serenity.ui.serverselection.ServerSelectionEffect
-import us.nineworlds.serenity.ui.serverselection.ServerSelectionIntent
-import us.nineworlds.serenity.ui.serverselection.ServerSelectionScreen
-import us.nineworlds.serenity.ui.serverselection.ServerSelectionViewModel
-import us.nineworlds.serenity.ui.theme.TvTheme
 import us.nineworlds.serenity.activity.tvsettings.TvManualServerSettingsEffect
 import us.nineworlds.serenity.activity.tvsettings.TvManualServerSettingsIntent
 import us.nineworlds.serenity.activity.tvsettings.TvManualServerSettingsScreen
 import us.nineworlds.serenity.activity.tvsettings.TvManualServerSettingsViewModel
+import us.nineworlds.serenity.common.domain.model.ClientType
+import us.nineworlds.serenity.common.domain.model.ServerConnection
+import us.nineworlds.serenity.common.domain.model.ServerConnectionState
+import us.nineworlds.serenity.emby.server.EmbyServer
+import us.nineworlds.serenity.ui.activity.AuthenticationComposeActivity
+import us.nineworlds.serenity.ui.activity.ServiceLocator
+import us.nineworlds.serenity.ui.theme.TvTheme
 
 /**
  * Compose host for the server-selection slice (SPEC-002 Phase 5).

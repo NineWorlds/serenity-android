@@ -29,7 +29,7 @@ import us.nineworlds.serenity.ui.search.SearchViewModel
  *
  * Dependencies arrive via constructor injection from the Toothpick
  * application scope via [ServiceLocator] (same pattern as
- * [ServerSelectionComposeActivity]).
+ * [us.nineworlds.serenity.activity.serverselection.ServerSelectionComposeActivity]).
  */
 class SearchComposeActivity : ComponentActivity() {
 

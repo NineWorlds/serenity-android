@@ -1,5 +1,6 @@
-package us.nineworlds.serenity.ui.serverselection
+package us.nineworlds.serenity.activity.serverselection
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
@@ -12,6 +13,7 @@ import us.nineworlds.serenity.common.domain.repository.ServerRepository
 import us.nineworlds.serenity.common.mvi.MviPresenter
 import us.nineworlds.serenity.common.mvi.StateDelegate
 import us.nineworlds.serenity.common.mvi.StateDelegateImpl
+import us.nineworlds.serenity.common.repository.Result
 
 /**
  * SPEC-002 Phase 5 (Slice 4) — MVI kernel for server selection, strangling
@@ -54,7 +56,29 @@ class ServerSelectionViewModel(
         when (intent) {
             is ServerSelectionIntent.Select -> select(intent.index)
             is ServerSelectionIntent.Connect -> connect()
-            is ServerSelectionIntent.Retry -> scope.launch { serverRepository.refresh() }
+            is ServerSelectionIntent.Retry -> scope.launch { retryDiscovery() }
+        }
+    }
+
+    /**
+     * Presenter coroutine boundary: maps the repository [Result] into state,
+     * folds any thrown failure into [ServerSelectionState.Error], and always
+     * rethrows [CancellationException] so structured cancellation propagates.
+     */
+    private suspend fun retryDiscovery() {
+        try {
+            mapResult(serverRepository.refresh())
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            updateState { ServerSelectionState.Error(e) }
+        }
+    }
+
+    private fun mapResult(result: Result<Unit>) {
+        when (result) {
+            is Result.Success -> Unit
+            is Result.Error -> updateState { ServerSelectionState.Error(result.exception) }
         }
     }
 

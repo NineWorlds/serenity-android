@@ -35,10 +35,11 @@ package "us.nineworlds.serenity" {
             class TvManualServerSettingsViewModel
             class TvManualServerSettingsScreen <<Composable>>
         }
-        package "ui.serverselection (standalone screen)" {
+        package "activity.serverselection (promoted; SPEC-003)" {
             class ServerSelectionState
             class ServerSelectionViewModel
             class ServerSelectionScreen <<Composable>>
+            class ServerSelectionComposeActivity
         }
         package "ui.search (standalone screen)" {
             interface SearchContract

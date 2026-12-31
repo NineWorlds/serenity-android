@@ -1,15 +1,17 @@
-package us.nineworlds.serenity.ui.serverselection
+package us.nineworlds.serenity.activity.serverselection
 
 import app.cash.turbine.test
 import assertk.assertThat
 import assertk.assertions.isEqualTo
 import assertk.assertions.isInstanceOf
+import assertk.assertions.isNotInstanceOf
 import io.mockk.Runs
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -39,6 +41,17 @@ class ServerSelectionContractTest {
     private val preferencesRepository: PreferencesRepository = mockk()
 
     private fun server(name: String) = EmbyServer(name = name, ipAddress = "192.168.1.$name", port = "8096")
+
+    /** Direct construction path (real repository): stubs preferences and builds the presenter. */
+    private fun TestScope.presenterOver(serverRepository: ServerRepository): MviPresenter<ServerSelectionIntent, ServerSelectionState, ServerSelectionEffect> {
+        every { preferencesRepository.serverConnectionState } returns MutableStateFlow(ServerConnectionState.Connected(ServerConnection(ClientType.Emby, "192.168.1.1", "8096")))
+        coEvery { preferencesRepository.setServerConnection(any()) } just Runs
+        return ServerSelectionViewModel(
+            serverRepository = serverRepository,
+            preferencesRepository = preferencesRepository,
+            scope = backgroundScope
+        )
+    }
 
     private fun TestScope.underTest(
         servers: List<EmbyServer>,
@@ -102,6 +115,84 @@ class ServerSelectionContractTest {
     }
 
     @Test
+    fun `discovery error surfaces an error state not a silent empty ready`() = runTest {
+        val underTest = underTest(servers = emptyList())
+        runCurrent()
+        coEvery { serverRepository.refresh() } returns Result.Error(Exception("discovery down"))
+
+        underTest.processIntent(ServerSelectionIntent.Retry)
+        runCurrent()
+
+        assertThat(underTest.state.value).isInstanceOf(ServerSelectionState.Error::class)
+    }
+
+    @Test
+    fun `Retry after error re-enters discovery and clears the error on success`() = runTest {
+        val servers = MutableStateFlow(listOf(server("living-room")))
+        val discovering = MutableStateFlow(false)
+        every { serverRepository.servers } returns servers
+        every { serverRepository.isDiscovering } returns discovering
+        coEvery { serverRepository.refresh() } returnsMany listOf(
+            Result.Error(Exception("discovery down")),
+            Result.Success(Unit)
+        )
+        val underTest = presenterOver(serverRepository)
+        runCurrent()
+
+        underTest.processIntent(ServerSelectionIntent.Retry)
+        runCurrent()
+        assertThat(underTest.state.value).isInstanceOf(ServerSelectionState.Error::class)
+
+        servers.value = listOf(server("living-room"), server("den"))
+        discovering.value = true
+
+        underTest.processIntent(ServerSelectionIntent.Retry)
+        runCurrent()
+
+        val ready = underTest.state.value as ServerSelectionState.Ready
+        assertThat(ready.servers).isEqualTo(listOf(server("living-room"), server("den")))
+        assertThat(ready.isDiscovering).isEqualTo(true)
+        coVerify(exactly = 2) { serverRepository.refresh() }
+    }
+
+    @Test
+    fun `CancellationException from refresh is rethrown not converted to an error state`() = runTest {
+        val underTest = underTest(servers = listOf(server("living-room")))
+        runCurrent()
+        coEvery { serverRepository.refresh() } throws CancellationException("scope torn down")
+
+        underTest.processIntent(ServerSelectionIntent.Retry)
+        runCurrent()
+
+        assertThat(underTest.state.value).isNotInstanceOf(ServerSelectionState.Error::class)
+        coVerify { serverRepository.refresh() }
+    }
+
+    /**
+     * Tracer (SPEC-003 Phase 3): a real ServerRepositoryImpl over a throwing
+     * ServerDiscovery port — failure originates at the domain seam and must
+     * surface as the presenter error state without any presentation type
+     * crossing into :serenity-common.
+     */
+    @Test
+    fun `discovery port failure traverses repository into presenter error state`() = runTest {
+        val discovery: us.nineworlds.serenity.common.domain.service.ServerDiscovery = mockk()
+        coEvery { discovery.findServers() } throws java.io.IOException("network down")
+        val realRepository: ServerRepository =
+            us.nineworlds.serenity.common.domain.repository.ServerRepositoryImpl(discovery)
+
+        val underTest = presenterOver(realRepository)
+        runCurrent()
+
+        underTest.processIntent(ServerSelectionIntent.Retry)
+        runCurrent()
+
+        assertThat(underTest.state.value).isInstanceOf(ServerSelectionState.Error::class)
+        assertThat(realRepository.servers.value).isEqualTo(emptyList())
+        assertThat(realRepository.isDiscovering.value).isEqualTo(false)
+    }
+
+    @Test
     fun `Retry triggers repository refresh`() = runTest {
         val underTest = underTest(servers = emptyList())
 
@@ -117,9 +208,11 @@ class ServerSelectionContractTest {
         every { serverRepository.servers } returns MutableStateFlow(emptyList())
         every { serverRepository.isDiscovering } returns discovering
         coEvery { serverRepository.refresh() } returns Result.Success(Unit)
-        every { preferencesRepository.serverConnectionState } returns MutableStateFlow(ServerConnectionState.Connected(
-            ServerConnection(ClientType.Emby, "", "8096")
-        ))
+        every { preferencesRepository.serverConnectionState } returns MutableStateFlow(
+            ServerConnectionState.Connected(
+                ServerConnection(ClientType.Emby, "", "8096")
+            )
+        )
         coEvery { preferencesRepository.setServerConnection(any()) } just Runs
 
         val underTest = ServerSelectionViewModel(

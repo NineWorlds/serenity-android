@@ -47,4 +47,34 @@ else Error Case
     VM --> View : emits Error StateFlow\n(Recomposes to show Error Banner)
 end
 
+== 5. Discovery Result Consumption (SPEC-003 error path) ==
+User -> View : D-Pad selects "Retry"
+View -> VM : processIntent(Intent.Retry)
+VM -> Presenter : processIntent(Intent.Retry)
+Presenter -> Repo : refresh() [Result<Unit>]
+
+alt Discovery Success
+    Repo --> Presenter : Result.Success
+    Presenter -> Delegate : updateState { Ready(...) }
+    Delegate --> Presenter : StateFlow updated
+    Presenter --> VM : exposes state
+    VM --> View : emits Ready StateFlow\n(Combine collector overwrites any stale Error)
+else Discovery Failure (Result.Error)
+    Repo --> Presenter : Result.Error(exception)
+    Presenter -> Delegate : updateState { Error(exception) }
+    Delegate --> Presenter : StateFlow updated
+    Presenter --> VM : exposes state
+    VM --> View : emits Error StateFlow\n(Recomposes to show Retry affordance)
+else Discovery Adapter Threw
+    Repo --> Presenter : Result.Error(thrown) [folded at repository boundary;\n    CancellationException rethrown, never folded]
+    Presenter -> Delegate : updateState { Error(thrown) }
+end
+
+note over Presenter, Repo
+  Rule 10 (serenity_mvi.md): the presenter owns Result -> state mapping.
+  An unmapped Result.Error must never collapse into an empty Ready.
+  CancellationException is rethrown at every catch(Exception) boundary,
+  never swallowed and never converted to Result.Error or an error state.
+end note
+
 @enduml

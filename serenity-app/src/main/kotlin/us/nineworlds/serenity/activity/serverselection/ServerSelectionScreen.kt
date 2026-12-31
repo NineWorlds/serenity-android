@@ -1,4 +1,4 @@
-package us.nineworlds.serenity.ui.serverselection
+package us.nineworlds.serenity.activity.serverselection
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background

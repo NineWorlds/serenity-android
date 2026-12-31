@@ -1,5 +1,6 @@
 package us.nineworlds.serenity.common.domain.repository
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -18,7 +19,19 @@ class ServerRepositoryImpl(private val discovery: ServerDiscovery) : ServerRepos
     override suspend fun refresh(): Result<Unit> {
         _isDiscovering.value = true
         return try {
-            when (val result = discovery.findServers()) {
+            // Defensive boundary: `ServerDiscovery`'s contract is `Result`, never a
+            // thrown failure — this catch exists only until the :emby-lib adapter
+            // (EmbyServerDiscoveryAdapter) is proven to honour it. When proven,
+            // delete this catch and its contract test as witness.
+            // Cancellation is rethrown, never folded into Result.Error.
+            val result = try {
+                discovery.findServers()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Result.Error(e)
+            }
+            when (result) {
                 is Result.Success -> {
                     _servers.value = result.data
                     Result.Success(Unit)

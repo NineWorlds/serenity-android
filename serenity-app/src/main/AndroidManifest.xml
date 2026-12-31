@@ -88,7 +88,7 @@
                 android:theme="@style/CustomActionBarTheme"/>
 
         <activity
-                android:name=".ui.activity.ServerSelectionComposeActivity"
+                android:name=".activity.serverselection.ServerSelectionComposeActivity"
                 android:banner="@drawable/serenity_androidtv_banner"
                 android:theme="@style/Theme.AppTheme.Launcher"
                 android:exported="true">

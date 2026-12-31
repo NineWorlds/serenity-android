@@ -34,6 +34,18 @@ class ServerRepositoryContractTest {
     }
 
     @Test
+    fun `refresh() maps a thrown discovery failure to a Result error and clears servers`() = runTest {
+        val thrown = java.io.IOException("network down")
+        coEvery { fakedDiscovery.findServers() } throws thrown
+
+        val result = repository.refresh()
+
+        assertThat(result).isEqualTo(Result.Error(thrown))
+        assertThat(repository.servers.value).isEqualTo(emptyList())
+        assertThat(repository.isDiscovering.value).isEqualTo(false)
+    }
+
+    @Test
     fun `refresh() failure updates servers to empty and stops isDiscovering`() = runTest {
         val error = Result.Error(java.io.IOException("network down"))
         coEvery { fakedDiscovery.findServers() } returns error

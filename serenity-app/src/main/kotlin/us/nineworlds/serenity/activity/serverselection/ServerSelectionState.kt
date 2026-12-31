@@ -1,4 +1,4 @@
-package us.nineworlds.serenity.ui.serverselection
+package us.nineworlds.serenity.activity.serverselection
 
 import us.nineworlds.serenity.common.domain.model.EmbyServer
 import us.nineworlds.serenity.common.domain.model.ServerConnection
@@ -24,6 +24,9 @@ sealed interface ServerSelectionState : MviViewState {
     data object Loading : ServerSelectionState
 
     data class Ready(val servers: List<EmbyServer>, val selected: EmbyServer?, val savedConnection: ServerConnection?, val isDiscovering: Boolean) : ServerSelectionState
+
+    /** Discovery failed; [ServerSelectionIntent.Retry] re-enters discovery and clears this state on success. */
+    data class Error(val exception: Exception) : ServerSelectionState
 }
 
 /**
