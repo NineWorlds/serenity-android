@@ -20,7 +20,14 @@ class PreferenceMigrationIssueRegistry : IssueRegistry() {
             PackageArchitectureDetector.ISSUE_UNPROMOTED_UI_PACKAGE,
             PackageArchitectureDetector.ISSUE_DATA_LAYER_DEPENDENCY_VIOLATION,
             PackageArchitectureDetector.ISSUE_DI_MODULE_OUTSIDE_DI_PACKAGE,
-            PackageArchitectureDetector.ISSUE_MIXED_PLATFORM_DESIGN_SYSTEM
+            PackageArchitectureDetector.ISSUE_MIXED_PLATFORM_DESIGN_SYSTEM,
+            CleanArchitectureDetector.ISSUE_REPOSITORY_IN_UI_LAYER,
+            CleanArchitectureDetector.ISSUE_DATA_LAYER_IN_PRESENTATION,
+            CleanArchitectureDetector.ISSUE_API_CLIENT_IN_PRESENTATION,
+            CleanArchitectureDetector.ISSUE_ANDROID_FRAMEWORK_IN_VIEWMODEL,
+            CleanArchitectureDetector.ISSUE_VIEWMODEL_NOT_INJECTED,
+            CleanArchitectureDetector.ISSUE_VIEWMODEL_MISSING_INJECT_CONSTRUCTOR,
+            CleanArchitectureDetector.ISSUE_VIEWMODEL_COROUTINE_SCOPE_IN_CONSTRUCTOR
         )
 
     override val api: Int
