@@ -4,14 +4,18 @@ import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.viewModels
 import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
-import us.nineworlds.serenity.ui.details.VideoDetailsEffect
-import us.nineworlds.serenity.ui.details.VideoDetailsIntent
-import us.nineworlds.serenity.ui.details.VideoDetailsScreen
-import us.nineworlds.serenity.ui.details.VideoDetailsViewModel
+import toothpick.Toothpick
+import us.nineworlds.serenity.common.annotations.InjectionConstants
+import us.nineworlds.serenity.activity.videodetails.VideoDetailsEffect
+import us.nineworlds.serenity.activity.videodetails.VideoDetailsIntent
+import us.nineworlds.serenity.activity.videodetails.VideoDetailsScreen
+import us.nineworlds.serenity.activity.videodetails.VideoDetailsViewModel
 
 /**
  * Compose host for VideoDetailsScreen (SPEC-004 Phase 2).
@@ -19,15 +23,14 @@ import us.nineworlds.serenity.ui.details.VideoDetailsViewModel
  */
 class VideoDetailsComposeActivity : ComponentActivity() {
 
-    private val videoRepository = ServiceLocator.videoRepository
     private val vpUtils = ServiceLocator.vpUtils
 
-    private val viewModel by lazy {
-        VideoDetailsViewModel(
-            videoRepository = videoRepository,
-            scope = lifecycleScope
-        )
+    private val viewModelFactory: ViewModelProvider.Factory by lazy {
+        Toothpick.openScope(InjectionConstants.APPLICATION_SCOPE)
+            .getInstance(ViewModelProvider.Factory::class.java)
     }
+
+    private val viewModel: VideoDetailsViewModel by viewModels { viewModelFactory }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

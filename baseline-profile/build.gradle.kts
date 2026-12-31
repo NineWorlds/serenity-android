@@ -4,10 +4,14 @@ plugins {
 
 android {
     namespace = "us.nineworlds.serenity.baselineprofile"
-    compileSdk =
-        libs.versions.targetSdkVersion
-            .get()
-            .toInt()
+    // AGP 9 DSL: compileSdk minor version must be expressed via release()/minorApiLevel,
+    // not a string/int. Compose 1.13.x requires compileSdk 37.1+.
+    compileSdk {
+        version =
+            release(37) {
+                minorApiLevel = 2
+            }
+    }
 
     defaultConfig {
         minSdk = 25

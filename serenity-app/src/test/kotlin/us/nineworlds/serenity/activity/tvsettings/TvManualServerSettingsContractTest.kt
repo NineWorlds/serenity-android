@@ -10,11 +10,17 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Before
 import org.junit.Test
 import us.nineworlds.serenity.common.domain.model.ClientType
 import us.nineworlds.serenity.common.domain.model.ServerConnection
@@ -31,6 +37,17 @@ import us.nineworlds.serenity.common.mvi.MviPresenter
 class TvManualServerSettingsContractTest {
 
     private val preferencesRepository: PreferencesRepository = mockk()
+    private val testDispatcher = StandardTestDispatcher()
+
+    @Before
+    fun setUp() {
+        Dispatchers.setMain(testDispatcher)
+    }
+
+    @After
+    fun tearDown() {
+        Dispatchers.resetMain()
+    }
 
     private fun TestScope.underTest(
         saved: ServerConnection = ServerConnection(ClientType.Emby, "192.168.1.50", "8096")
@@ -38,8 +55,7 @@ class TvManualServerSettingsContractTest {
         every { preferencesRepository.serverConnectionState } returns MutableStateFlow(ServerConnectionState.Connected(saved))
         coEvery { preferencesRepository.setServerConnection(any()) } just Runs
         return TvManualServerSettingsViewModel(
-            preferencesRepository = preferencesRepository,
-            scope = backgroundScope
+            preferencesRepository = preferencesRepository
         )
     }
 

@@ -1,8 +1,10 @@
 package us.nineworlds.serenity.activity.tvsettings
 
-import kotlinx.coroutines.CoroutineScope
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import toothpick.InjectConstructor
 import us.nineworlds.serenity.common.domain.model.ClientType
 import us.nineworlds.serenity.common.domain.model.ServerConnection
 import us.nineworlds.serenity.common.domain.model.ServerConnectionState
@@ -23,16 +25,15 @@ import us.nineworlds.serenity.common.mvi.StateDelegateImpl
  * feature owns state, intents, effects); [StateDelegateImpl] delegation
  * supplies the [MviPresenter] surface.
  */
+@InjectConstructor
 class TvManualServerSettingsViewModel(
-    private val preferencesRepository: PreferencesRepository,
-    private val scope: CoroutineScope,
-    private val delegate: StateDelegate<TvManualServerSettingsState, TvManualServerSettingsEffect> =
-        StateDelegateImpl(TvManualServerSettingsState.Loading)
-) : MviPresenter<TvManualServerSettingsIntent, TvManualServerSettingsState, TvManualServerSettingsEffect>,
-    StateDelegate<TvManualServerSettingsState, TvManualServerSettingsEffect> by delegate {
+    private val preferencesRepository: PreferencesRepository
+) : ViewModel(),
+    MviPresenter<TvManualServerSettingsIntent, TvManualServerSettingsState, TvManualServerSettingsEffect>,
+    StateDelegate<TvManualServerSettingsState, TvManualServerSettingsEffect> by StateDelegateImpl(TvManualServerSettingsState.Loading) {
 
     init {
-        scope.launch {
+        viewModelScope.launch {
             val saved = (preferencesRepository.serverConnectionState.first() as? ServerConnectionState.Connected)?.connection
             updateState {
                 TvManualServerSettingsState.Ready(
@@ -63,7 +64,7 @@ class TvManualServerSettingsViewModel(
                 )
             }
 
-            is TvManualServerSettingsIntent.Connect -> scope.launch { connect() }
+            is TvManualServerSettingsIntent.Connect -> viewModelScope.launch { connect() }
         }
     }
 

@@ -6,8 +6,10 @@ import android.text.format.DateFormat
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.viewModels
 import androidx.compose.runtime.collectAsState
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import java.util.TimeZone
@@ -17,31 +19,30 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import toothpick.Toothpick
+import us.nineworlds.serenity.common.annotations.InjectionConstants
 import us.nineworlds.serenity.common.rest.Types
 import us.nineworlds.serenity.ui.activity.AuthenticationComposeActivity
 import us.nineworlds.serenity.ui.activity.SearchComposeActivity
-import us.nineworlds.serenity.ui.activity.ServiceLocator
 import us.nineworlds.serenity.ui.activity.VideoDetailsComposeActivity
-import us.nineworlds.serenity.ui.browse.BrowseEffect
-import us.nineworlds.serenity.ui.browse.BrowseIntent
-import us.nineworlds.serenity.ui.browse.BrowseViewModel
-import us.nineworlds.serenity.ui.browse.ImmersiveBrowseScreen
+import us.nineworlds.serenity.activity.browse.BrowseEffect
+import us.nineworlds.serenity.activity.browse.BrowseIntent
+import us.nineworlds.serenity.activity.browse.BrowseViewModel
+import us.nineworlds.serenity.activity.browse.ImmersiveBrowseScreen
 import us.nineworlds.serenity.ui.preferences.TvSettingsComposeActivity
-import us.nineworlds.serenity.ui.views.tvclock.TvClockIntent
-import us.nineworlds.serenity.ui.views.tvclock.TvClockViewModel
+import us.nineworlds.serenity.activity.tvclock.TvClockIntent
+import us.nineworlds.serenity.activity.tvclock.TvClockViewModel
 
 open class MainActivity : ComponentActivity() {
 
-    private val viewModel by lazy {
-        BrowseViewModel(
-            categoryRepository = ServiceLocator.categoryRepository,
-            scope = lifecycleScope
-        )
+    private val viewModelFactory: ViewModelProvider.Factory by lazy {
+        Toothpick.openScope(InjectionConstants.APPLICATION_SCOPE)
+            .getInstance(ViewModelProvider.Factory::class.java)
     }
 
-    private val clockViewModel by lazy {
-        TvClockViewModel()
-    }
+    private val viewModel: BrowseViewModel by viewModels { viewModelFactory }
+
+    private val clockViewModel: TvClockViewModel by viewModels { viewModelFactory }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

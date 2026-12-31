@@ -9,10 +9,16 @@ import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
 import io.mockk.verify
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Before
 import org.junit.Test
 import us.nineworlds.serenity.common.mvi.MviPresenter
 import us.nineworlds.serenity.core.repository.SettingsRepository
@@ -27,6 +33,17 @@ import us.nineworlds.serenity.core.repository.SettingsRepository
 class TvSettingsContractTest {
 
     private val settingsRepository: SettingsRepository = mockk()
+    private val testDispatcher = StandardTestDispatcher()
+
+    @Before
+    fun setUp() {
+        Dispatchers.setMain(testDispatcher)
+    }
+
+    @After
+    fun tearDown() {
+        Dispatchers.resetMain()
+    }
 
     private fun TestScope.underTest(): MviPresenter<TvSettingsIntent, TvSettingsState, TvSettingsEffect> {
         every { settingsRepository.getBoolean(any(), any()) } returns false
@@ -34,8 +51,7 @@ class TvSettingsContractTest {
         every { settingsRepository.setBoolean(any(), any()) } just Runs
         every { settingsRepository.setString(any(), any()) } just Runs
         return TvSettingsViewModel(
-            settingsRepository = settingsRepository,
-            scope = backgroundScope
+            settingsRepository = settingsRepository
         )
     }
 

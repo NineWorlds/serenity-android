@@ -6,7 +6,9 @@ import android.view.KeyEvent
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.viewModels
 import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
@@ -22,11 +24,13 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import us.nineworlds.serenity.ui.playback.PlaybackEffect
-import us.nineworlds.serenity.ui.playback.PlaybackIntent
-import us.nineworlds.serenity.ui.playback.PlaybackScreen
-import us.nineworlds.serenity.ui.playback.PlaybackViewModel
-import us.nineworlds.serenity.ui.playback.TrackOption
+import toothpick.Toothpick
+import us.nineworlds.serenity.common.annotations.InjectionConstants
+import us.nineworlds.serenity.activity.playback.PlaybackEffect
+import us.nineworlds.serenity.activity.playback.PlaybackIntent
+import us.nineworlds.serenity.activity.playback.PlaybackScreen
+import us.nineworlds.serenity.activity.playback.PlaybackViewModel
+import us.nineworlds.serenity.activity.playback.TrackOption
 
 /**
  * Compose host for PlaybackScreen (SPEC-004 Phase 3).
@@ -34,16 +38,14 @@ import us.nineworlds.serenity.ui.playback.TrackOption
  */
 class PlaybackComposeActivity : ComponentActivity() {
 
-    private val playbackRepository = ServiceLocator.playbackRepository
     private val videoQueue = ServiceLocator.videoQueue
 
-    private val viewModel by lazy {
-        PlaybackViewModel(
-            playbackRepository = playbackRepository,
-            scope = lifecycleScope,
-            hudAutoHideTimeout = resolveHudAutoHideTimeout()
-        )
+    private val viewModelFactory: ViewModelProvider.Factory by lazy {
+        Toothpick.openScope(InjectionConstants.APPLICATION_SCOPE)
+            .getInstance(ViewModelProvider.Factory::class.java)
     }
+
+    private val viewModel: PlaybackViewModel by viewModels { viewModelFactory }
 
     private var player: ExoPlayer? = null
 
@@ -93,6 +95,7 @@ class PlaybackComposeActivity : ComponentActivity() {
 
         observeEffects(exoPlayer)
         startPositionPolling(exoPlayer)
+        viewModel.hudAutoHideTimeout = resolveHudAutoHideTimeout()
 
         if (savedInstanceState == null) {
             startPlayback(exoPlayer, video, initialPosition)
@@ -158,9 +161,10 @@ class PlaybackComposeActivity : ComponentActivity() {
         }
     }
 
+    @Suppress("RestrictedApi")
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (event.action == KeyEvent.ACTION_DOWN) {
-            val playing = viewModel.state.value as? us.nineworlds.serenity.ui.playback.PlaybackState.Playing
+            val playing = viewModel.state.value as? us.nineworlds.serenity.activity.playback.PlaybackState.Playing
             if (playing != null) {
                 if (!playing.isHudVisible && event.keyCode in HUD_REVEAL_KEYS) {
                     viewModel.processIntent(PlaybackIntent.ToggleHud(visible = true))

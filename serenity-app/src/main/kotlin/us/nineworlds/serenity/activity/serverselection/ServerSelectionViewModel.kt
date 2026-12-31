@@ -1,9 +1,11 @@
 package us.nineworlds.serenity.activity.serverselection
 
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
+import toothpick.InjectConstructor
 import us.nineworlds.serenity.common.domain.model.ClientType
 import us.nineworlds.serenity.common.domain.model.EmbyServer
 import us.nineworlds.serenity.common.domain.model.ServerConnection
@@ -29,17 +31,16 @@ import us.nineworlds.serenity.common.repository.Result
  * feature owns state, intents, effects); [StateDelegateImpl] delegation
  * supplies the [MviPresenter] surface.
  */
+@InjectConstructor
 class ServerSelectionViewModel(
     private val serverRepository: ServerRepository,
-    private val preferencesRepository: PreferencesRepository,
-    private val scope: CoroutineScope,
-    private val delegate: StateDelegate<ServerSelectionState, ServerSelectionEffect> =
-        StateDelegateImpl(ServerSelectionState.Loading)
-) : MviPresenter<ServerSelectionIntent, ServerSelectionState, ServerSelectionEffect>,
-    StateDelegate<ServerSelectionState, ServerSelectionEffect> by delegate {
+    private val preferencesRepository: PreferencesRepository
+) : ViewModel(),
+    MviPresenter<ServerSelectionIntent, ServerSelectionState, ServerSelectionEffect>,
+    StateDelegate<ServerSelectionState, ServerSelectionEffect> by StateDelegateImpl(ServerSelectionState.Loading) {
 
     init {
-        scope.launch {
+        viewModelScope.launch {
             combine(
                 serverRepository.servers,
                 preferencesRepository.serverConnectionState,
@@ -52,11 +53,15 @@ class ServerSelectionViewModel(
         }
     }
 
+    /** Exposes the saved connection for the host's fast-path navigation. */
+    fun savedConnection(): ServerConnection? =
+        (preferencesRepository.serverConnectionState.value as? ServerConnectionState.Connected)?.connection
+
     override fun processIntent(intent: ServerSelectionIntent) {
         when (intent) {
             is ServerSelectionIntent.Select -> select(intent.index)
             is ServerSelectionIntent.Connect -> connect()
-            is ServerSelectionIntent.Retry -> scope.launch { retryDiscovery() }
+            is ServerSelectionIntent.Retry -> viewModelScope.launch { retryDiscovery() }
         }
     }
 
@@ -112,7 +117,7 @@ class ServerSelectionViewModel(
             ipAddress = selected.ipAddress,
             port = selected.port
         )
-        scope.launch {
+        viewModelScope.launch {
             preferencesRepository.setServerConnection(ServerConnectionState.Connected(connection))
             emitEffect(ServerSelectionEffect.NavigateToServer(connection))
         }

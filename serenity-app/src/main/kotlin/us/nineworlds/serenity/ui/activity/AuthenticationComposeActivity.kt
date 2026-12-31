@@ -6,23 +6,27 @@ import android.preference.PreferenceManager
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.viewModels
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
+import toothpick.Toothpick
 import us.nineworlds.serenity.AndroidTV
+import us.nineworlds.serenity.activity.login.AuthenticationEffect
+import us.nineworlds.serenity.activity.login.AuthenticationIntent
+import us.nineworlds.serenity.activity.login.AuthenticationScreen
+import us.nineworlds.serenity.activity.login.AuthenticationViewModel
 import us.nineworlds.serenity.common.Server
+import us.nineworlds.serenity.common.annotations.InjectionConstants
 import us.nineworlds.serenity.common.rest.SerenityUser
-import us.nineworlds.serenity.ui.dialogs.PasswordDialogIntent
-import us.nineworlds.serenity.ui.dialogs.PasswordDialogViewModel
-import us.nineworlds.serenity.ui.dialogs.PasswordInputDialog
-import us.nineworlds.serenity.ui.login.AuthenticationEffect
-import us.nineworlds.serenity.ui.login.AuthenticationIntent
-import us.nineworlds.serenity.ui.login.AuthenticationScreen
-import us.nineworlds.serenity.ui.login.AuthenticationViewModel
+import us.nineworlds.serenity.activity.passworddialog.PasswordDialogIntent
+import us.nineworlds.serenity.activity.passworddialog.PasswordDialogViewModel
+import us.nineworlds.serenity.activity.passworddialog.PasswordInputDialog
 
 /**
  * Compose host for the authentication slice (SPEC-005 Phase 2).
@@ -30,16 +34,12 @@ import us.nineworlds.serenity.ui.login.AuthenticationViewModel
  */
 class AuthenticationComposeActivity : ComponentActivity() {
 
-    private val loginRepository = ServiceLocator.loginRepository
-    private val serenityClient = ServiceLocator.serenityClient
-
-    private val viewModel by lazy {
-        AuthenticationViewModel(
-            repository = loginRepository,
-            client = serenityClient,
-            scope = lifecycleScope
-        )
+    private val viewModelFactory: ViewModelProvider.Factory by lazy {
+        Toothpick.openScope(InjectionConstants.APPLICATION_SCOPE)
+            .getInstance(ViewModelProvider.Factory::class.java)
     }
+
+    private val viewModel: AuthenticationViewModel by viewModels { viewModelFactory }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -93,14 +93,14 @@ class AuthenticationComposeActivity : ComponentActivity() {
                 },
                 onRetry = { viewModel.processIntent(AuthenticationIntent.Retry) },
                 userImageUrlProvider = { user ->
-                    serenityClient.createUserImageUrl(user, 150, 150)
+                    viewModel.createUserImageUrl(user)
                 }
             )
         }
     }
 
     private fun promptPassword(user: SerenityUser) {
-        val dialogViewModel = PasswordDialogViewModel()
+        val dialogViewModel: PasswordDialogViewModel by viewModels { viewModelFactory }
         var dialogHost by mutableStateOf(true)
 
         setContent {

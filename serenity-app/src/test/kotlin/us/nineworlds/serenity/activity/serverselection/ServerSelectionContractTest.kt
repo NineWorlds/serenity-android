@@ -12,12 +12,17 @@ import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Before
 import org.junit.Test
 import us.nineworlds.serenity.common.domain.model.ClientType
 import us.nineworlds.serenity.common.domain.model.EmbyServer
@@ -39,6 +44,17 @@ class ServerSelectionContractTest {
 
     private val serverRepository: ServerRepository = mockk()
     private val preferencesRepository: PreferencesRepository = mockk()
+    private val testDispatcher = StandardTestDispatcher()
+
+    @Before
+    fun setUp() {
+        Dispatchers.setMain(testDispatcher)
+    }
+
+    @After
+    fun tearDown() {
+        Dispatchers.resetMain()
+    }
 
     private fun server(name: String) = EmbyServer(name = name, ipAddress = "192.168.1.$name", port = "8096")
 
@@ -48,8 +64,7 @@ class ServerSelectionContractTest {
         coEvery { preferencesRepository.setServerConnection(any()) } just Runs
         return ServerSelectionViewModel(
             serverRepository = serverRepository,
-            preferencesRepository = preferencesRepository,
-            scope = backgroundScope
+            preferencesRepository = preferencesRepository
         )
     }
 
@@ -64,8 +79,7 @@ class ServerSelectionContractTest {
         coEvery { preferencesRepository.setServerConnection(any()) } just Runs
         return ServerSelectionViewModel(
             serverRepository = serverRepository,
-            preferencesRepository = preferencesRepository,
-            scope = backgroundScope
+            preferencesRepository = preferencesRepository
         )
     }
 
@@ -217,8 +231,7 @@ class ServerSelectionContractTest {
 
         val underTest = ServerSelectionViewModel(
             serverRepository = serverRepository,
-            preferencesRepository = preferencesRepository,
-            scope = backgroundScope
+            preferencesRepository = preferencesRepository
         )
         runCurrent()
 

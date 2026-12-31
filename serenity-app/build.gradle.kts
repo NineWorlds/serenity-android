@@ -127,7 +127,7 @@ dependencies {
     lintChecks(project(":lint-rules"))
     lintChecks(libs.compose.lints)
 
-    implementation(libs.androidx.profileinstaller)
+//    implementation(libs.androidx.profileinstaller)
     implementation(platform(libs.firebase.bom))
 
     implementation(project(":emby-lib"))

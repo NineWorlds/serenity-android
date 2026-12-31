@@ -1,7 +1,9 @@
 package us.nineworlds.serenity.activity.tvsettings
 
-import kotlinx.coroutines.CoroutineScope
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.launch
+import toothpick.InjectConstructor
 import us.nineworlds.serenity.common.mvi.MviPresenter
 import us.nineworlds.serenity.common.mvi.StateDelegate
 import us.nineworlds.serenity.common.mvi.StateDelegateImpl
@@ -18,31 +20,30 @@ import us.nineworlds.serenity.core.repository.SettingsRepository
  * feature owns state, intents, effects); [StateDelegateImpl] delegation
  * supplies the [MviPresenter] surface.
  */
+@InjectConstructor
 class TvSettingsViewModel(
-    private val settingsRepository: SettingsRepository,
-    private val scope: CoroutineScope,
-    private val delegate: StateDelegate<TvSettingsState, TvSettingsEffect> =
-        StateDelegateImpl(TvSettingsState.Loading)
-) : MviPresenter<TvSettingsIntent, TvSettingsState, TvSettingsEffect>,
-    StateDelegate<TvSettingsState, TvSettingsEffect> by delegate {
+    private val settingsRepository: SettingsRepository
+) : ViewModel(),
+    MviPresenter<TvSettingsIntent, TvSettingsState, TvSettingsEffect>,
+    StateDelegate<TvSettingsState, TvSettingsEffect> by StateDelegateImpl(TvSettingsState.Loading) {
 
     init {
-        scope.launch { load() }
+        viewModelScope.launch { load() }
     }
 
     override fun processIntent(intent: TvSettingsIntent) {
         when (intent) {
             is TvSettingsIntent.Toggle -> {
-                scope.launch { settingsRepository.setBoolean(intent.key, intent.value) }
+                viewModelScope.launch { settingsRepository.setBoolean(intent.key, intent.value) }
                 applyItem(intent.key) { it.copy(isChecked = intent.value) }
             }
 
             is TvSettingsIntent.SelectListOption -> {
-                scope.launch { settingsRepository.setString(intent.key, intent.value) }
+                viewModelScope.launch { settingsRepository.setString(intent.key, intent.value) }
                 applyItem(intent.key) { it.copy(value = intent.value) }
             }
 
-            is TvSettingsIntent.OpenManualServer -> scope.launch {
+            is TvSettingsIntent.OpenManualServer -> viewModelScope.launch {
                 emitEffect(TvSettingsEffect.NavigateToManualServer)
             }
         }

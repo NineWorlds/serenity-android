@@ -4,16 +4,20 @@ import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.viewModels
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
+import toothpick.Toothpick
+import us.nineworlds.serenity.common.annotations.InjectionConstants
 import us.nineworlds.serenity.common.rest.Types
-import us.nineworlds.serenity.ui.search.SearchEffect
-import us.nineworlds.serenity.ui.search.SearchIntent
-import us.nineworlds.serenity.ui.search.SearchScreen
-import us.nineworlds.serenity.ui.search.SearchViewModel
+import us.nineworlds.serenity.activity.search.SearchEffect
+import us.nineworlds.serenity.activity.search.SearchIntent
+import us.nineworlds.serenity.activity.search.SearchScreen
+import us.nineworlds.serenity.activity.search.SearchViewModel
 
 /**
  * Compose host for the search slice (SPEC-003 Phase 2).
@@ -28,17 +32,17 @@ import us.nineworlds.serenity.ui.search.SearchViewModel
  *    fragment's error dialog.
  *
  * Dependencies arrive via constructor injection from the Toothpick
- * application scope via [ServiceLocator] (same pattern as
+ * application scope through [ToothpickViewModelFactory] (same pattern as
  * [us.nineworlds.serenity.activity.serverselection.ServerSelectionComposeActivity]).
  */
 class SearchComposeActivity : ComponentActivity() {
 
-    private val searchRepository = ServiceLocator.searchRepository
+    private val viewModelFactory: ViewModelProvider.Factory by lazy {
+        Toothpick.openScope(InjectionConstants.APPLICATION_SCOPE)
+            .getInstance(ViewModelProvider.Factory::class.java)
+    }
 
-    private val viewModel = SearchViewModel(
-        searchRepository = searchRepository,
-        scope = lifecycleScope
-    )
+    private val viewModel: SearchViewModel by viewModels { viewModelFactory }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

@@ -5,6 +5,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.activity.viewModels
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -14,12 +15,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.colorResource
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
+import toothpick.Toothpick
 import us.nineworlds.serenity.AndroidTV
+import us.nineworlds.serenity.common.annotations.InjectionConstants
 import us.nineworlds.serenity.activity.tvsettings.TvManualServerSettingsEffect
 import us.nineworlds.serenity.activity.tvsettings.TvManualServerSettingsIntent
 import us.nineworlds.serenity.activity.tvsettings.TvManualServerSettingsScreen
@@ -46,23 +50,14 @@ import us.nineworlds.serenity.ui.theme.TvTheme
  */
 class ServerSelectionComposeActivity : ComponentActivity() {
 
-    private val serverRepository = ServiceLocator.serverRepository
-    private val preferencesRepository = ServiceLocator.preferencesRepository
-
-    private val viewModel by lazy {
-        ServerSelectionViewModel(
-            serverRepository = serverRepository,
-            preferencesRepository = preferencesRepository,
-            scope = lifecycleScope
-        )
+    private val viewModelFactory: ViewModelProvider.Factory by lazy {
+        Toothpick.openScope(InjectionConstants.APPLICATION_SCOPE)
+            .getInstance(ViewModelProvider.Factory::class.java)
     }
 
-    private val manualServerViewModel by lazy {
-        TvManualServerSettingsViewModel(
-            preferencesRepository = preferencesRepository,
-            scope = lifecycleScope
-        )
-    }
+    private val viewModel: ServerSelectionViewModel by viewModels { viewModelFactory }
+
+    private val manualServerViewModel: TvManualServerSettingsViewModel by viewModels { viewModelFactory }
 
     private var showManualServer by mutableStateOf(false)
 
@@ -70,7 +65,7 @@ class ServerSelectionComposeActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
 
         lifecycleScope.launch {
-            val saved = (preferencesRepository.serverConnectionState.value as? ServerConnectionState.Connected)?.connection
+            val saved = viewModel.savedConnection()
             if (saved != null && saved.ipAddress.isNotBlank()) {
                 navigateToServer(saved)
             } else {
@@ -91,7 +86,7 @@ class ServerSelectionComposeActivity : ComponentActivity() {
                 when (effect) {
                     is TvManualServerSettingsEffect.NavigateBack -> {
                         showManualServer = false
-                        val saved = (preferencesRepository.serverConnectionState.value as? ServerConnectionState.Connected)?.connection
+                        val saved = viewModel.savedConnection()
                         if (saved != null && saved.ipAddress.isNotBlank()) {
                             navigateToServer(saved)
                         }

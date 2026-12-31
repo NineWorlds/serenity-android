@@ -4,11 +4,14 @@ import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.viewModels
 import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
-import us.nineworlds.serenity.ui.activity.ServiceLocator
+import toothpick.Toothpick
+import us.nineworlds.serenity.common.annotations.InjectionConstants
 import us.nineworlds.serenity.activity.tvsettings.TvManualServerSettingsEffect
 import us.nineworlds.serenity.activity.tvsettings.TvManualServerSettingsIntent
 import us.nineworlds.serenity.activity.tvsettings.TvManualServerSettingsScreen
@@ -31,15 +34,14 @@ import us.nineworlds.serenity.activity.tvsettings.TvSettingsViewModel
  */
 class TvSettingsComposeActivity : ComponentActivity() {
 
-    private val settingsViewModel = TvSettingsViewModel(
-        settingsRepository = ServiceLocator.settingsRepository,
-        scope = lifecycleScope
-    )
+    private val viewModelFactory: ViewModelProvider.Factory by lazy {
+        Toothpick.openScope(InjectionConstants.APPLICATION_SCOPE)
+            .getInstance(ViewModelProvider.Factory::class.java)
+    }
 
-    private val manualServerViewModel = TvManualServerSettingsViewModel(
-        preferencesRepository = ServiceLocator.preferencesRepository,
-        scope = lifecycleScope
-    )
+    private val settingsViewModel: TvSettingsViewModel by viewModels { viewModelFactory }
+
+    private val manualServerViewModel: TvManualServerSettingsViewModel by viewModels { viewModelFactory }
 
     private var showManualServer = false
 
