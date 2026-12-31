@@ -78,10 +78,10 @@ class TestingMatrixDetector :
     }
 
     private fun reportLegacyActivityLaunch(context: JavaContext, node: UCallExpression) {
+        val methodName = node.methodName
+        if (methodName != "setupActivity" && methodName != "setupFragment") return
         val declaringClass = node.resolve()?.containingClass?.qualifiedName
-        if (declaringClass == "org.robolectric.Robolectric" &&
-            (node.methodName == "setupActivity" || node.methodName == "setupFragment")
-        ) {
+        if (declaringClass == "org.robolectric.Robolectric") {
             context.report(
                 ISSUE_ACTIVITY_SCENARIO_REQUIRED,
                 node,
