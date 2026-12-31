@@ -1,0 +1,194 @@
+# [PHASE_MANIFEST] Persistent State & Discovery Log
+plan:
+  name: "stateflow-repositories-and-result-contract"
+  version: "1.0.0"
+  status: "IN_PROGRESS" # INITIALIZING, IN_PROGRESS, COMPLETED, STALLED
+
+state:
+  current_phase: 4            # SPEC-001 Phase 4: Documentation & Diagram Updates
+  active_spec: "SPEC-001-sealed-connection-state"
+  last_action: "SPEC-001 Phase 5 executed: all six verification tasks PASS, spec status COMPLETED"
+  next_action: "SPEC-001 COMPLETE — SPEC-002 (DataStore persistence & migration) on user approval"
+lessons_learned:
+  - "Strangler window: Phase 2 kept the legacy surface alive behind the sealed one so the working binary stayed green at the phase gate; Phase 3 then migrated 5 consumer files and deleted the window in one sweep (task 3.4). Never let a contract swap break the binary across gates."
+  - "Turbine harness: StateFlow collectors always receive the current value first — consume the initial emission before asserting transitions, or RED results mask as harness failures (B2 in task 2.3)."
+  - "REFACTOR-safe hoist target: per-client-type domain rules belong on the ClientType enum itself (ClientType.defaultPort), keeping the contract ring pure and shared by every PreferencesRepository implementation."
+  - "Manifest edits via search-replace must quote multi-line YAML strings carefully; two targetContent typos ('SPEC-001', wrong path) were caught by the tool and corrected — always verify the anchor exists verbatim before editing."
+
+discovery_log:
+  - id: D-001
+    date: "2026-12-31"
+    phase: "Phase 1 / 1.5 / 2 (skill execution)"
+    finding: "ADR-05 Extraction 1-4 surface largely pre-shipped via ADR-03 SPEC-001/002: ServerRepository + ServerRepositoryImpl (servers/isDiscovering/refresh), ServerDiscovery seam + EmbyServerDiscoveryAdapter, required-params ServerConnection, Result sealed contract all exist on disk. The genuine deltas are: (1) sealed ServerConnectionState + PreferencesRepository contract swap, (2) DataStore-backed persistence + official SharedPreferencesMigration, (3) presenter-side Result.Error consumption."
+    evidence: "studio_grep / read_file of serenity-common/domain/repository/*, serenity-app/core/repository/*, ServerSelectionViewModel.kt, ServerSelectionComposeActivity.kt, SerenityModule.java"
+  - id: D-002
+    date: "2026-12-31"
+    phase: "Phase 1.5"
+    finding: "extract_adr_requirements.py auto-pass produced 5 candidates with 2 false positives (CoroutineScope DI-scope regex hit; 'level type defined' from prose 'interface level.'). Refined manually per ADR-03 Phase 1.5 Step 1a precedent; structural guarantees (context: behavior, require_all) preserved. Final manifest: 9 requirements R-001..R-009."
+    evidence: "prompts/plans/stateflow-repositories-and-result-contract/memory/adr_requirements.yml header"
+  - id: D-003
+    date: "2026-12-31"
+    phase: "Phase 2 (mechanical gate)"
+    finding: "verify_tdd_spec.py classifies phases by TITLE keywords: any phase title containing 'wiring'/'integration'/'migrate'/'migration' is GREEN-only (R13). SPEC-002 initially tripped R05/R06/R07 on Phase 4 after a rename removed the keyword; restoring 'Wiring' in the title re-classified it correctly. Phase titles must be chosen with the classifier in mind."
+    evidence: ".agents/skills/adr-to-specs/scripts/verify_tdd_spec.py _title_matches; verifier output showing P4 [wiring]"
+  - id: D-004
+    date: "2026-12-31"
+    phase: "Phase 2 (mechanical gate)"
+    finding: "verify_adr_coverage.py matches keywords case-sensitively and ONLY inside task blocks (task bullet + continuation lines) or behavior-inventory table rows; prose (Context/Standards) never qualifies. With require_all: true, every keyword must land in a qualifying segment. Three iterations needed: R-003 needed literal 'serverport'/'zero-regression' in tasks, R-009 needed 'Robolectric'/'runTest'/'legacy-keys fixture' in tasks."
+    evidence: "verify_adr_coverage.py segment_spec/_keyword_matches source; three verifier runs with shrinking uncovered set"
+  - id: D-005
+    date: "2026-12-31"
+    phase: "Session tooling"
+    finding: "studio_update_progress_ui failed persistently after INITIALIZE (empty stepId in UPDATE_STEP echo), abandoned per hard rule; progress tracked here instead."
+    evidence: "Session log"
+  - id: D-006
+    date: "2026-12-31"
+    phase: "Audit (post-generation double-check)"
+    finding: "Full semantic ADR audit (not just keyword verifier) found two genuine gaps and confirmed one scope boundary. (1) COMPLIANCE: spec Standards lines said 'no relaxed = true', contradicting prompts/agents/TESTING.md which endorses explicit mockk(relaxed = true) initialization (annotations are the banned part) — all three specs corrected. (2) ADR MANDATORY SKILL: code-reviewer Golden Standards gate was missing from every spec's final phase despite being mandatory per ADR §Mandatory Skills — added as a final-phase task in all three specs. (3) SCOPE BOUNDARY (no fix needed): ADR Context/Consequences ambient-global deletions (ForMediaServers map mutation, EventBus bridge, Handler.postDelayed(5000L)) verified still present in production code (SerenityApplication.kt, EmbyServerDiscover.kt, JellyfinServerDiscover.kt) but owned by ADR-03 SPEC-005 fig removal — now cross-checked explicitly in SPEC-001 Task 3.5 so the two plans cannot silently drop them. (4) ADR mandatory skill codebase-design was applied during Phase 1 guide generation (minimal-interface Candidate A-prime reasoning is embedded in the guide's Core Principle); network-retrofit/framework-toothpick/toothpick-singleton-binding items are As-appropriate/Situational and covered by SPEC-002's binding-swap phase."
+    evidence: "grep of EventBus/ServerChannel/postDelayed/servers[/ForMediaServers across production sources; TESTING.md read; verifier re-runs all exit 0 after edits"
+
+files_created:
+  - prompts/plans/adr/discovery/ADR-20261228-05-stateflow-repositories-and-result-contract-to-spec-plan.md
+  - prompts/plans/stateflow-repositories-and-result-contract/SPEC-001-sealed-connection-state.md
+  - prompts/plans/stateflow-repositories-and-result-contract/SPEC-002-datastore-persistence-and-migration.md
+  - prompts/plans/stateflow-repositories-and-result-contract/SPEC-003-result-consumption-presenter-error-mapping.md
+  - prompts/plans/stateflow-repositories-and-result-contract/memory/adr_requirements.yml
+  - prompts/plans/stateflow-repositories-and-result-contract/memory/phase_manifest.yml
+
+specs:
+  - id: SPEC-001
+    title: "Sealed Connection State — PreferencesRepository Contract Migration"
+    covers: [R-004, R-006, R-008]
+    tdd_verifier: "PASS"
+    status: "COMPLETED"
+    phase_log:
+      phase_1:
+        status: "IN_PROGRESS"
+        tasks:
+          - id: "1.1"
+            title: "Initialize memory/phase_manifest.yml"
+            status: "COMPLETED"
+          - id: "1.2"
+            title: "Verify test dependencies on :serenity-common classpath"
+            status: "COMPLETED"
+          - id: "1.3"
+            title: "Confirm target file locations exist"
+            status: "COMPLETED"
+          - id: "1.4"
+            title: "File-absent check for ServerConnectionState"
+            status: "COMPLETED"
+          - id: "1.5"
+            title: "Baseline test run and record counts"
+            status: "COMPLETED"
+        baseline_test_counts:
+          serenity-common_test: "16 passed, 0 skipped, 0 failed"
+          serenity-app_testDebugUnitTest: "337 passed, 7 skipped, 0 failed"
+        baseline_date: "2026-12-31"
+        completion_summary: "All five Phase 1 discovery tasks verified green."
+        next_action: "APPROVED — Phase 2 executed"
+      phase_2:
+        status: "COMPLETED"
+        tasks:
+          - id: "2.1"
+            title: "RED: PreferencesRepositoryImplTest B1 (initial state None)"
+            status: "COMPLETED"
+            evidence: "Compile failure: Unresolved reference 'ServerConnectionState'"
+          - id: "2.2"
+            title: "GREEN: sealed type + interface surface + impls seeded None"
+            status: "COMPLETED"
+            evidence: ":serenity-common:test 17 passed; app module green via strangler window (legacy surface retained for Task 3.4 deletion)"
+          - id: "2.3"
+            title: "RED: B2 write-path + B3 blank-port tests"
+            status: "COMPLETED"
+            evidence: ":serenity-common:test 18 passed, 1 failed (B3 genuine RED); B2 harness fix (initial None emission consumed)"
+          - id: "2.4"
+            title: "GREEN: port-defaulting in setServerConnection"
+            status: "COMPLETED"
+            evidence: ":serenity-common:test 19 passed, 0 failed"
+          - id: "2.5"
+            title: "REFACTOR: ClientType.defaultPort hoisted, duplication removed"
+            status: "COMPLETED"
+            evidence: "Full suite green: common 19 passed, app 337 passed, 0 failed"
+        tests_added: 3
+        working_binary: "GREEN"
+        next_action: "APPROVED — Phase 3 executed"
+      phase_3:
+        status: "COMPLETED"
+        tasks:
+          - id: "3.1"
+            title: "Migrate ServerSelectionViewModel (read + write)"
+            status: "COMPLETED"
+          - id: "3.2"
+            title: "Migrate TvManualServerSettingsViewModel (read + write)"
+            status: "COMPLETED"
+          - id: "3.3"
+            title: "Migrate ServerSelectionComposeActivity (2 read sites) + both contract-test fakes"
+            status: "COMPLETED"
+          - id: "3.4"
+            title: "Delete strangler window: legacy members from interface + both impls; delete legacy contract test"
+            status: "COMPLETED"
+            evidence: "Zero references to serverConnection/saveServerConnection remain"
+        suites_after:
+          serenity-common_test: "16 passed, 0 skipped, 0 failed (3 legacy tests deleted, superseded by B1–B3)"
+          serenity-app_testDebugUnitTest: "337 passed, 7 skipped, 0 failed"
+        working_binary: "GREEN"
+        next_action: "APPROVED — Phase 4 executed"
+      phase_4:
+        status: "COMPLETED"
+        tasks:
+          - id: "4.1"
+            title: "Update prompts/agents/serenity_mvi.md with sealed ServerConnectionState contract"
+            status: "COMPLETED"
+            evidence: "Golden Rule 8 (Sealed Connection State) added; Rule 7 CancellationException rethrow preserved verbatim"
+          - id: "4.2"
+            title: "Update ADR-05 spec-plan memory/phase_manifest.yml (spec status, test counts, lessons)"
+            status: "COMPLETED"
+            evidence: "phase_4 log + lessons_learned + test_counts_total recorded in this manifest"
+          - id: "4.3"
+            title: "Update repository/sequence .puml diagrams referencing old serverConnection surface"
+            status: "COMPLETED"
+            evidence: "feature_package_structure.puml: ServerConnectionState <<sealed: None | Connected>> node added (only diagram referencing the model)"
+        test_counts_total:
+          serenity-common_test: "16 passed, 0 skipped, 0 failed"
+          serenity-app_testDebugUnitTest: "337 passed, 7 skipped, 0 failed"
+          net_change_vs_baseline: "+3 added (B1/B2/B3), -3 legacy contract tests deleted (superseded), 353 total unchanged"
+        working_binary: "GREEN"
+        next_action: "APPROVED — Phase 5 executed"
+      phase_5:
+        status: "COMPLETED"
+        tasks:
+          - id: "5.1"
+            title: "Full suite run (both modules, forced re-run)"
+            status: "COMPLETED"
+            evidence: "common 16 passed, app 337 passed — 0 failures"
+          - id: "5.2"
+            title: "Purity guard: zero androidx./moxy imports in :serenity-common"
+            status: "COMPLETED"
+          - id: "5.3"
+            title: "UI-literal guard: remove default-lie from TvManualServerSettingsViewModel"
+            status: "COMPLETED"
+            evidence: "VM now submits blank port (repo-side defaulting); SelectClientType compares against ClientType.defaultPort; contract test renamed to match new contract. Remaining 8096 hits out of scope: AuthenticationViewModel fallback (different Server type), ServerSelectionScreen preview samples"
+          - id: "5.4"
+            title: "JaCoCo coverage gate on PreferencesRepositoryImpl"
+            status: "COMPLETED"
+            evidence: "INSTRUCTION 92.4% >= 80% (BRANCH 75%, LINE 90.9%, METHOD/CLASS 100%)"
+          - id: "5.5"
+            title: "git status audit"
+            status: "COMPLETED"
+            evidence: "21 entries all accounted for; TESTING.md drift pre-existing (no relaxed-mocks tightening), untouched"
+          - id: "5.6"
+            title: "code-reviewer Golden Standards pass"
+            status: "COMPLETED"
+            evidence: "Architecture/state/no-default-lie/testing/style all pass; spotless not wired in build (comment-only reference), not a gate"
+        working_binary: "GREEN"
+        next_action: "SPEC-001 COMPLETE — proceed to SPEC-002 on user approval"
+  - id: SPEC-002
+    title: "DataStore Persistence & SharedPreferencesMigration"
+    covers: [R-002, R-003, R-007, R-009]
+    tdd_verifier: "PASS"
+    status: "GENERATED - awaiting approval"
+  - id: SPEC-003
+    title: "Result Consumption — Presenter Error Mapping"
+    covers: [R-001, R-005, R-006, R-009]
+    tdd_verifier: "PASS"
+    status: "GENERATED - awaiting approval"

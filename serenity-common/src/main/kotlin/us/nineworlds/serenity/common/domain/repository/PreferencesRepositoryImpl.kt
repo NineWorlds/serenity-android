@@ -1,11 +1,10 @@
 package us.nineworlds.serenity.common.domain.repository
 
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
-import us.nineworlds.serenity.common.domain.model.ClientType
-import us.nineworlds.serenity.common.domain.model.ServerConnection
+import us.nineworlds.serenity.common.domain.model.ServerConnectionState
 
 /**
  * In-memory contract implementation (G1 scoping decision: the
@@ -14,28 +13,19 @@ import us.nineworlds.serenity.common.domain.model.ServerConnection
  */
 class PreferencesRepositoryImpl : PreferencesRepository {
 
-    private val _serverConnection = MutableStateFlow(
-        ServerConnection(
-            clientType = ClientType.Emby,
-            ipAddress = "",
-            port = defaultPort(ClientType.Emby)
-        )
-    )
-    override val serverConnection: Flow<ServerConnection> = _serverConnection.asStateFlow()
+    private val _serverConnectionState =
+        MutableStateFlow<ServerConnectionState>(ServerConnectionState.None)
+    override val serverConnectionState: StateFlow<ServerConnectionState> =
+        _serverConnectionState.asStateFlow()
 
-    override suspend fun saveServerConnection(connection: ServerConnection) {
-        val resolved = if (connection.port.isBlank()) {
-            connection.copy(port = defaultPort(connection.clientType))
-        } else {
-            connection
+    override suspend fun setServerConnection(state: ServerConnectionState) {
+        val resolved = when (state) {
+            is ServerConnectionState.Connected -> {
+                val resolvedPort = state.connection.port.ifBlank { state.connection.clientType.defaultPort }
+                ServerConnectionState.Connected(state.connection.copy(port = resolvedPort))
+            }
+            ServerConnectionState.None -> state
         }
-        _serverConnection.update { resolved }
-    }
-
-    private companion object {
-        fun defaultPort(clientType: ClientType): String = when (clientType) {
-            ClientType.Emby -> "8096"
-            ClientType.Plex -> "32400"
-        }
+        _serverConnectionState.update { resolved }
     }
 }

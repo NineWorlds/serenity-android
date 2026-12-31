@@ -1,21 +1,24 @@
-package us.nineworlds.serenity.ui.tvsettings
+package us.nineworlds.serenity.activity.tvsettings
 
 import app.cash.turbine.test
 import assertk.assertThat
 import assertk.assertions.isEqualTo
 import assertk.assertions.isInstanceOf
+import io.mockk.Runs
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
+import io.mockk.just
 import io.mockk.mockk
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import us.nineworlds.serenity.common.domain.model.ClientType
 import us.nineworlds.serenity.common.domain.model.ServerConnection
+import us.nineworlds.serenity.common.domain.model.ServerConnectionState
 import us.nineworlds.serenity.common.domain.repository.PreferencesRepository
 import us.nineworlds.serenity.common.mvi.MviPresenter
 
@@ -27,12 +30,13 @@ import us.nineworlds.serenity.common.mvi.MviPresenter
 @OptIn(ExperimentalCoroutinesApi::class)
 class TvManualServerSettingsContractTest {
 
-    private val preferencesRepository: PreferencesRepository = mockk(relaxed = true)
+    private val preferencesRepository: PreferencesRepository = mockk()
 
     private fun TestScope.underTest(
         saved: ServerConnection = ServerConnection(ClientType.Emby, "192.168.1.50", "8096")
     ): MviPresenter<TvManualServerSettingsIntent, TvManualServerSettingsState, TvManualServerSettingsEffect> {
-        every { preferencesRepository.serverConnection } returns flowOf(saved)
+        every { preferencesRepository.serverConnectionState } returns MutableStateFlow(ServerConnectionState.Connected(saved))
+        coEvery { preferencesRepository.setServerConnection(any()) } just Runs
         return TvManualServerSettingsViewModel(
             preferencesRepository = preferencesRepository,
             scope = backgroundScope
@@ -72,7 +76,9 @@ class TvManualServerSettingsContractTest {
         runCurrent()
 
         coVerify {
-            preferencesRepository.saveServerConnection(ServerConnection(ClientType.Emby, "10.0.0.7", "8096"))
+            preferencesRepository.setServerConnection(
+                ServerConnectionState.Connected(ServerConnection(ClientType.Emby, "10.0.0.7", "8096"))
+            )
         }
         underTest.effect.test {
             assertThat(awaitItem()).isInstanceOf(TvManualServerSettingsEffect.NavigateBack::class)
@@ -80,7 +86,7 @@ class TvManualServerSettingsContractTest {
     }
 
     @Test
-    fun `Connect with Plex client defaults port 32400`() = runTest {
+    fun `Connect submits blank port for repository-side defaulting`() = runTest {
         val underTest = underTest()
         runCurrent()
 
@@ -90,7 +96,9 @@ class TvManualServerSettingsContractTest {
         runCurrent()
 
         coVerify {
-            preferencesRepository.saveServerConnection(ServerConnection(ClientType.Plex, "10.0.0.8", "32400"))
+            preferencesRepository.setServerConnection(
+                ServerConnectionState.Connected(ServerConnection(ClientType.Plex, "10.0.0.8", ""))
+            )
         }
     }
 }

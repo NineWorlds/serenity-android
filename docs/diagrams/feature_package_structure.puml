@@ -138,6 +138,7 @@ package "serenity-common (Pure Kotlin Subproject)" {
     package "us.nineworlds.serenity.common.domain.model" {
         class EmbyServer <<pure domain model>>
         class ServerConnection <<replaces StringPreference triad>>
+        class ServerConnectionState <<sealed: None | Connected>>
         enum ClientType
     }
     package "us.nineworlds.serenity.common.domain.service" {

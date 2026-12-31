@@ -1,10 +1,11 @@
-package us.nineworlds.serenity.ui.tvsettings
+package us.nineworlds.serenity.activity.tvsettings
 
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import us.nineworlds.serenity.common.domain.model.ClientType
 import us.nineworlds.serenity.common.domain.model.ServerConnection
+import us.nineworlds.serenity.common.domain.model.ServerConnectionState
 import us.nineworlds.serenity.common.domain.repository.PreferencesRepository
 import us.nineworlds.serenity.common.mvi.MviPresenter
 import us.nineworlds.serenity.common.mvi.StateDelegate
@@ -32,7 +33,7 @@ class TvManualServerSettingsViewModel(
 
     init {
         scope.launch {
-            val saved = preferencesRepository.serverConnection.first()
+            val saved = (preferencesRepository.serverConnectionState.first() as? ServerConnectionState.Connected)?.connection
             updateState {
                 TvManualServerSettingsState.Ready(
                     clientType = saved?.clientType ?: DEFAULT_CLIENT_TYPE,
@@ -52,8 +53,9 @@ class TvManualServerSettingsViewModel(
             is TvManualServerSettingsIntent.SelectClientType -> apply { ready ->
                 ready.copy(
                     clientType = intent.clientType,
-                    // Reset an untouched (default-of-previous-type) port to the new type's default.
-                    port = if (ready.port == defaultPort(ready.clientType) || ready.port.isBlank()) {
+                    // Reset an untouched (default-of-previous-type) port to blank; the
+                    // repository resolves the new type's default on connect.
+                    port = if (ready.port == ready.clientType.defaultPort || ready.port.isBlank()) {
                         ""
                     } else {
                         ready.port
@@ -67,13 +69,14 @@ class TvManualServerSettingsViewModel(
 
     private suspend fun connect() {
         val ready = currentState as? TvManualServerSettingsState.Ready ?: return
-        val port = ready.port.ifBlank { defaultPort(ready.clientType) }
+        // Port defaulting is a repository-internal domain rule — submit blank as-is.
+        val port = ready.port
         val connection = ServerConnection(
             clientType = ready.clientType,
             ipAddress = ready.ipAddress,
             port = port
         )
-        preferencesRepository.saveServerConnection(connection)
+        preferencesRepository.setServerConnection(ServerConnectionState.Connected(connection))
         emitEffect(TvManualServerSettingsEffect.NavigateBack)
     }
 
@@ -82,14 +85,7 @@ class TvManualServerSettingsViewModel(
         updateState { transform(ready) }
     }
 
-    private fun defaultPort(clientType: ClientType): String = when (clientType) {
-        ClientType.Emby -> EMBY_DEFAULT_PORT
-        ClientType.Plex -> PLEX_DEFAULT_PORT
-    }
-
     companion object {
         private val DEFAULT_CLIENT_TYPE = ClientType.Emby
-        private const val EMBY_DEFAULT_PORT = "8096"
-        private const val PLEX_DEFAULT_PORT = "32400"
     }
 }

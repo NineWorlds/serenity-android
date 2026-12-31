@@ -22,16 +22,17 @@ import kotlinx.coroutines.launch
 import us.nineworlds.serenity.AndroidTV
 import us.nineworlds.serenity.common.domain.model.ClientType
 import us.nineworlds.serenity.common.domain.model.ServerConnection
+import us.nineworlds.serenity.common.domain.model.ServerConnectionState
 import us.nineworlds.serenity.emby.server.EmbyServer
 import us.nineworlds.serenity.ui.serverselection.ServerSelectionEffect
 import us.nineworlds.serenity.ui.serverselection.ServerSelectionIntent
 import us.nineworlds.serenity.ui.serverselection.ServerSelectionScreen
 import us.nineworlds.serenity.ui.serverselection.ServerSelectionViewModel
 import us.nineworlds.serenity.ui.theme.TvTheme
-import us.nineworlds.serenity.ui.tvsettings.TvManualServerSettingsEffect
-import us.nineworlds.serenity.ui.tvsettings.TvManualServerSettingsIntent
-import us.nineworlds.serenity.ui.tvsettings.TvManualServerSettingsScreen
-import us.nineworlds.serenity.ui.tvsettings.TvManualServerSettingsViewModel
+import us.nineworlds.serenity.activity.tvsettings.TvManualServerSettingsEffect
+import us.nineworlds.serenity.activity.tvsettings.TvManualServerSettingsIntent
+import us.nineworlds.serenity.activity.tvsettings.TvManualServerSettingsScreen
+import us.nineworlds.serenity.activity.tvsettings.TvManualServerSettingsViewModel
 
 /**
  * Compose host for the server-selection slice (SPEC-002 Phase 5).
@@ -71,7 +72,7 @@ class ServerSelectionComposeActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
 
         lifecycleScope.launch {
-            val saved = preferencesRepository.serverConnection.first()
+            val saved = (preferencesRepository.serverConnectionState.value as? ServerConnectionState.Connected)?.connection
             if (saved != null && saved.ipAddress.isNotBlank()) {
                 navigateToServer(saved)
             } else {
@@ -92,7 +93,7 @@ class ServerSelectionComposeActivity : ComponentActivity() {
                 when (effect) {
                     is TvManualServerSettingsEffect.NavigateBack -> {
                         showManualServer = false
-                        val saved = preferencesRepository.serverConnection.first()
+                        val saved = (preferencesRepository.serverConnectionState.value as? ServerConnectionState.Connected)?.connection
                         if (saved != null && saved.ipAddress.isNotBlank()) {
                             navigateToServer(saved)
                         }

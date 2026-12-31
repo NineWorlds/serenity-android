@@ -1,4 +1,4 @@
-package us.nineworlds.serenity.ui.tvsettings
+package us.nineworlds.serenity.activity.tvsettings
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column

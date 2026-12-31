@@ -9,14 +9,14 @@ import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import us.nineworlds.serenity.ui.activity.ServiceLocator
-import us.nineworlds.serenity.ui.tvsettings.TvManualServerSettingsEffect
-import us.nineworlds.serenity.ui.tvsettings.TvManualServerSettingsIntent
-import us.nineworlds.serenity.ui.tvsettings.TvManualServerSettingsScreen
-import us.nineworlds.serenity.ui.tvsettings.TvManualServerSettingsViewModel
-import us.nineworlds.serenity.ui.tvsettings.TvSettingsEffect
-import us.nineworlds.serenity.ui.tvsettings.TvSettingsIntent
-import us.nineworlds.serenity.ui.tvsettings.TvSettingsScreen
-import us.nineworlds.serenity.ui.tvsettings.TvSettingsViewModel
+import us.nineworlds.serenity.activity.tvsettings.TvManualServerSettingsEffect
+import us.nineworlds.serenity.activity.tvsettings.TvManualServerSettingsIntent
+import us.nineworlds.serenity.activity.tvsettings.TvManualServerSettingsScreen
+import us.nineworlds.serenity.activity.tvsettings.TvManualServerSettingsViewModel
+import us.nineworlds.serenity.activity.tvsettings.TvSettingsEffect
+import us.nineworlds.serenity.activity.tvsettings.TvSettingsIntent
+import us.nineworlds.serenity.activity.tvsettings.TvSettingsScreen
+import us.nineworlds.serenity.activity.tvsettings.TvSettingsViewModel
 
 /**
  * Compose host for the TV settings slice (SPEC-002 Phase 6).

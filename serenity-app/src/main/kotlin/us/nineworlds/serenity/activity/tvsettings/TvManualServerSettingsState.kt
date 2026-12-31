@@ -1,4 +1,4 @@
-package us.nineworlds.serenity.ui.tvsettings
+package us.nineworlds.serenity.activity.tvsettings
 
 import us.nineworlds.serenity.common.domain.model.ClientType
 import us.nineworlds.serenity.common.mvi.MviEffect

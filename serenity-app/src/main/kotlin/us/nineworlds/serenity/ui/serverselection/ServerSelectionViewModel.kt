@@ -6,6 +6,7 @@ import kotlinx.coroutines.launch
 import us.nineworlds.serenity.common.domain.model.ClientType
 import us.nineworlds.serenity.common.domain.model.EmbyServer
 import us.nineworlds.serenity.common.domain.model.ServerConnection
+import us.nineworlds.serenity.common.domain.model.ServerConnectionState
 import us.nineworlds.serenity.common.domain.repository.PreferencesRepository
 import us.nineworlds.serenity.common.domain.repository.ServerRepository
 import us.nineworlds.serenity.common.mvi.MviPresenter
@@ -17,10 +18,10 @@ import us.nineworlds.serenity.common.mvi.StateDelegateImpl
  * legacy `ServerSelectionActivity.kt` (199 lines).
  *
  * Repository-driven: servers stream from [ServerRepository.servers] (which
- * hides discovery + EventBus bridging); the connection from
- * [PreferencesRepository.serverConnection] (typed, replacing the legacy
- * `StringPreference` triad). Saved connection wins the initial selection
- * tie-break; first server otherwise.
+ * hides discovery + EventBus bridging); the connection state from
+ * [PreferencesRepository.serverConnectionState] (sealed, replacing the legacy
+ * default-valued `ServerConnection` exposure). Saved connection wins the
+ * initial selection tie-break; first server otherwise.
  *
  * SPEC-01 — implements the kernel presenter contract directly (one class per
  * feature owns state, intents, effects); [StateDelegateImpl] delegation
@@ -39,10 +40,10 @@ class ServerSelectionViewModel(
         scope.launch {
             combine(
                 serverRepository.servers,
-                preferencesRepository.serverConnection,
+                preferencesRepository.serverConnectionState,
                 serverRepository.isDiscovering
-            ) { servers, savedConnection, isDiscovering ->
-                combineState(servers, savedConnection, isDiscovering)
+            ) { servers, savedState, isDiscovering ->
+                combineState(servers, savedState, isDiscovering)
             }.collect { ready ->
                 updateState { ready }
             }
@@ -57,8 +58,9 @@ class ServerSelectionViewModel(
         }
     }
 
-    private fun combineState(servers: List<EmbyServer>, savedConnection: ServerConnection?, isDiscovering: Boolean): ServerSelectionState.Ready {
+    private fun combineState(servers: List<EmbyServer>, savedState: ServerConnectionState, isDiscovering: Boolean): ServerSelectionState.Ready {
         val previous = currentState as? ServerSelectionState.Ready
+        val savedConnection = (savedState as? ServerConnectionState.Connected)?.connection
         val selected = previous?.selected
             ?: servers.firstOrNull { savedConnection?.ipAddress == it.ipAddress && savedConnection.port == it.port }
             ?: servers.firstOrNull()
@@ -87,7 +89,7 @@ class ServerSelectionViewModel(
             port = selected.port
         )
         scope.launch {
-            preferencesRepository.saveServerConnection(connection)
+            preferencesRepository.setServerConnection(ServerConnectionState.Connected(connection))
             emitEffect(ServerSelectionEffect.NavigateToServer(connection))
         }
     }

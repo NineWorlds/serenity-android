@@ -1,0 +1,135 @@
+# ADR Requirements Manifest
+# Source: prompts/plans/adr/ADR-20261228-05-stateflow-repositories-and-result-contract.md
+# Generated: 2026-12-31 by .agents/skills/adr-to-specs/scripts/extract_adr_requirements.py (deterministic pass: 5 candidates)
+# Refined: 2026-12-31 via Phase 1.5 Step 1a manual refinement — the extractor's
+#   auto-pass produced two false positives (R-001 "CoroutineScope DI scope defined"
+#   from a scope-name regex hit; R-003 "level type defined" from the prose fragment
+#   "interface level.") and missed the ADR's concrete interface/migration/state-space
+#   requirements, which live in inline-code spans inside prose paragraphs that the
+#   type-signature and table-row filters deliberately drop.
+#   Structural guarantees preserved: context:"behavior" on BEHAVIORAL_INVARIANT,
+#   require_all:true on signature/retention/enumeration lists.
+#
+# Run:  python3 .agents/skills/adr-to-specs/scripts/verify_adr_coverage.py \
+#         prompts/plans/stateflow-repositories-and-result-contract/memory/adr_requirements.yml \
+#         prompts/plans/stateflow-repositories-and-result-contract/SPEC-*.md
+
+plan:
+  name: "stateflow-repositories-and-result-contract"
+  adr: "prompts/plans/adr/ADR-20261228-05-stateflow-repositories-and-result-contract.md"
+  extracted_by: ".agents/skills/adr-to-specs/scripts/extract_adr_requirements.py + Phase 1.5 Step 1a refinement"
+  extraction_date: "2026-12-31"
+
+requirements:
+
+  # ── §Extraction Details 1 — ServerRepository (P1) ───────────────────────────
+
+  - id: R-001
+    section: "§Extraction Details 1"
+    category: TYPE_SIGNATURE
+    description: "ServerRepository interface exposes exactly servers: StateFlow<List<EmbyServer>>, isDiscovering: StateFlow<Boolean>, and suspend refresh(): Result; app-scoped singleton receiving a constructor-injected CoroutineScope; EmbyServerDiscover and any EventBus bridge hide behind the interface."
+    keywords:
+      - "ServerRepository"
+      - "isDiscovering"
+      - "CoroutineScope"
+    context: "behavior"
+    require_all: true
+
+  # ── §Extraction Details 2 — PreferencesRepository (P1) ──────────────────────
+
+  - id: R-002
+    section: "§Extraction Details 2"
+    category: TYPE_SIGNATURE
+    description: "PreferencesRepository is connection-only per G1: serverConnectionState: StateFlow<ServerConnectionState>, suspend setServerConnection(...), preferred-server ownership; backed by one dedicated server_connection.preferences_pb DataStore file; app-scoped singleton (multiple DataStore instances per file throw IllegalStateException); DataStore operations live entirely in the data/ adapter — composables never touch DataStore."
+    keywords:
+      - "serverConnectionState"
+      - "setServerConnection"
+      - "server_connection.preferences_pb"
+      - "IllegalStateException"
+    context: "behavior"
+    require_all: true
+
+  # ── §Extraction Details 3 — Migration (P1) ──────────────────────────────────
+
+  - id: R-003
+    section: "§Extraction Details 3"
+    category: BEHAVIORAL_INVARIANT
+    description: "Migration uses the official SharedPreferencesMigration wired via produceMigrations, lazy on first read; legacy keys (server, serverport, serverclient) are deleted by the migration machinery; existing users' connections survive upgrade with zero regression."
+    keywords:
+      - "SharedPreferencesMigration"
+      - "produceMigrations"
+      - "serverport"
+      - "zero-regression"
+    context: "behavior"
+    require_all: true
+
+  # ── §Extraction Details 4 — Connection state (P1) ───────────────────────────
+
+  - id: R-004
+    section: "§Extraction Details 4"
+    category: ENUM_VARIANTS
+    description: "Sealed ServerConnectionState has exactly two variants: None and Connected(ServerConnection); ServerConnection(clientType, ipAddress, port) is a required-params value type in domain/model/; port-defaulting (\"8096\" Emby / \"32400\" Plex) is a domain rule inside the repository mapping, never UI logic; the synthetic \"Manual\" server becomes a first-class ServerConnection, not a fake map entry."
+    keywords:
+      - "ServerConnectionState"
+      - "Connected(ServerConnection)"
+      - '"8096"'
+      - '"32400"'
+    context: "behavior"
+    require_all: true
+
+  # ── §Extraction Details 5 — Result contract (P2) ────────────────────────────
+
+  - id: R-005
+    section: "§Extraction Details 5"
+    category: BEHAVIORAL_INVARIANT
+    description: "Network-facing repositories return us.nineworlds.serenity.common.repository.Result (sealed Success/Error), pure Kotlin in :serenity-common with no Moxy/presentation dependencies; presenters map Result.Error into State/Effect; catch (e: CancellationException) { throw e } applies only at the presenter coroutine boundary."
+    keywords:
+      - "Result.Error"
+      - "CancellationException"
+      - "serenity-common"
+    context: "behavior"
+    require_all: true
+
+  # ── §Consequences ────────────────────────────────────────────────────────────
+
+  - id: R-006
+    section: "§Consequences"
+    category: BEHAVIORAL_INVARIANT
+    description: "Result must stay presentation-free or kernel purity erodes — review-enforced; typed connection state reaches ViewModels without null-guards."
+    keywords:
+      - "presentation-free"
+      - "null-guards"
+    context: "behavior"
+
+  # ── §Alternatives Considered (prohibitions the specs must not violate) ──────
+
+  - id: R-007
+    section: "§Alternatives Considered"
+    category: BEHAVIORAL_INVARIANT
+    description: "Manual dual-write coexistence is rejected: the StringPreference triad must not be kept alive alongside DataStore; the legacy read path is deleted, never dual-written."
+    keywords:
+      - "dual-write"
+      - "StringPreference"
+    context: "behavior"
+
+  - id: R-008
+    section: "§Alternatives Considered"
+    category: BEHAVIORAL_INVARIANT
+    description: "Nullable StateFlow<ServerConnection?> and default-valued ServerConnection with an isConfigured flag are rejected: no null-typed or default-valued connection exposure; None is the only unset representation."
+    keywords:
+      - "isConfigured"
+      - "None"
+    context: "behavior"
+
+  # ── §Testing Strategy ────────────────────────────────────────────────────────
+
+  - id: R-009
+    section: "§Testing Strategy"
+    category: BEHAVIORAL_INVARIANT
+    description: "Repository logic is pure-JVM runTest over faked ports (MockK, no annotations); the DataStore adapter's file/migration behavior is framework-as-subject under Robolectric; migration is verified with a legacy-keys fixture; Result mapping into presenter state is covered by presenter contract tests."
+    keywords:
+      - "Robolectric"
+      - "legacy-keys fixture"
+      - "runTest"
+    context: "behavior"
+    require_all: true

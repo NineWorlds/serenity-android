@@ -5,5 +5,12 @@ package us.nineworlds.serenity.common.domain.model
  */
 enum class ClientType {
     Emby,
-    Plex
+    Plex;
+
+    /** Domain rule: default port for this client type. */
+    val defaultPort: String
+        get() = when (this) {
+            Emby -> "8096"
+            Plex -> "32400"
+        }
 }

@@ -13,7 +13,6 @@ import io.mockk.mockk
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -21,6 +20,7 @@ import org.junit.Test
 import us.nineworlds.serenity.common.domain.model.ClientType
 import us.nineworlds.serenity.common.domain.model.EmbyServer
 import us.nineworlds.serenity.common.domain.model.ServerConnection
+import us.nineworlds.serenity.common.domain.model.ServerConnectionState
 import us.nineworlds.serenity.common.domain.repository.PreferencesRepository
 import us.nineworlds.serenity.common.domain.repository.ServerRepository
 import us.nineworlds.serenity.common.mvi.MviPresenter
@@ -47,8 +47,8 @@ class ServerSelectionContractTest {
         every { serverRepository.servers } returns MutableStateFlow(servers)
         every { serverRepository.isDiscovering } returns MutableStateFlow(false)
         coEvery { serverRepository.refresh() } returns Result.Success(Unit)
-        every { preferencesRepository.serverConnection } returns flowOf(savedConnection)
-        coEvery { preferencesRepository.saveServerConnection(any()) } just Runs
+        every { preferencesRepository.serverConnectionState } returns MutableStateFlow(ServerConnectionState.Connected(savedConnection))
+        coEvery { preferencesRepository.setServerConnection(any()) } just Runs
         return ServerSelectionViewModel(
             serverRepository = serverRepository,
             preferencesRepository = preferencesRepository,
@@ -117,10 +117,10 @@ class ServerSelectionContractTest {
         every { serverRepository.servers } returns MutableStateFlow(emptyList())
         every { serverRepository.isDiscovering } returns discovering
         coEvery { serverRepository.refresh() } returns Result.Success(Unit)
-        every { preferencesRepository.serverConnection } returns flowOf(
+        every { preferencesRepository.serverConnectionState } returns MutableStateFlow(ServerConnectionState.Connected(
             ServerConnection(ClientType.Emby, "", "8096")
-        )
-        coEvery { preferencesRepository.saveServerConnection(any()) } just Runs
+        ))
+        coEvery { preferencesRepository.setServerConnection(any()) } just Runs
 
         val underTest = ServerSelectionViewModel(
             serverRepository = serverRepository,

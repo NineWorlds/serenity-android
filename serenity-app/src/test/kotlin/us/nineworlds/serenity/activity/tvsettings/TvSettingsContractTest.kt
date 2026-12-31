@@ -1,10 +1,12 @@
-package us.nineworlds.serenity.ui.tvsettings
+package us.nineworlds.serenity.activity.tvsettings
 
 import app.cash.turbine.test
 import assertk.assertThat
 import assertk.assertions.isEqualTo
 import assertk.assertions.isInstanceOf
+import io.mockk.Runs
 import io.mockk.every
+import io.mockk.just
 import io.mockk.mockk
 import io.mockk.verify
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -24,19 +26,25 @@ import us.nineworlds.serenity.core.repository.SettingsRepository
 @OptIn(ExperimentalCoroutinesApi::class)
 class TvSettingsContractTest {
 
-    private val settingsRepository: SettingsRepository = mockk(relaxed = true)
+    private val settingsRepository: SettingsRepository = mockk()
 
-    private fun TestScope.underTest(): MviPresenter<TvSettingsIntent, TvSettingsState, TvSettingsEffect> = TvSettingsViewModel(
-        settingsRepository = settingsRepository,
-        scope = backgroundScope
-    )
+    private fun TestScope.underTest(): MviPresenter<TvSettingsIntent, TvSettingsState, TvSettingsEffect> {
+        every { settingsRepository.getBoolean(any(), any()) } returns false
+        every { settingsRepository.getString(any(), any()) } returns "all"
+        every { settingsRepository.setBoolean(any(), any()) } just Runs
+        every { settingsRepository.setString(any(), any()) } just Runs
+        return TvSettingsViewModel(
+            settingsRepository = settingsRepository,
+            scope = backgroundScope
+        )
+    }
 
     @Test
     fun `initial state loads settings from repository`() = runTest {
+        val underTest = underTest()
         every { settingsRepository.getBoolean("overscan_compensation", false) } returns true
         every { settingsRepository.getBoolean("external_player", false) } returns true
         every { settingsRepository.getString("serenity_category_filter", "all") } returns "movies"
-        val underTest = underTest()
         runCurrent()
 
         val ready = underTest.state.value as TvSettingsState.Ready

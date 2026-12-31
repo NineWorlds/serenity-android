@@ -1,4 +1,4 @@
-package us.nineworlds.serenity.ui.tvsettings
+package us.nineworlds.serenity.activity.tvsettings
 
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
