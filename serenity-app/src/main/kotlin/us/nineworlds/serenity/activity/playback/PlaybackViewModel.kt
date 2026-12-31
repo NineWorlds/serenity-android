@@ -11,7 +11,7 @@ import toothpick.InjectConstructor
 import us.nineworlds.serenity.common.mvi.MviPresenter
 import us.nineworlds.serenity.common.mvi.StateDelegate
 import us.nineworlds.serenity.common.mvi.StateDelegateImpl
-import us.nineworlds.serenity.ui.video.player.PlaybackRepository
+import us.nineworlds.serenity.domain.repository.PlaybackRepository
 
 /**
  * Task 3.2 — MVI ViewModel for PlaybackScreen,
@@ -22,9 +22,8 @@ import us.nineworlds.serenity.ui.video.player.PlaybackRepository
  * supplies the [MviPresenter] surface.
  */
 @InjectConstructor
-class PlaybackViewModel(
-    private val playbackRepository: PlaybackRepository
-) : ViewModel(),
+class PlaybackViewModel(private val playbackRepository: PlaybackRepository) :
+    ViewModel(),
     MviPresenter<PlaybackIntent, PlaybackState, PlaybackEffect>,
     StateDelegate<PlaybackState, PlaybackEffect> by StateDelegateImpl(PlaybackState.Loading) {
 

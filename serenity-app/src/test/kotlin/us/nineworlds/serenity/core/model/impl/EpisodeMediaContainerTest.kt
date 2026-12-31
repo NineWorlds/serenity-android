@@ -10,25 +10,23 @@ import assertk.assertions.isNotNull
 import io.mockk.clearAllMocks
 import io.mockk.every
 import io.mockk.mockk
-import io.mockk.mockkObject
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import toothpick.config.Module
-import us.nineworlds.serenity.android.mediacodec.MediaCodecInfoUtil
 import us.nineworlds.serenity.common.media.model.IMedia
 import us.nineworlds.serenity.common.media.model.IMediaContainer
 import us.nineworlds.serenity.common.media.model.IPart
 import us.nineworlds.serenity.common.media.model.IVideo
 import us.nineworlds.serenity.common.rest.SerenityClient
-import us.nineworlds.serenity.core.util.AndroidHelper
+import us.nineworlds.serenity.domain.repository.DeviceCodecCapabilityResolver
 import us.nineworlds.serenity.test.InjectingTest
 
 class EpisodeMediaContainerTest : InjectingTest() {
 
-    private val mockSerenityClient: SerenityClient = mockk(relaxed = true)
-    private val mockResources: Resources = mockk(relaxed = true)
-    private val mockAndroidHelper: AndroidHelper = mockk(relaxed = true)
+    private val mockSerenityClient: SerenityClient = mockk()
+    private val mockResources: Resources = mockk()
+    private val mockCodecCapabilityResolver: DeviceCodecCapabilityResolver = mockk()
 
     private lateinit var episodeMediaContainer: EpisodeMediaContainer
 
@@ -40,7 +38,8 @@ class EpisodeMediaContainerTest : InjectingTest() {
     override fun setUp() {
         super.setUp()
         every { mockSerenityClient.baseURL() } returns "http://localhost:8096/"
-        mockkObject(MediaCodecInfoUtil)
+        every { mockCodecCapabilityResolver.isVideoSupported(any()) } returns false
+        every { mockCodecCapabilityResolver.isAudioSupported(any()) } returns false
     }
 
     @After
@@ -82,10 +81,8 @@ class EpisodeMediaContainerTest : InjectingTest() {
         every { mockMedia.aspectRatio } returns "1.78"
         every { mockMedia.audioChannels } returns "6"
 
-        every { MediaCodecInfoUtil.isCodecSupported(any()) } returns true
-        every { mockAndroidHelper.isAudioPassthroughSupported(any()) } returns false
-        every { MediaCodecInfoUtil.findCorrectAudioMimeType(any()) } returns "audio/aac"
-        every { MediaCodecInfoUtil.findCorrectVideoMimeType(any()) } returns "video/avc"
+        every { mockCodecCapabilityResolver.isVideoSupported("h264") } returns true
+        every { mockCodecCapabilityResolver.isAudioSupported(listOf("aac")) } returns true
 
         episodeMediaContainer = EpisodeMediaContainer(mockMediaContainer)
 
@@ -179,17 +176,10 @@ class EpisodeMediaContainerTest : InjectingTest() {
         every { mockMediaContainer.videos } returns listOf(mockVideo)
         every { mockVideo.medias } returns listOf(unsupportedMedia, supportedMedia)
 
-        every { MediaCodecInfoUtil.isCodecSupported("video/avc") } returns true
-        every { MediaCodecInfoUtil.isCodecSupported("audio/ac4") } returns true
-        every { MediaCodecInfoUtil.isCodecSupported("video/hevc") } returns false
-        every { MediaCodecInfoUtil.isCodecSupported("audio/flac") } returns false
-
-        every { mockAndroidHelper.isAudioPassthroughSupported("ac3") } returns true
-        every { mockAndroidHelper.isAudioPassthroughSupported("flac") } returns false
-        every { MediaCodecInfoUtil.findCorrectAudioMimeType("audio/ac3") } returns "audio/ac4"
-        every { MediaCodecInfoUtil.findCorrectAudioMimeType("audio/flac") } returns "audio/flac"
-        every { MediaCodecInfoUtil.findCorrectVideoMimeType("video/h264") } returns "video/avc"
-        every { MediaCodecInfoUtil.findCorrectVideoMimeType("video/hevc") } returns "video/hevc"
+        every { mockCodecCapabilityResolver.isVideoSupported("h264") } returns true
+        every { mockCodecCapabilityResolver.isAudioSupported(listOf("ac3")) } returns true
+        every { mockCodecCapabilityResolver.isVideoSupported("hevc") } returns false
+        every { mockCodecCapabilityResolver.isAudioSupported(listOf("flac")) } returns false
 
         episodeMediaContainer = EpisodeMediaContainer(mockMediaContainer)
         val videos = episodeMediaContainer.createVideos()
@@ -204,7 +194,7 @@ class EpisodeMediaContainerTest : InjectingTest() {
         init {
             bind(SerenityClient::class.java).toInstance(mockSerenityClient)
             bind(Resources::class.java).toInstance(mockResources)
-            bind(AndroidHelper::class.java).toInstance(mockAndroidHelper)
+            bind(DeviceCodecCapabilityResolver::class.java).toInstance(mockCodecCapabilityResolver)
         }
     }
 }

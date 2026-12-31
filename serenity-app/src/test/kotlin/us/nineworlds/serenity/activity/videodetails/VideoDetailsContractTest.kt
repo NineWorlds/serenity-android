@@ -60,6 +60,11 @@ class VideoDetailsContractTest {
         every { buildNumber() } returns 30
     }
 
+    private val codecCapabilityResolver: us.nineworlds.serenity.domain.repository.DeviceCodecCapabilityResolver = mockk {
+        every { isVideoSupported(any()) } returns true
+        every { isAudioSupported(any()) } returns true
+    }
+
     @Before
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
@@ -67,6 +72,8 @@ class VideoDetailsContractTest {
             bind(SerenityClient::class.java).toInstance(client)
             bind(Resources::class.java).toInstance(resources)
             bind(us.nineworlds.serenity.core.util.AndroidHelper::class.java).toInstance(androidHelper)
+            bind(us.nineworlds.serenity.domain.repository.DeviceCodecCapabilityResolver::class.java)
+                .toInstance(codecCapabilityResolver)
         }
         Toothpick.openScope(InjectionConstants.APPLICATION_SCOPE).installTestModules(module)
     }
@@ -95,7 +102,7 @@ class VideoDetailsContractTest {
     private fun mockMovieContainer(key: String, title: String): IMediaContainer {
         val container = FakeMediaContainer(
             size = 1,
-            mediaTagVersion = 1L,
+            mediaTagVersion = 1L
         )
         container.videos = mutableListOf(
             FakeVideo(
@@ -108,8 +115,8 @@ class VideoDetailsContractTest {
                 rating = 8.0,
                 year = "2021",
                 contentRating = "PG-13",
-                thumbNailImageKey = "/poster.jpg",
-            ),
+                thumbNailImageKey = "/poster.jpg"
+            )
         )
         return container
     }
@@ -117,7 +124,7 @@ class VideoDetailsContractTest {
     private fun mockSeriesContainer(key: String, title: String): IMediaContainer {
         val container = FakeMediaContainer(
             size = 1,
-            mediaTagVersion = 1L,
+            mediaTagVersion = 1L
         )
         container.directories = mutableListOf(
             FakeDirectory(
@@ -127,8 +134,8 @@ class VideoDetailsContractTest {
                 type = "show",
                 leafCount = "10",
                 viewedLeafCount = "2",
-                rating = "8.0",
-            ),
+                rating = "8.0"
+            )
         )
         return container
     }

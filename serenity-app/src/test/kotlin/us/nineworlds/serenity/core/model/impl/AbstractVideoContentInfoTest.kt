@@ -25,15 +25,15 @@ import us.nineworlds.serenity.R
 import us.nineworlds.serenity.common.rest.SerenityClient
 import us.nineworlds.serenity.core.services.UnWatchVideoJob
 import us.nineworlds.serenity.core.services.WatchedVideoJob
-import us.nineworlds.serenity.core.util.AndroidHelper
+import us.nineworlds.serenity.domain.repository.DeviceCodecCapabilityResolver
 import us.nineworlds.serenity.test.InjectingTest
 
 class AbstractVideoContentInfoTest : InjectingTest() {
 
     private lateinit var video: TestVideoContentInfo
-    private val mockResources: Resources = mockk(relaxed = true)
-    private val mockSerenityClient: SerenityClient = mockk(relaxed = true)
-    private val mockAndroidHelper: AndroidHelper = mockk(relaxed = true)
+    private val mockResources: Resources = mockk()
+    private val mockSerenityClient: SerenityClient = mockk()
+    private val mockCodecCapabilityResolver: DeviceCodecCapabilityResolver = mockk()
 
     companion object {
 
@@ -169,7 +169,7 @@ class AbstractVideoContentInfoTest : InjectingTest() {
         init {
             bind(SerenityClient::class.java).toInstance(mockSerenityClient)
             bind(Resources::class.java).toInstance(mockResources)
-            bind(AndroidHelper::class.java).toInstance(mockAndroidHelper)
+            bind(DeviceCodecCapabilityResolver::class.java).toInstance(mockCodecCapabilityResolver)
         }
     }
 }

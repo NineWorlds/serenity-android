@@ -52,11 +52,12 @@ import us.nineworlds.serenity.core.services.UnWatchVideoJob
 import us.nineworlds.serenity.core.services.UpdateProgressRequestJob
 import us.nineworlds.serenity.core.services.WatchedVideoJob
 import us.nineworlds.serenity.core.util.AndroidHelper
+import us.nineworlds.serenity.di.DataStoreModule
+import us.nineworlds.serenity.di.PlaybackModule
+import us.nineworlds.serenity.di.ViewModelModule
 import us.nineworlds.serenity.emby.server.EmbyServer
 import us.nineworlds.serenity.emby.server.EmbyServerDiscover
 import us.nineworlds.serenity.injection.ForMediaServers
-import us.nineworlds.serenity.di.DataStoreModule
-import us.nineworlds.serenity.di.ViewModelModule
 import us.nineworlds.serenity.injection.modules.AndroidModule
 import us.nineworlds.serenity.injection.modules.SerenityModule
 
@@ -97,6 +98,7 @@ open class SerenityApplication : Application() {
             AndroidModule(this),
             SerenityModule(),
             DataStoreModule(this),
+            PlaybackModule(),
             ViewModelModule()
         )
         Toothpick.inject(this, scope)

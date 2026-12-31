@@ -5,7 +5,6 @@ import java.io.Serializable
 import javax.inject.Inject
 import toothpick.Toothpick
 import us.nineworlds.serenity.R
-import us.nineworlds.serenity.android.mediacodec.MediaCodecInfoUtil
 import us.nineworlds.serenity.common.annotations.InjectionConstants
 import us.nineworlds.serenity.common.media.model.IMedia
 import us.nineworlds.serenity.common.rest.Types
@@ -13,14 +12,14 @@ import us.nineworlds.serenity.core.SerenityConstants
 import us.nineworlds.serenity.core.model.VideoContentInfo
 import us.nineworlds.serenity.core.services.UnWatchVideoJob
 import us.nineworlds.serenity.core.services.WatchedVideoJob
-import us.nineworlds.serenity.core.util.AndroidHelper
+import us.nineworlds.serenity.domain.repository.DeviceCodecCapabilityResolver
 
 abstract class AbstractVideoContentInfo(private val resources: Resources?) :
     VideoContentInfo,
     Serializable {
 
     @Inject
-    internal lateinit var androidHelper: AndroidHelper
+    internal lateinit var codecCapabilityResolver: DeviceCodecCapabilityResolver
 
     init {
         val scope = Toothpick.openScope(InjectionConstants.APPLICATION_SCOPE)
@@ -192,27 +191,8 @@ abstract class AbstractVideoContentInfo(private val resources: Resources?) :
     override var tagLine: String? = null
     override var seriesName: String? = null
 
-    internal open fun isDirectPlaySupported(media: IMedia): Boolean {
-        val audioCodec = media.audioCodec.orEmpty()
-        val mimeType = MediaCodecInfoUtil.findCorrectAudioMimeType("audio/$audioCodec")
-
-        val hasStandardAudioSupport = MediaCodecInfoUtil.isCodecSupported(mimeType)
-        val hasPassthroughAudioSupport = androidHelper.isAudioPassthroughSupported(audioCodec)
-
-        val isAudioCodecSupported = if (hasStandardAudioSupport) {
-            val maxChannels = MediaCodecInfoUtil.getMaxSupportedChannels(mimeType)
-            val audioChannels = media.audioChannels?.toIntOrNull() ?: 2
-            audioChannels <= maxChannels
-        } else {
-            hasPassthroughAudioSupport
-        }
-
-        val videoCodec = media.videoCodec.orEmpty()
-        val isVideoSupported =
-            MediaCodecInfoUtil.isCodecSupported(MediaCodecInfoUtil.findCorrectVideoMimeType("video/$videoCodec"))
-
-        return isAudioCodecSupported && isVideoSupported
-    }
+    internal open fun isDirectPlaySupported(media: IMedia): Boolean = codecCapabilityResolver.isVideoSupported(media.videoCodec) &&
+        codecCapabilityResolver.isAudioSupported(listOfNotNull(media.audioCodec))
 
     companion object {
         private const val serialVersionUID = 4744447508883279194L

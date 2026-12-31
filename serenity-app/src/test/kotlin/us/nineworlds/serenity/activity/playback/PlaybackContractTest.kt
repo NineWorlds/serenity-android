@@ -31,7 +31,7 @@ import toothpick.Toothpick
 import us.nineworlds.serenity.common.annotations.InjectionConstants
 import us.nineworlds.serenity.common.mvi.MviPresenter
 import us.nineworlds.serenity.core.model.VideoContentInfo
-import us.nineworlds.serenity.ui.video.player.PlaybackRepository
+import us.nineworlds.serenity.domain.repository.PlaybackRepository
 
 /**
  * Task 3.1 & 3.2 — Contract unit tests for PlaybackViewModel / PlaybackContract (SPEC-004 Phase 3).
@@ -69,9 +69,7 @@ class PlaybackContractTest {
         every { isWatched } returns false
     }
 
-    private fun TestScope.underTest(
-        hudAutoHideTimeout: Duration = 5.seconds
-    ): MviPresenter<PlaybackIntent, PlaybackState, PlaybackEffect> {
+    private fun TestScope.underTest(hudAutoHideTimeout: Duration = 5.seconds): MviPresenter<PlaybackIntent, PlaybackState, PlaybackEffect> {
         val viewModel = PlaybackViewModel(
             playbackRepository = playbackRepository
         )

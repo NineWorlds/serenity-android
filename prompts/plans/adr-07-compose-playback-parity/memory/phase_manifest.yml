@@ -1,0 +1,307 @@
+# [PHASE_MANIFEST] Persistent State & Discovery Log
+plan:
+  name: "SPEC-001: Device Codec Capability Resolver & PlaybackRepository Stream Resolution"
+  spec_path: "prompts/plans/adr-07-compose-playback-parity/SPEC-001-codec-capability-and-playback-repository.md"
+  version: "1.0.0"
+  status: "COMPLETED" # INITIALIZING, IN_PROGRESS, COMPLETED, STALLED
+
+state:
+  current_phase: 8
+  last_update: "2026-12-31T18:10:00-05:00"
+  baseline_unit_tests:
+    task: ":serenity-app:testDebugUnitTest"
+    passed: 348
+    skipped: 7
+    failed: 0
+
+phases:
+  - phase: 1
+    name: "Discovery & Setup"
+    status: "COMPLETED" # PENDING, IN_PROGRESS, COMPLETED
+    tasks:
+      - id: 1.1
+        description: "Initialize prompts/plans/adr-07-compose-playback-parity/memory/phase_manifest.yml from prompts/templates/phase_manifest.yml"
+        status: "DONE"
+      - id: 1.2
+        description: "Verify test dependencies (mockk, assertk, turbine, kotlinx-coroutines-test) in serenity-app/build.gradle.kts"
+        status: "DONE"
+      - id: 1.3
+        description: "Confirm test package directory serenity-app/src/test/kotlin/us/nineworlds/serenity/data/playback/ exists (created via .gitkeep)"
+        status: "DONE"
+      - id: 1.4
+        description: "Confirm target test files Media3DeviceCodecCapabilityResolverTest.kt and PlaybackRepositoryImplTest.kt do not yet exist"
+        status: "DONE"
+      - id: 1.5
+        description: "Run baseline test suite (:serenity-app:testDebugUnitTest) and record passing count"
+        status: "DONE"
+    approval:
+      granted: true
+      timestamp: "2026-12-31T17:43:08-05:00"
+      user_name: null
+  - phase: 2
+    name: "Tracer Bullet — StreamSource & DeviceCodecCapabilityResolver Skeleton"
+    status: "COMPLETED"
+    tasks:
+      - id: 2.1
+        description: "RED: Create Media3DeviceCodecCapabilityResolverTest.kt tracer-bullet test and confirm compile failure"
+        status: "DONE"
+      - id: 2.2
+        description: "GREEN: Create StreamSource, DeviceCodecCapabilityResolver, PlatformCodecCapabilities, and minimal Media3DeviceCodecCapabilityResolver"
+        status: "DONE"
+      - id: 2.3
+        description: "REFACTOR: Verify zero android.*/androidx.* imports in domain contracts"
+        status: "DONE"
+    approval:
+      granted: true
+      timestamp: "2026-12-31T17:44:41-05:00"
+      user_name: null
+  - phase: 3
+    name: "Normalized Video & Audio MIME Type Resolution"
+    status: "COMPLETED"
+    tasks:
+      - id: 3.1
+        description: "RED: Add case-insensitive video MIME normalization test"
+        status: "DONE"
+      - id: 3.2
+        description: "GREEN: Implement video codec normalization table"
+        status: "DONE"
+      - id: 3.3
+        description: "RED: Add case-insensitive audio MIME normalization test"
+        status: "DONE"
+      - id: 3.4
+        description: "GREEN: Implement audio codec normalization table"
+        status: "DONE"
+      - id: 3.5
+        description: "REFACTOR: Extract shared prefix-stripping helper and lookup maps"
+        status: "DONE"
+    approval:
+      granted: true
+      timestamp: "2026-12-31T17:49:19-05:00"
+      user_name: null
+  - phase: 4
+    name: "Device-Ranked preferredAudioMimeTypes & AAC Default Fallback"
+    status: "COMPLETED"
+    tasks:
+      - id: 4.1
+        description: "RED: Add preferredAudioMimeTypes fidelity-ranking test"
+        status: "DONE"
+      - id: 4.2
+        description: "GREEN: Implement preferredAudioMimeTypes querying PlatformCodecCapabilities"
+        status: "DONE"
+      - id: 4.3
+        description: "RED: Add multi-track AAC fallback test"
+        status: "DONE"
+      - id: 4.4
+        description: "GREEN: Implement resolveAudioSupport and isAudioSupported"
+        status: "DONE"
+      - id: 4.5
+        description: "RED: Add isVideoSupported test"
+        status: "DONE"
+      - id: 4.6
+        description: "GREEN: Implement isVideoSupported delegating to PlatformCodecCapabilities"
+        status: "DONE"
+      - id: 4.7
+        description: "REFACTOR: Implement thin Media3PlatformCodecCapabilities wrapper"
+        status: "DONE"
+    approval:
+      granted: true
+      timestamp: "2026-12-31T17:52:09-05:00"
+      user_name: null
+  - phase: 5
+    name: "Relocated PlaybackRepository & Direct Play vs. Transcode StreamSource"
+    status: "COMPLETED"
+    tasks:
+      - id: 5.1
+        description: "RED: Create PlaybackRepositoryImplTest with Direct Play resolveStreamUrl test"
+        status: "DONE"
+      - id: 5.2
+        description: "GREEN: Create domain/repository/PlaybackRepository and data/playback/PlaybackRepositoryImpl"
+        status: "DONE"
+      - id: 5.3
+        description: "RED: Add transcode fallback tests for unsupported video/audio"
+        status: "DONE"
+      - id: 5.4
+        description: "GREEN: Implement transcode fallback branch calling serenityClient.createTranscodeUrl"
+        status: "DONE"
+      - id: 5.5
+        description: "RED: Add tests for startPlaying, stopPlaying, updatePlaybackPosition, watched"
+        status: "DONE"
+      - id: 5.6
+        description: "GREEN: Port playback lifecycle methods on Dispatchers.IO"
+        status: "DONE"
+      - id: 5.7
+        description: "REFACTOR: Verify zero Android imports and add clean KDoc on PlaybackRepository"
+        status: "DONE"
+    approval:
+      granted: true
+      timestamp: "2026-12-31T17:54:47-05:00"
+      user_name: null
+  - phase: 6
+    name: "Wiring & Integration — Migrate Consumers & Close Legacy Seams"
+    status: "COMPLETED"
+    tasks:
+      - id: 6.1
+        description: "GREEN: Run :serenity-app:testDebugUnitTest baseline (360 passed, 7 skipped, 0 failed)"
+        status: "DONE"
+      - id: 6.2
+        description: "GREEN: Migrate PlaybackViewModel, ServiceLocator, and PlaybackContractTest to domain.repository.PlaybackRepository"
+        status: "DONE"
+      - id: 6.3
+        description: "GREEN: Delegate AbstractVideoContentInfo.isDirectPlaySupported to DeviceCodecCapabilityResolver and update test modules"
+        status: "DONE"
+      - id: 6.4
+        description: "GREEN: Create di/PlaybackModule, install in SerenityApplication, and delete legacy ui/video/player/PlaybackRepository(.kt|Test.kt)"
+        status: "DONE"
+    approval:
+      granted: true
+      timestamp: "2026-12-31T18:00:52-05:00"
+      user_name: null
+  - phase: 7
+    name: "Documentation & Architecture Update"
+    status: "COMPLETED"
+    tasks:
+      - id: 7.1
+        description: "Update phase_manifest.yml with created/deleted artifacts and codec discovery notes"
+        status: "DONE"
+      - id: 7.2
+        description: "Record Emby/Jellyfin codec aliases and discovery findings in phase_manifest.yml"
+        status: "DONE"
+    approval:
+      granted: true
+      timestamp: "2026-12-31T18:01:33-05:00"
+      user_name: null
+  - phase: 8
+    name: "Final Verification & Coverage"
+    status: "COMPLETED"
+    tasks:
+      - id: 8.1
+        description: "Run spotlessApply (skipped per user instruction)"
+        status: "SKIPPED"
+      - id: 8.2
+        description: "Run :serenity-app:testDebugUnitTest (356 passed, 7 skipped, 0 failed; lintDebug skipped per user instruction)"
+        status: "DONE"
+      - id: 8.3
+        description: "Run :serenity-app:assembleDebug (succeeded)"
+        status: "DONE"
+      - id: 8.4
+        description: "Confirm JaCoCo coverage >= 80% on Media3DeviceCodecCapabilityResolver.kt (97.5%) and PlaybackRepositoryImpl.kt (94.2%)"
+        status: "DONE"
+    approval:
+      granted: false
+      timestamp: null
+      user_name: null
+
+artifacts:
+  - path: "prompts/plans/adr-07-compose-playback-parity/memory/phase_manifest.yml"
+    type: "CONFIG"
+    discovery_phase: 1
+    description: "Initialized phase manifest and baseline unit test metrics"
+  - path: "serenity-app/src/test/kotlin/us/nineworlds/serenity/data/playback/.gitkeep"
+    type: "TEST"
+    discovery_phase: 1
+    description: "Created missing test package directory for data/playback unit tests"
+  - path: "serenity-app/build.gradle.kts"
+    type: "CONFIG"
+    discovery_phase: 1
+    description: "Confirmed libs.mockk, libs.assertk.jvm, libs.turbine, and libs.kotlin.coroutines.test are present"
+  - path: "serenity-app/src/main/kotlin/us/nineworlds/serenity/domain/model/StreamSource.kt"
+    type: "CODE"
+    discovery_phase: 2
+    description: "Pure-Kotlin StreamSource domain model"
+  - path: "serenity-app/src/main/kotlin/us/nineworlds/serenity/domain/repository/DeviceCodecCapabilityResolver.kt"
+    type: "CODE"
+    discovery_phase: 2
+    description: "Pure-Kotlin DeviceCodecCapabilityResolver interface"
+  - path: "serenity-app/src/main/kotlin/us/nineworlds/serenity/data/playback/PlatformCodecCapabilities.kt"
+    type: "CODE"
+    discovery_phase: 2
+    description: "Platform codec capability boundary interface"
+  - path: "serenity-app/src/main/kotlin/us/nineworlds/serenity/data/playback/Media3DeviceCodecCapabilityResolver.kt"
+    type: "CODE"
+    discovery_phase: 2
+    description: "Minimal Media3DeviceCodecCapabilityResolver skeleton"
+  - path: "serenity-app/src/test/kotlin/us/nineworlds/serenity/data/playback/Media3DeviceCodecCapabilityResolverTest.kt"
+    type: "TEST"
+    discovery_phase: 2
+    description: "Tracer-bullet unit test for StreamSource and normalizeVideoMimeType"
+  - path: "serenity-app/src/main/kotlin/us/nineworlds/serenity/domain/repository/PlaybackRepository.kt"
+    type: "CODE"
+    discovery_phase: 5
+    description: "Pure-Kotlin PlaybackRepository domain contract"
+  - path: "serenity-app/src/main/kotlin/us/nineworlds/serenity/data/playback/PlaybackRepositoryImpl.kt"
+    type: "CODE"
+    discovery_phase: 5
+    description: "PlaybackRepository implementation with Direct Play vs. Transcode StreamSource resolution"
+  - path: "serenity-app/src/test/kotlin/us/nineworlds/serenity/data/playback/PlaybackRepositoryImplTest.kt"
+    type: "TEST"
+    discovery_phase: 5
+    description: "Unit tests for PlaybackRepositoryImpl stream resolution and lifecycle delegation"
+  - path: "serenity-app/src/main/kotlin/us/nineworlds/serenity/di/PlaybackModule.kt"
+    type: "CODE"
+    discovery_phase: 6
+    description: "Toothpick DI bindings for PlatformCodecCapabilities, DeviceCodecCapabilityResolver, and PlaybackRepository"
+  - path: "serenity-app/src/main/kotlin/us/nineworlds/serenity/ui/video/player/PlaybackRepository.kt"
+    type: "DELETED"
+    discovery_phase: 6
+    description: "Removed legacy PlaybackRepository after migrating all consumers to domain/repository/PlaybackRepository"
+  - path: "serenity-app/src/test/kotlin/us/nineworlds/serenity/ui/video/player/PlaybackRepositoryTest.kt"
+    type: "DELETED"
+    discovery_phase: 6
+    description: "Removed legacy PlaybackRepositoryTest superseded by data/playback/PlaybackRepositoryImplTest"
+
+discovery_log:
+  - phase: 1
+    notes: >
+      Verified all required test dependencies (mockk, assertk-jvm, turbine, kotlin-coroutines-test) in
+      serenity-app/build.gradle.kts. Created serenity-app/src/test/kotlin/us/nineworlds/serenity/data/playback/.gitkeep
+      because only DataStorePreferencesRepositoryTest.kt existed under data/. Confirmed
+      Media3DeviceCodecCapabilityResolverTest.kt and PlaybackRepositoryImplTest.kt do not yet exist.
+      Baseline :serenity-app:testDebugUnitTest passed with 348 passed, 7 skipped, 0 failed.
+  - phase: 2
+    notes: >
+      Completed RED->GREEN->REFACTOR tracer bullet. StreamSource and DeviceCodecCapabilityResolver
+      compile as pure Kotlin with zero android.*/androidx.* imports. Media3DeviceCodecCapabilityResolverTest
+      passes (1 passed, 0 failed).
+  - phase: 3
+    notes: >
+      Implemented case-insensitive Emby/Jellyfin MIME normalization with shared prefix-stripping helper.
+      Video aliases covered: h264/avc/avc1 -> video/avc, h265/hevc/hev1/hvc1 -> video/hevc,
+      av1/av01 -> video/av01, vp9 -> video/x-vnd.on2.vp9, vp8 -> video/x-vnd.on2.vp8,
+      vc1/wvc1 -> video/wvc1, mpeg2/mpeg2video -> video/mpeg2, mpeg4/mp4v/mp4v-es -> video/mp4v-es,
+      dolby-vision/dvhe/dvh1 -> video/dolby-vision.
+      Audio aliases covered: truehd/true-hd/mlp -> audio/true-hd, dts-hd/dtshd/vnd.dts.hd -> audio/vnd.dts.hd,
+      eac3/ec-3/e-ac-3/dd+ -> audio/eac3, dts/dca/vnd.dts -> audio/vnd.dts, ac3/ac-3 -> audio/ac3,
+      flac -> audio/flac, opus -> audio/opus, aac/mp4a/mp4a-latm -> audio/mp4a-latm,
+      mp3/mpeg -> audio/mpeg, vorbis -> audio/vorbis, pcm/lpcm/raw -> audio/raw.
+  - phase: 4
+    notes: >
+      Implemented dynamic preferredAudioMimeTypes ranking passthrough (TrueHD, DTS-HD, E-AC3-JOC,
+      E-AC3, DTS, AC3) before native decode (FLAC, Opus, AAC, MP3) with AAC guaranteed fallback in
+      resolveAudioSupport. Media3PlatformCodecCapabilities wraps MediaCodecUtil.getDecoderInfos and
+      AudioCapabilities.getCapabilities(context, audioAttributes, null) (note: deprecated in Media3 1.11.1,
+      produces a non-blocking compiler warning).
+  - phase: 5
+    notes: >
+      Relocated PlaybackRepository to domain/repository/ (pure Kotlin) and PlaybackRepositoryImpl to
+      data/playback/. Added resolveStreamUrl(video, resumeOffset) returning StreamSource(url, isTranscoding, reason)
+      and ported startPlaying, stopPlaying, updatePlaybackPosition, and watched on Dispatchers.IO.
+  - phase: 6
+    notes: >
+      Preserved Boolean return types on updatePlaybackPosition and watched for compatibility with
+      PlaybackContractTest. Migrated PlaybackViewModel, ServiceLocator, PlaybackContractTest, and
+      AbstractVideoContentInfo.isDirectPlaySupported. Updated test Toothpick modules in
+      AbstractVideoContentInfoTest, EpisodeMediaContainerTest, MovieMediaContainerTest,
+      CategoryRepositoryTest, VideoDetailsContractTest, and MockkTestingModule.
+      Installed di/PlaybackModule in SerenityApplication and deleted legacy ui/video/player/PlaybackRepository(.kt|Test.kt).
+      Full suite + assembleDebug green (356 passed, 7 skipped, 0 failed).
+  - phase: 7
+    notes: >
+      Updated phase_manifest.yml with all created/deleted artifacts and Emby/Jellyfin codec alias mappings
+      across Phases 1-7.
+  - phase: 8
+    notes: >
+      Skipped spotlessApply and lintDebug per user instruction.
+      Verified :serenity-app:testDebugUnitTest (356 passed, 7 skipped, 0 failed) and :serenity-app:assembleDebug.
+      Verified JaCoCo coverage via check_coverage.py:
+      Media3DeviceCodecCapabilityResolver.kt = 97.5% INSTRUCTION / 100.0% LINE / 80.8% BRANCH;
+      PlaybackRepositoryImpl.kt = 94.2% INSTRUCTION / 97.5% LINE / 100.0% METHOD.

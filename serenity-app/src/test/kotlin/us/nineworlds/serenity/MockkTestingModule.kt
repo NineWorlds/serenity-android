@@ -7,13 +7,15 @@ import toothpick.config.Module
 import us.nineworlds.serenity.common.rest.SerenityClient
 import us.nineworlds.serenity.core.logger.Logger
 import us.nineworlds.serenity.core.util.AndroidHelper
+import us.nineworlds.serenity.domain.repository.DeviceCodecCapabilityResolver
 
 class MockkTestingModule : Module() {
     companion object {
-        val mockPlexAppFactory: SerenityClient = mockk(relaxed = true)
-        val mockLocalBroadcastManager: LocalBroadcastManager = mockk(relaxed = true)
-        var mockLogger: Logger = mockk(relaxed = true)
-        var mockAndroidHelper: AndroidHelper = mockk(relaxed = true)
+        val mockPlexAppFactory: SerenityClient = mockk()
+        val mockLocalBroadcastManager: LocalBroadcastManager = mockk()
+        var mockLogger: Logger = mockk()
+        var mockAndroidHelper: AndroidHelper = mockk()
+        var mockCodecCapabilityResolver: DeviceCodecCapabilityResolver = mockk()
     }
 
     init {
@@ -21,5 +23,6 @@ class MockkTestingModule : Module() {
         bind(LocalBroadcastManager::class.java).toInstance(mockLocalBroadcastManager)
         bind(Logger::class.java).toInstance(mockLogger)
         bind(AndroidHelper::class.java).toInstance(mockAndroidHelper)
+        bind(DeviceCodecCapabilityResolver::class.java).toInstance(mockCodecCapabilityResolver)
     }
 }

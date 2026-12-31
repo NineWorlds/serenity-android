@@ -55,8 +55,8 @@ class CategoryRepositoryTest : InjectingTest() {
     inner class TestModule : Module() {
         init {
             bind(SerenityClient::class.java).toInstance(mockClient)
-            bind(Resources::class.java).toInstance(mockk(relaxed = true))
-            bind(us.nineworlds.serenity.core.util.AndroidHelper::class.java).toInstance(mockk(relaxed = true))
+            bind(Resources::class.java).toInstance(mockk())
+            bind(us.nineworlds.serenity.domain.repository.DeviceCodecCapabilityResolver::class.java).toInstance(mockk())
         }
     }
 
