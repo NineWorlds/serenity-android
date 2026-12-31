@@ -72,8 +72,10 @@ composeBomVersion = "2026.12.00"
 activityComposeVersion = "1.13.0"
 tvMaterialVersion = "1.1.0"
 coilComposeVersion = "2.7.0"
+composeLints = "1.6.1"
 
 [libraries]
+compose-lints = { module = "com.slack.lint.compose:compose-lint-checks", version.ref = "composeLints"}
 androidx-annotation = { module = "androidx.annotation:annotation", version.ref = "annotationVersion" }
 androidx-appcompat = { module = "androidx.appcompat:appcompat", version.ref = "appcompatVersion" }
 androidx-cardview = { module = "androidx.cardview:cardview", version.ref = "cardviewVersion" }

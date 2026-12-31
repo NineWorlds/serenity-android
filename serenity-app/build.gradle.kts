@@ -125,6 +125,7 @@ android {
 dependencies {
     coreLibraryDesugaring(libs.desugar.jdk.libs)
     lintChecks(project(":lint-rules"))
+    lintChecks(libs.compose.lints)
 
     implementation(libs.androidx.profileinstaller)
     implementation(platform(libs.firebase.bom))
