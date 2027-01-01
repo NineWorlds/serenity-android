@@ -2,40 +2,32 @@
 
 package us.nineworlds.serenity.activity.playback
 
+import android.content.Intent
 import android.os.Bundle
 import android.view.KeyEvent
+import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.compose.runtime.collectAsState
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
-import java.util.LinkedList
 import javax.inject.Inject
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import toothpick.Toothpick
 import us.nineworlds.serenity.common.annotations.InjectionConstants
-import us.nineworlds.serenity.core.model.VideoContentInfo
 import us.nineworlds.serenity.data.playback.Media3PlayerProvider
-import us.nineworlds.serenity.domain.repository.PlaybackController
-import us.nineworlds.serenity.injection.ForVideoQueue
 
 /**
- * Compose host for PlaybackScreen relocated to `activity/playback/` (SPEC-002 Phase 6).
+ * Compose host for PlaybackScreen relocated to `activity/playback/` (SPEC-002 Phase 6 / SPEC-003 Phase 7).
  */
 class PlaybackComposeActivity : ComponentActivity() {
 
     @Inject
     lateinit var viewModelFactory: ViewModelProvider.Factory
-
-    @Inject
-    lateinit var playbackController: PlaybackController
-
-    @Inject
-    @field:ForVideoQueue
-    lateinit var videoQueue: LinkedList<VideoContentInfo>
 
     private val viewModel: PlaybackViewModel by viewModels { viewModelFactory }
 
@@ -43,38 +35,19 @@ class PlaybackComposeActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         Toothpick.inject(this, Toothpick.openScope(InjectionConstants.APPLICATION_SCOPE))
 
-        val video = videoQueue.poll()
-        if (video == null) {
-            finish()
-            return
-        }
+        val autoResume = intent.getBooleanExtra(EXTRA_AUTO_RESUME, false)
 
-        val autoResume = intent.getBooleanExtra("autoResume", false)
-        val initialPosition = if (autoResume) {
-            video.resumeOffset.toLong().coerceAtLeast(0L)
-        } else {
-            0L
-        }
-
+        observeState()
         observeEffects()
-        observeController()
+        registerBackPressHandler()
 
         if (savedInstanceState == null) {
-            viewModel.processIntent(
-                PlaybackIntent.PreparePlayback(
-                    video = video,
-                    initialPosition = initialPosition
-                )
-            )
-            val streamUrl = video.directPlayUrl
-            if (!streamUrl.isNullOrBlank()) {
-                playbackController.prepare(streamUrl, initialPosition)
-            }
+            viewModel.startFromQueue(autoResume = autoResume)
         }
 
         setContent {
             val state = viewModel.state.collectAsState()
-            val playerProvider = playbackController.surfaceHandle as? Media3PlayerProvider
+            val playerProvider = viewModel.surfaceHandle as? Media3PlayerProvider
             val player = playerProvider?.player?.collectAsState()?.value
             PlaybackScreen(
                 state = state.value,
@@ -84,122 +57,189 @@ class PlaybackComposeActivity : ComponentActivity() {
         }
     }
 
-    private fun observeEffects() {
-        viewModel.effect
-            .onEach { effect ->
-                when (effect) {
-                    is PlaybackEffect.SeekPlayerTo -> playbackController.seekTo(effect.positionMs)
-
-                    is PlaybackEffect.SetPlayerPlayWhenReady -> {
-                        if (effect.playWhenReady) {
-                            playbackController.play()
-                        } else {
-                            playbackController.pause()
-                        }
-                    }
-
-                    is PlaybackEffect.ApplyTrackSelection -> {
-                        effect.audioTrack?.let { playbackController.selectAudioTrack(it) }
-                        playbackController.selectSubtitleTrack(effect.subtitleTrack)
-                    }
-
-                    is PlaybackEffect.ShowError -> {
-                        Toast.makeText(this, effect.message, Toast.LENGTH_LONG).show()
-                    }
-
-                    is PlaybackEffect.PlaybackEnded -> finish()
+    private fun observeState() {
+        viewModel.state
+            .onEach { state ->
+                val keepScreenOn = (state as? PlaybackState.Playing)?.isPlaying == true
+                if (keepScreenOn) {
+                    window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                } else {
+                    window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
                 }
             }
             .launchIn(lifecycleScope)
     }
 
-    private fun observeController() {
-        playbackController.position
-            .onEach { pos ->
-                if (pos.durationMs > 0L || pos.currentPositionMs > 0L) {
-                    viewModel.processIntent(
-                        PlaybackIntent.UpdatePosition(
-                            positionMs = pos.currentPositionMs,
-                            durationMs = pos.durationMs
-                        )
-                    )
+    private fun observeEffects() {
+        viewModel.effect
+            .onEach { effect ->
+                when (effect) {
+                    is PlaybackEffect.ShowError -> {
+                        Toast.makeText(this, effect.message, Toast.LENGTH_LONG).show()
+                    }
+
+                    is PlaybackEffect.PlaybackEnded -> {
+                        val positionMs = (viewModel.state.value as? PlaybackState.Playing)?.currentPosition ?: 0L
+                        finishWithPlaybackResult(positionMs)
+                    }
                 }
             }
             .launchIn(lifecycleScope)
+    }
 
-        playbackController.tracks
-            .onEach { tracks ->
-                if (tracks.audioTracks.isNotEmpty() || tracks.subtitleTracks.isNotEmpty()) {
-                    viewModel.processIntent(
-                        PlaybackIntent.UpdateTracks(
-                            audioTracks = tracks.audioTracks,
-                            subtitleTracks = tracks.subtitleTracks
-                        )
-                    )
+    private fun registerBackPressHandler() {
+        onBackPressedDispatcher.addCallback(
+            this,
+            object : OnBackPressedCallback(true) {
+                override fun handleOnBackPressed() {
+                    val playing = viewModel.state.value as? PlaybackState.Playing
+                    when {
+                        playing == null -> finishWithPlaybackResult(0L)
+
+                        playing.isAudioTrackDialogVisible -> {
+                            viewModel.processIntent(PlaybackIntent.ShowAudioTrackDialog(false))
+                        }
+
+                        playing.isSubtitleTrackDialogVisible -> {
+                            viewModel.processIntent(PlaybackIntent.ShowSubtitleTrackDialog(false))
+                        }
+
+                        playing.isHudVisible -> {
+                            viewModel.processIntent(PlaybackIntent.ToggleHud(visible = false))
+                        }
+
+                        else -> {
+                            viewModel.processIntent(PlaybackIntent.StopPlayback)
+                        }
+                    }
                 }
             }
-            .launchIn(lifecycleScope)
+        )
+    }
 
-        playbackController.completed
-            .onEach { viewModel.processIntent(PlaybackIntent.StopPlayback) }
-            .launchIn(lifecycleScope)
+    private fun finishWithPlaybackResult(positionMs: Long) {
+        setResult(RESULT_OK, Intent().putExtra(EXTRA_POSITION, positionMs))
+        finish()
+    }
 
-        playbackController.errors
-            .onEach { message ->
-                Toast.makeText(this, message, Toast.LENGTH_LONG).show()
-            }
-            .launchIn(lifecycleScope)
+    override fun onStart() {
+        super.onStart()
+        viewModel.processIntent(PlaybackIntent.OnForegrounded)
+    }
+
+    override fun onStop() {
+        super.onStop()
+        window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        if (!isFinishing && !isChangingConfigurations) {
+            viewModel.processIntent(PlaybackIntent.OnBackgrounded)
+        }
     }
 
     @Suppress("RestrictedApi")
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (event.action == KeyEvent.ACTION_DOWN) {
             val playing = viewModel.state.value as? PlaybackState.Playing
-            if (playing != null) {
-                if (!playing.isHudVisible && event.keyCode in HUD_REVEAL_KEYS) {
-                    viewModel.processIntent(PlaybackIntent.ToggleHud(visible = true))
-                    return true
-                }
-                if (playing.isHudVisible) {
-                    if (event.keyCode == KeyEvent.KEYCODE_BACK &&
-                        !playing.isAudioTrackDialogVisible &&
-                        !playing.isSubtitleTrackDialogVisible
-                    ) {
-                        viewModel.processIntent(PlaybackIntent.ToggleHud(visible = false))
-                        return true
-                    }
-                    if (event.keyCode in HUD_RESET_KEYS) {
-                        viewModel.processIntent(PlaybackIntent.ToggleHud(visible = true))
-                    }
-                }
+            if (playing != null && handleKeyDown(event.keyCode, playing)) {
+                return true
             }
         }
         return super.dispatchKeyEvent(event)
     }
 
-    override fun onStop() {
-        super.onStop()
-        playbackController.pause()
-    }
+    private fun handleKeyDown(keyCode: Int, playing: PlaybackState.Playing): Boolean {
+        when (keyCode) {
+            KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE,
+            KeyEvent.KEYCODE_SPACE,
+            KeyEvent.KEYCODE_P -> {
+                viewModel.processIntent(PlaybackIntent.TogglePlayPause)
+                return true
+            }
 
-    override fun onDestroy() {
-        playbackController.release()
-        super.onDestroy()
+            KeyEvent.KEYCODE_MEDIA_PLAY -> {
+                if (!playing.isPlaying) {
+                    viewModel.processIntent(PlaybackIntent.TogglePlayPause)
+                }
+                return true
+            }
+
+            KeyEvent.KEYCODE_MEDIA_PAUSE -> {
+                if (playing.isPlaying) {
+                    viewModel.processIntent(PlaybackIntent.TogglePlayPause)
+                }
+                return true
+            }
+
+            KeyEvent.KEYCODE_BUTTON_A -> {
+                if (!playing.isHudVisible &&
+                    !playing.isAudioTrackDialogVisible &&
+                    !playing.isSubtitleTrackDialogVisible
+                ) {
+                    viewModel.processIntent(PlaybackIntent.TogglePlayPause)
+                    return true
+                }
+                return false
+            }
+
+            KeyEvent.KEYCODE_MEDIA_REWIND -> {
+                viewModel.processIntent(PlaybackIntent.SeekBackward)
+                return true
+            }
+
+            KeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> {
+                viewModel.processIntent(PlaybackIntent.SeekForward)
+                return true
+            }
+
+            KeyEvent.KEYCODE_MEDIA_NEXT -> {
+                viewModel.processIntent(PlaybackIntent.Next)
+                return true
+            }
+
+            KeyEvent.KEYCODE_MEDIA_PREVIOUS -> {
+                viewModel.processIntent(PlaybackIntent.Previous)
+                return true
+            }
+
+            KeyEvent.KEYCODE_MEDIA_STOP -> {
+                viewModel.processIntent(PlaybackIntent.StopPlayback)
+                return true
+            }
+
+            in KeyEvent.KEYCODE_0..KeyEvent.KEYCODE_9 -> {
+                viewModel.processIntent(PlaybackIntent.SeekToPercentage(keyCode - KeyEvent.KEYCODE_0))
+                return true
+            }
+
+            KeyEvent.KEYCODE_INFO,
+            KeyEvent.KEYCODE_I,
+            KeyEvent.KEYCODE_MENU,
+            KeyEvent.KEYCODE_BUTTON_Y -> {
+                viewModel.processIntent(PlaybackIntent.ToggleHud(visible = true))
+                return true
+            }
+        }
+
+        if (!playing.isHudVisible && keyCode in DPAD_HUD_REVEAL_KEYS) {
+            viewModel.processIntent(PlaybackIntent.ToggleHud(visible = true))
+            return true
+        }
+        if (playing.isHudVisible && keyCode in HUD_RESET_KEYS) {
+            viewModel.processIntent(PlaybackIntent.ToggleHud(visible = true))
+        }
+        return false
     }
 
     private companion object {
-        val HUD_REVEAL_KEYS = setOf(
+        const val EXTRA_AUTO_RESUME = "autoResume"
+        const val EXTRA_POSITION = "position"
+
+        val DPAD_HUD_REVEAL_KEYS = setOf(
             KeyEvent.KEYCODE_DPAD_CENTER,
             KeyEvent.KEYCODE_ENTER,
             KeyEvent.KEYCODE_DPAD_UP,
             KeyEvent.KEYCODE_DPAD_DOWN,
             KeyEvent.KEYCODE_DPAD_LEFT,
-            KeyEvent.KEYCODE_DPAD_RIGHT,
-            KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE,
-            KeyEvent.KEYCODE_MEDIA_PLAY,
-            KeyEvent.KEYCODE_MEDIA_PAUSE,
-            KeyEvent.KEYCODE_INFO,
-            KeyEvent.KEYCODE_MENU
+            KeyEvent.KEYCODE_DPAD_RIGHT
         )
         val HUD_RESET_KEYS = setOf(
             KeyEvent.KEYCODE_DPAD_UP,

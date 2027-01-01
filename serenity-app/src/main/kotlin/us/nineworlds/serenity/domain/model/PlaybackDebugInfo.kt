@@ -9,5 +9,8 @@ data class PlaybackDebugInfo(
     val decoderName: String? = null,
     val droppedFrames: Int = 0,
     val bitrateKbps: Int = 0,
-    val tunnelingEnabled: Boolean = false
+    val tunnelingEnabled: Boolean = false,
+    val isTranscoding: Boolean = false,
+    val originalVideoCodec: String? = null,
+    val originalAudioCodec: String? = null
 )

@@ -4,6 +4,7 @@ import us.nineworlds.serenity.common.mvi.MviEffect
 import us.nineworlds.serenity.common.mvi.MviIntent
 import us.nineworlds.serenity.common.mvi.MviViewState
 import us.nineworlds.serenity.core.model.VideoContentInfo
+import us.nineworlds.serenity.domain.model.PlaybackDebugInfo
 
 /**
  * Task 3.2 — MVI contract for PlaybackScreen & Media3 PlayerSurface,
@@ -29,7 +30,11 @@ sealed interface PlaybackState : MviViewState {
         val selectedSubtitleTrack: TrackOption? = null,
         val isAudioTrackDialogVisible: Boolean = false,
         val isSubtitleTrackDialogVisible: Boolean = false,
-        val isDebugViewVisible: Boolean = false
+        val isDebugViewVisible: Boolean = false,
+        val isBuffering: Boolean = false,
+        val debugInfo: PlaybackDebugInfo = PlaybackDebugInfo(),
+        val hasNext: Boolean = false,
+        val hasPrevious: Boolean = false
     ) : PlaybackState
 
     data class Error(val message: String) : PlaybackState
@@ -37,7 +42,7 @@ sealed interface PlaybackState : MviViewState {
 
 sealed interface PlaybackIntent : MviIntent {
 
-    data class PreparePlayback(val video: VideoContentInfo, val initialPosition: Long = 0L) : PlaybackIntent
+    data class PreparePlayback(val video: VideoContentInfo, val initialPosition: Long = 0L, val autoResume: Boolean = false) : PlaybackIntent
 
     data class UpdatePosition(val positionMs: Long, val durationMs: Long) : PlaybackIntent
 
@@ -46,6 +51,12 @@ sealed interface PlaybackIntent : MviIntent {
     data class SeekBy(val deltaMs: Long) : PlaybackIntent
 
     data class SeekTo(val positionMs: Long) : PlaybackIntent
+
+    data object SeekBackward : PlaybackIntent
+
+    data object SeekForward : PlaybackIntent
+
+    data class SeekToPercentage(val digit: Int) : PlaybackIntent
 
     data class ToggleHud(val visible: Boolean? = null) : PlaybackIntent
 
@@ -61,18 +72,20 @@ sealed interface PlaybackIntent : MviIntent {
 
     data object ToggleDebugView : PlaybackIntent
 
+    data object Previous : PlaybackIntent
+
+    data object Next : PlaybackIntent
+
+    data object OnBackgrounded : PlaybackIntent
+
+    data object OnForegrounded : PlaybackIntent
+
     data object StopPlayback : PlaybackIntent
 
     data object Retry : PlaybackIntent
 }
 
 sealed interface PlaybackEffect : MviEffect {
-
-    data class ApplyTrackSelection(val audioTrack: TrackOption? = null, val subtitleTrack: TrackOption? = null) : PlaybackEffect
-
-    data class SeekPlayerTo(val positionMs: Long) : PlaybackEffect
-
-    data class SetPlayerPlayWhenReady(val playWhenReady: Boolean) : PlaybackEffect
 
     data class ShowError(val message: String) : PlaybackEffect
 

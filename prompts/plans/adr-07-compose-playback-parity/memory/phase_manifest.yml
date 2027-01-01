@@ -567,3 +567,295 @@ spec_002:
         DataStorePlaybackPreferencesRepository.kt = 100.0% INSTRUCTION / 100.0% LINE / 100.0% BRANCH;
         VideoQueueRepositoryImpl.kt = 97.6% INSTRUCTION / 100.0% LINE / 91.7% BRANCH;
         ExoPlayerPlaybackController.kt = 92.7% INSTRUCTION / 95.6% LINE / 95.7% METHOD.
+
+spec_003:
+  plan:
+    name: "SPEC-003: PlaybackViewModel & Runtime Parity (Lifecycle, Sync, Remote Keys, Queue & Subtitles)"
+    spec_path: "prompts/plans/adr-07-compose-playback-parity/SPEC-003-playback-viewmodel-runtime-parity.md"
+    version: "1.0.0"
+    status: "COMPLETED"
+  state:
+    current_phase: 9
+    last_update: "2026-12-31T20:10:00-05:00"
+    baseline_unit_tests:
+      task: ":serenity-app:testDebugUnitTest"
+      passed: 376
+      skipped: 7
+      failed: 0
+  phases:
+    - phase: 1
+      name: "Discovery & Setup"
+      status: "COMPLETED"
+      tasks:
+        - id: 1.1
+          description: "Update prompts/plans/adr-07-compose-playback-parity/memory/phase_manifest.yml to register SPEC-003"
+          status: "DONE"
+        - id: 1.2
+          description: "Review existing PlaybackContractTest.kt to inventory tests asserting removed effects (SeekPlayerTo, SetPlayerPlayWhenReady, ApplyTrackSelection)"
+          status: "DONE"
+        - id: 1.3
+          description: "Confirm PlaybackContract.kt and PlaybackViewModel.kt paths in activity/playback/"
+          status: "DONE"
+        - id: 1.4
+          description: "Verify PlaybackController, VideoQueueRepository, and PlaybackPreferencesRepository are available from SPEC-002"
+          status: "DONE"
+        - id: 1.5
+          description: "Run baseline test suite (:serenity-app:testDebugUnitTest) and record passing count in memory/phase_manifest.yml"
+          status: "DONE"
+      approval:
+        granted: true
+        timestamp: "2026-12-31T19:40:48-05:00"
+        user_name: null
+    - phase: 2
+      name: "Tracer Bullet — Direct PlaybackController Delegation"
+      status: "COMPLETED"
+      tasks:
+        - id: 2.1
+          description: "RED: Add startFromQueue(autoResume = true) tracer-bullet test in PlaybackContractTest.kt and verify failure"
+          status: "DONE"
+        - id: 2.2
+          description: "GREEN: Wire PlaybackController, VideoQueueRepository, and PlaybackPreferencesRepository into PlaybackViewModel, remove SeekPlayerTo/SetPlayerPlayWhenReady/ApplyTrackSelection from PlaybackContract and PlaybackComposeActivity, and verify pass"
+          status: "DONE"
+        - id: 2.3
+          description: "REFACTOR: Migrate existing PlaybackContractTest assertions from removed effects to PlaybackController verify calls and add clearAllMocks() in @After"
+          status: "DONE"
+      approval:
+        granted: true
+        timestamp: "2026-12-31T19:43:38-05:00"
+        user_name: null
+    - phase: 3
+      name: "Play (0L) vs. Resume (resumeOffset) & onStop() / onStart() Decoder Lifecycle"
+      status: "COMPLETED"
+      tasks:
+        - id: 3.1
+          description: "RED: Add tests verifying autoResume=false starts at 0L and autoResume=true starts at video.resumeOffset"
+          status: "DONE"
+        - id: 3.2
+          description: "GREEN: Add autoResume parameter to PlaybackIntent.PreparePlayback and honor it explicitly in PlaybackViewModel"
+          status: "DONE"
+        - id: 3.3
+          description: "RED: Add test verifying OnBackgrounded saves position, reports progress/stop, releases controller, and OnForegrounded resumes without duplicating startPlaying"
+          status: "DONE"
+        - id: 3.4
+          description: "GREEN: Implement OnBackgrounded and OnForegrounded in PlaybackContract and PlaybackViewModel"
+          status: "DONE"
+        - id: 3.5
+          description: "REFACTOR: Override onCleared() to cancel HUD timers and call playbackController.release(), verified with unit test"
+          status: "DONE"
+      approval:
+        granted: true
+        timestamp: "2026-12-31T19:46:51-05:00"
+        user_name: null
+    - phase: 4
+      name: "Periodic Progress Sync, Back-Press Stop Guard, Errors & Buffering/Debug State"
+      status: "COMPLETED"
+      tasks:
+        - id: 4.1
+          description: "RED: Add virtual-time test for 10s periodic progress sync and 90% watched threshold"
+          status: "DONE"
+        - id: 4.2
+          description: "GREEN: Implement 10s periodic progress sync coroutine job in PlaybackViewModel and auto-clear ViewModels in PlaybackContractTest"
+          status: "DONE"
+        - id: 4.3
+          description: "RED: Add test for StopPlayback NonCancellable + 2s timeout guard when server hangs"
+          status: "DONE"
+        - id: 4.4
+          description: "GREEN: Implement guarded stopPlayback() updating resumeOffset, releasing controller, and emitting PlaybackEnded within 2s"
+          status: "DONE"
+        - id: 4.5
+          description: "RED: Add tests for controller errors -> Error/Retry and isBuffering/debugInfo merged with StreamSource.isTranscoding and original codecs"
+          status: "DONE"
+        - id: 4.6
+          description: "GREEN: Collect playbackController.errors, isBuffering, and debugInfo in PlaybackViewModel"
+          status: "DONE"
+        - id: 4.7
+          description: "REFACTOR: Extract mergeDebugInfo(snapshot, video, streamSource) helper in PlaybackViewModel"
+          status: "DONE"
+      approval:
+        granted: true
+        timestamp: "2026-12-31T19:55:00-05:00"
+        user_name: null
+    - phase: 5
+      name: "Queue Advancement (Previous / Next / STATE_ENDED) & Configurable Seek / Percentage Jump"
+      status: "COMPLETED"
+      tasks:
+        - id: 5.1
+          description: "RED: Add test for PlaybackIntent.Previous (> 5s restarts at 0L, <= 5s pops VideoQueueRepository.previous())"
+          status: "DONE"
+        - id: 5.2
+          description: "GREEN: Implement PlaybackIntent.Previous in PlaybackContract and PlaybackViewModel"
+          status: "DONE"
+        - id: 5.3
+          description: "RED: Add tests for STATE_ENDED (controller.completed) and PlaybackIntent.Next queue advancement and PlaybackEnded on empty queue"
+          status: "DONE"
+        - id: 5.4
+          description: "GREEN: Implement PlaybackIntent.Next, controller.completed advancement, and hasNext/hasPrevious state flags"
+          status: "DONE"
+        - id: 5.5
+          description: "RED: Add tests for SeekBackward/SeekForward preference deltas and SeekToPercentage(0..9)"
+          status: "DONE"
+        - id: 5.6
+          description: "GREEN: Implement SeekBackward, SeekForward, and SeekToPercentage in PlaybackContract and PlaybackViewModel"
+          status: "DONE"
+        - id: 5.7
+          description: "REFACTOR: Consolidate seek target clamping to 0L..maxDuration via seekToClamped()"
+          status: "DONE"
+      approval:
+        granted: true
+        timestamp: "2026-12-31T19:58:40-05:00"
+        user_name: null
+    - phase: 6
+      name: "Human-Readable Subtitle Naming & Preferred Subtitle Auto-Selection"
+      status: "COMPLETED"
+      tasks:
+        - id: 6.1
+          description: "RED: Add test verifying UpdateTracks formats blank subtitle label with language='es' as 'Spanish'"
+          status: "DONE"
+        - id: 6.2
+          description: "GREEN: Implement human-readable language display formatting via Locale.forLanguageTag in PlaybackViewModel.updateTracks"
+          status: "DONE"
+        - id: 6.3
+          description: "RED: Add test verifying preferred subtitle auto-selection when enabled and manual SelectSubtitleTrack(null) Off disablement"
+          status: "DONE"
+        - id: 6.4
+          description: "GREEN: Implement preferred subtitle auto-selection on initial track discovery in PlaybackViewModel"
+          status: "DONE"
+        - id: 6.5
+          description: "REFACTOR: Guard auto-selection via hasAutoSelectedSubtitle so it runs once per prepared video and never overrides manual user selection"
+          status: "DONE"
+      approval:
+        granted: true
+        timestamp: "2026-12-31T20:01:31-05:00"
+        user_name: null
+    - phase: 7
+      name: "Wiring & Integration — PlaybackComposeActivity Runtime Callbacks"
+      status: "COMPLETED"
+      tasks:
+        - id: 7.1
+          description: "GREEN: Run :serenity-app:testDebugUnitTest baseline before modifying PlaybackComposeActivity (392 passed, 7 skipped, 0 failed)"
+          status: "DONE"
+        - id: 7.2
+          description: "GREEN: Wire onStart() -> OnForegrounded, onStop() -> OnBackgrounded, and WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON toggled by PlaybackState.Playing.isPlaying"
+          status: "DONE"
+        - id: 7.3
+          description: "GREEN: Wire OnBackPressedDispatcher layered handling (close track picker -> hide HUD -> StopPlayback) and setResult(RESULT_OK, Intent().putExtra('position', positionMs)) on PlaybackEffect.PlaybackEnded"
+          status: "DONE"
+        - id: 7.4
+          description: "GREEN: Wire hardware TV remote, gamepad, and keyboard keys (MEDIA_PLAY_PAUSE, MEDIA_PLAY, MEDIA_PAUSE, SPACE, P, BUTTON_A, MEDIA_REWIND, MEDIA_FAST_FORWARD, MEDIA_NEXT, MEDIA_PREVIOUS, MEDIA_STOP, 0-9, INFO, I, MENU, BUTTON_Y, DPAD_CENTER) to PlaybackIntent"
+          status: "DONE"
+      approval:
+        granted: true
+        timestamp: "2026-12-31T20:06:35-05:00"
+        user_name: null
+    - phase: 8
+      name: "Documentation & Architecture Update"
+      status: "COMPLETED"
+      tasks:
+        - id: 8.1
+          description: "Update prompts/plans/adr-07-compose-playback-parity/memory/phase_manifest.yml with SPEC-003 completion notes"
+          status: "DONE"
+      approval:
+        granted: true
+        timestamp: "2026-12-31T20:07:09-05:00"
+        user_name: null
+    - phase: 9
+      name: "Final Verification & Coverage"
+      status: "COMPLETED"
+      tasks:
+        - id: 9.1
+          description: "spotlessApply skipped per user instruction"
+          status: "SKIPPED"
+        - id: 9.2
+          description: "Run :serenity-app:testDebugUnitTest :serenity-app:jacocoTestReport :serenity-app:lintDebug :serenity-app:assembleDebug"
+          status: "DONE"
+        - id: 9.3
+          description: "Confirm JaCoCo coverage >= 80% on PlaybackViewModel.kt (84.7% INSTRUCTION, 89.4% LINE, 87.5% METHOD)"
+          status: "DONE"
+      approval:
+        granted: false
+        timestamp: null
+        user_name: null
+  discovery_log:
+    - phase: 1
+      notes: >
+        Confirmed activity/playback/ contains PlaybackContract.kt (81 lines), PlaybackViewModel.kt
+        (248 lines), PlaybackComposeActivity.kt (212 lines), and PlaybackScreen.kt (466 lines).
+        Verified SPEC-002 domain interfaces in domain/repository/:
+        PlaybackController (surfaceHandle, position, tracks, isBuffering, debugInfo, errors,
+        completed, prepare, play, pause, seekTo, selectAudioTrack, selectSubtitleTrack, stop, release),
+        VideoQueueRepository (pollNext, previous, hasNext, hasPrevious), and
+        PlaybackPreferencesRepository (hudAutoHideTimeout, skipBackwardMs, skipForwardMs,
+        isAutomaticSubtitleSelectionEnabled, preferredSubtitleLanguage).
+        Inventoried 4 tests in PlaybackContractTest.kt asserting removed effects:
+        (1) line 117 `seekBy intent adjusts position and emits SeekPlayerTo effect` (SeekPlayerTo),
+        (2) line 138 `togglePlayPause intent flips isPlaying flag and emits SetPlayerPlayWhenReady effect` (SetPlayerPlayWhenReady),
+        (3) line 158 `selectAudioTrack and selectSubtitleTrack intents emit ApplyTrackSelection effect` (ApplyTrackSelection),
+        (4) line 203 `seekTo intent sets exact position within bounds and emits SeekPlayerTo effect` (SeekPlayerTo).
+        Note: PlaybackContractTest.kt currently uses StandardTestDispatcher() without clearAllMocks() in @After.
+        Baseline :serenity-app:testDebugUnitTest passed with 376 passed, 7 skipped, 0 failed.
+    - phase: 2
+      notes: >
+        Completed RED->GREEN->REFACTOR for direct PlaybackController delegation in PlaybackViewModel.
+        Removed SeekPlayerTo, SetPlayerPlayWhenReady, and ApplyTrackSelection from PlaybackContract.kt
+        and removed the corresponding dead branches in PlaybackComposeActivity.kt so compilation stays green.
+        PlaybackViewModel stays 100% pure Kotlin (zero android.* or androidx.media3.* imports).
+        PlaybackContractTest passes (19 passed, 0 skipped, 0 failed).
+    - phase: 3
+      notes: >
+        Fixed Play vs. Resume by adding autoResume: Boolean = false to PlaybackIntent.PreparePlayback
+        so initialPosition == 0L with autoResume = false starts at 0L instead of video.resumeOffset.
+        Implemented OnBackgrounded (saves position, updates video.resumeOffset, reports stopPlaying +
+        updatePlaybackPosition, releases controller) and OnForegrounded (re-prepares at saved position
+        without duplicating startPlaying when playSessionId is already active), plus onCleared() cleanup.
+        PlaybackContractTest passes (23 passed, 0 skipped, 0 failed).
+    - phase: 4
+      notes: >
+        Implemented 10s periodic progress sync (updating video.resumeOffset + updatePlaybackPosition at
+        <= 90%, calling watched(videoId) once past 90%, paused when paused/backgrounded). Caught and fixed
+        a runTest OOM caused by uncancelled viewModelScope periodic loops draining in runTest's exit
+        scheduler by adding a runPlaybackTest helper that invokes onCleared() in finally.
+        Implemented guarded stopPlayback() with NonCancellable + 2s withTimeoutOrNull and controller release.
+        Extended PlaybackDebugInfo with isTranscoding/originalVideoCodec/originalAudioCodec, added
+        isBuffering and debugInfo to PlaybackState.Playing, collected controller errors/isBuffering/debugInfo
+        in PlaybackViewModel, and extracted mergeDebugInfo().
+        PlaybackContractTest passes (27 passed, 0 skipped, 0 failed).
+    - phase: 5
+      notes: >
+        Implemented PlaybackIntent.Previous (> 5s restarts at 0L; <= 5s pops VideoQueueRepository.previous()),
+        PlaybackIntent.Next and playbackController.completed (STATE_ENDED) queue advancement with
+        hasNext/hasPrevious state flags, configurable SeekBackward/SeekForward deltas via
+        PlaybackPreferencesRepository, and SeekToPercentage(0..9) consolidated through seekToClamped().
+        PlaybackContractTest passes (32 passed, 0 skipped, 0 failed).
+    - phase: 6
+      notes: >
+        Implemented human-readable track label formatting via Locale.forLanguageTag(lang).displayLanguage
+        and once-per-video preferred subtitle auto-selection guarded by hasAutoSelectedSubtitle (reset on
+        preparePlayback, latched on manual selectSubtitleTrack).
+        PlaybackContractTest passes (34 passed, 0 skipped, 0 failed).
+    - phase: 7
+      notes: >
+        Discovered that PlaybackModule binds PlaybackController as non-singleton, so injecting
+        PlaybackController directly in PlaybackComposeActivity created a second ExoPlayer instance
+        separate from PlaybackViewModel. Removed duplicate PlaybackController and videoQueue injection
+        from PlaybackComposeActivity, moved playbackController.position and playbackController.tracks
+        collection into PlaybackViewModel.observeController(), and switched PlaybackComposeActivity to
+        viewModel.startFromQueue(autoResume) and viewModel.surfaceHandle.
+        Wired onStart() -> OnForegrounded, onStop() -> OnBackgrounded (guarded by !isFinishing &&
+        !isChangingConfigurations), FLAG_KEEP_SCREEN_ON driven by PlaybackState.Playing.isPlaying,
+        layered OnBackPressedDispatcher (track pickers -> HUD -> StopPlayback), RESULT_OK + 'position'
+        extra on PlaybackEffect.PlaybackEnded, and full TV/gamepad/keyboard key mapping.
+        Verified :serenity-app:testDebugUnitTest :serenity-app:assembleDebug (392 passed, 7 skipped,
+        0 failed; APK assembled; 0 IDE lint errors).
+    - phase: 8
+      notes: >
+        Updated phase_manifest.yml with SPEC-003 Phases 1-8 completion status, approvals, and
+        discovery notes. Ready for Phase 9 (spotlessApply, testDebugUnitTest, lintDebug, assembleDebug,
+        and JaCoCo >= 80% coverage verification on PlaybackViewModel.kt).
+    - phase: 9
+      notes: >
+        Skipped spotlessApply per user instruction.
+        Verified :serenity-app:testDebugUnitTest :serenity-app:jacocoTestReport :serenity-app:lintDebug
+        :serenity-app:assembleDebug (392 passed, 7 skipped, 0 failed; zero lint errors; APK assembled).
+        Verified JaCoCo coverage via check_coverage.py on PlaybackViewModel.kt:
+        84.7% INSTRUCTION (2617/3091), 89.4% LINE (361/404), 87.5% METHOD (77/88),
+        85.2% CLASS (23/27), 63.6% BRANCH (225/354) — PASS (>= 80%).
