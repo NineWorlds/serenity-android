@@ -23,10 +23,10 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.widget.Toast;
 import java.util.LinkedList;
+import us.nineworlds.serenity.activity.playback.PlaybackComposeActivity;
 import us.nineworlds.serenity.core.SerenityConstants;
 import us.nineworlds.serenity.core.model.VideoContentInfo;
 import us.nineworlds.serenity.core.util.TimeUtil;
-import us.nineworlds.serenity.ui.activity.PlaybackComposeActivity;
 
 public class VideoPlayerIntentUtils {
   protected LinkedList<VideoContentInfo> videoQueue;

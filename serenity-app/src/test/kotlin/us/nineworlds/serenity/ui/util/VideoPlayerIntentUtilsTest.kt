@@ -16,10 +16,10 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import us.nineworlds.serenity.MockkTestingModule
+import us.nineworlds.serenity.activity.playback.PlaybackComposeActivity
 import us.nineworlds.serenity.core.model.VideoContentInfo
 import us.nineworlds.serenity.core.util.TimeUtil
 import us.nineworlds.serenity.test.InjectingTest
-import us.nineworlds.serenity.ui.activity.PlaybackComposeActivity
 
 @RunWith(RobolectricTestRunner::class)
 class VideoPlayerIntentUtilsTest : InjectingTest() {

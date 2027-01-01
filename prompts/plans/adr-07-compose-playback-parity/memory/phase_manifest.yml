@@ -305,3 +305,265 @@ discovery_log:
       Verified JaCoCo coverage via check_coverage.py:
       Media3DeviceCodecCapabilityResolver.kt = 97.5% INSTRUCTION / 100.0% LINE / 80.8% BRANCH;
       PlaybackRepositoryImpl.kt = 94.2% INSTRUCTION / 97.5% LINE / 100.0% METHOD.
+
+spec_002:
+  plan:
+    name: "SPEC-002: Clean Architecture PlaybackController, Activity Relocation & DI Wiring"
+    spec_path: "prompts/plans/adr-07-compose-playback-parity/SPEC-002-playback-controller-activity-and-di.md"
+    version: "1.0.0"
+    status: "COMPLETED"
+  state:
+    current_phase: 8
+    last_update: "2026-12-31T18:58:00-05:00"
+    baseline_unit_tests:
+      task: ":serenity-app:testDebugUnitTest"
+      passed: 356
+      skipped: 7
+      failed: 0
+  phases:
+    - phase: 1
+      name: "Discovery & Setup"
+      status: "COMPLETED"
+      tasks:
+        - id: 1.1
+          description: "Update prompts/plans/adr-07-compose-playback-parity/memory/phase_manifest.yml to register SPEC-002"
+          status: "DONE"
+        - id: 1.2
+          description: "Verify SettingsRepository, DataSourceFactoryProvider, and HttpDataSourceFactoryProvider signatures in serenity-app"
+          status: "DONE"
+        - id: 1.3
+          description: "Confirm test package directory serenity-app/src/test/kotlin/us/nineworlds/serenity/data/playback/ exists"
+          status: "DONE"
+        - id: 1.4
+          description: "Confirm target test files (DataStorePlaybackPreferencesRepositoryTest.kt, VideoQueueRepositoryImplTest.kt, ExoPlayerPlaybackControllerTest.kt) do not exist"
+          status: "DONE"
+        - id: 1.5
+          description: "Run baseline test suite (:serenity-app:testDebugUnitTest) and record passing count in memory/phase_manifest.yml"
+          status: "DONE"
+      approval:
+        granted: true
+        timestamp: "2026-12-31T18:31:15-05:00"
+        user_name: null
+    - phase: 2
+      name: "Tracer Bullet — PlaybackPreferencesRepository Defaults"
+      status: "COMPLETED"
+      tasks:
+        - id: 2.1
+          description: "RED: Create DataStorePlaybackPreferencesRepositoryTest.kt with null osd_display_time test and confirm compile failure"
+          status: "DONE"
+        - id: 2.2
+          description: "GREEN: Create PlaybackPreferencesRepository and minimal DataStorePlaybackPreferencesRepository"
+          status: "DONE"
+        - id: 2.3
+          description: "REFACTOR: Verify zero android.* imports in PlaybackPreferencesRepository.kt"
+          status: "DONE"
+      approval:
+        granted: true
+        timestamp: "2026-12-31T18:32:57-05:00"
+        user_name: null
+    - phase: 3
+      name: "DataStore Playback Preferences (Seek Deltas & Subtitle Preferences)"
+      status: "COMPLETED"
+      tasks:
+        - id: 3.1
+          description: "RED: Add skipBackwardMs and skipForwardMs tests and confirm compile failure"
+          status: "DONE"
+        - id: 3.2
+          description: "GREEN: Implement skipBackwardMs and skipForwardMs in DataStorePlaybackPreferencesRepository"
+          status: "DONE"
+        - id: 3.3
+          description: "RED: Add isAutomaticSubtitleSelectionEnabled and preferredSubtitleLanguage tests and confirm compile failure"
+          status: "DONE"
+        - id: 3.4
+          description: "GREEN: Implement subtitle preference methods in DataStorePlaybackPreferencesRepository"
+          status: "DONE"
+        - id: 3.5
+          description: "REFACTOR: Consolidate preference key and default constants into private companion object"
+          status: "DONE"
+      approval:
+        granted: true
+        timestamp: "2026-12-31T18:37:05-05:00"
+        user_name: null
+    - phase: 4
+      name: "VideoQueueRepository with playedHistory Stack"
+      status: "COMPLETED"
+      tasks:
+        - id: 4.1
+          description: "RED: Create VideoQueueRepositoryImplTest with pollNext/hasNext/hasPrevious test"
+          status: "DONE"
+        - id: 4.2
+          description: "GREEN: Create VideoQueueRepository and minimal VideoQueueRepositoryImpl"
+          status: "DONE"
+        - id: 4.3
+          description: "RED: Add previous() test verifying playedHistory pop and queue addFirst restoration"
+          status: "DONE"
+        - id: 4.4
+          description: "GREEN: Implement previous() in VideoQueueRepositoryImpl"
+          status: "DONE"
+        - id: 4.5
+          description: "REFACTOR: Guard previous() when playedHistory is empty and lock with unit test"
+          status: "DONE"
+      approval:
+        granted: true
+        timestamp: "2026-12-31T18:40:31-05:00"
+        user_name: null
+    - phase: 5
+      name: "PlaybackController, PlaybackSurfaceHandle & ExoPlayerPlaybackController"
+      status: "COMPLETED"
+      tasks:
+        - id: 5.1
+          description: "RED: Create ExoPlayerPlaybackControllerTest with surfaceHandle/Media3PlayerProvider lifecycle test"
+          status: "DONE"
+        - id: 5.2
+          description: "GREEN: Create TrackOption, PlaybackDebugInfo, PlaybackController, Media3PlayerProvider, and minimal ExoPlayerPlaybackController"
+          status: "DONE"
+        - id: 5.3
+          description: "RED: Add tunneling fallback test for ERROR_CODE_DECODER_INIT_FAILED and ERROR_CODE_AUDIO_TRACK_INIT_FAILED"
+          status: "DONE"
+        - id: 5.4
+          description: "GREEN: Implement tunneling fallback in ExoPlayerPlaybackController.onPlayerError"
+          status: "DONE"
+        - id: 5.5
+          description: "RED: Add tests for fatal error emission, isBuffering, STATE_ENDED completion, and onTracksChanged"
+          status: "DONE"
+        - id: 5.6
+          description: "GREEN: Implement listener callbacks for errors, buffering, completion, tracks, and PlaybackDebugInfo"
+          status: "DONE"
+        - id: 5.7
+          description: "RED: Add 1s position polling and release cancellation test"
+          status: "DONE"
+        - id: 5.8
+          description: "GREEN: Implement 1s position/duration polling loop cancelled on release()"
+          status: "DONE"
+        - id: 5.9
+          description: "REFACTOR: Complete Media3 builder parity (DefaultRenderersFactory legacy TextRenderer, DefaultLoadControl, AudioAttributes, DefaultTrackSelector with AudioOffloadPreferences & AudioManager sessionId, ProgressiveMediaSource.Factory)"
+          status: "DONE"
+      approval:
+        granted: true
+        timestamp: "2026-12-31T18:48:03-05:00"
+        user_name: null
+    - phase: 6
+      name: "Wiring & Integration — di/PlaybackModule & PlaybackComposeActivity Relocation"
+      status: "COMPLETED"
+      tasks:
+        - id: 6.1
+          description: "Run :serenity-app:testDebugUnitTest baseline before wiring changes (372 passed, 7 skipped, 0 failed)"
+          status: "DONE"
+        - id: 6.2
+          description: "Update di/PlaybackModule.kt with Media3 factories, repositories, and non-singleton PlaybackController; confirmed installation in SerenityApplication"
+          status: "DONE"
+        - id: 6.3
+          description: "Relocate PlaybackComposeActivity to activity/playback/PlaybackComposeActivity.kt, update AndroidManifest.xml, VideoPlayerIntentUtils.java, and VideoPlayerIntentUtilsTest.kt, and delete ui/activity/PlaybackComposeActivity.kt"
+          status: "DONE"
+        - id: 6.4
+          description: "Delete unused ExoplayerVideoModule.java and remove EXOPLAYER_SCOPE from AppInjectionConstants.java"
+          status: "DONE"
+      approval:
+        granted: true
+        timestamp: "2026-12-31T18:52:51-05:00"
+        user_name: null
+    - phase: 7
+      name: "Documentation & Architecture Update"
+      status: "COMPLETED"
+      tasks:
+        - id: 7.1
+          description: "Update phase_manifest.yml with SPEC-002 artifacts and DI wiring notes"
+          status: "DONE"
+      approval:
+        granted: true
+        timestamp: "2026-12-31T18:53:46-05:00"
+        user_name: null
+    - phase: 8
+      name: "Final Verification & Coverage"
+      status: "COMPLETED"
+      tasks:
+        - id: 8.1
+          description: "spotlessApply skipped per user instruction"
+          status: "SKIPPED"
+        - id: 8.2
+          description: "Run :serenity-app:testDebugUnitTest :serenity-app:lintDebug :serenity-app:assembleDebug"
+          status: "DONE"
+        - id: 8.3
+          description: "Confirm JaCoCo coverage >= 80% on DataStorePlaybackPreferencesRepository.kt, VideoQueueRepositoryImpl.kt, and ExoPlayerPlaybackController.kt"
+          status: "DONE"
+      approval:
+        granted: true
+        timestamp: "2026-12-31T19:00:53-05:00"
+        user_name: null
+  discovery_log:
+    - phase: 1
+      notes: >
+        Verified SettingsRepository (@Singleton, @Inject constructor(context: Context)) in
+        us.nineworlds.serenity.core.repository exposes synchronous runBlocking APIs:
+        getString(key, defaultValue), setString(key, value), getBoolean(key, defaultValue),
+        setBoolean(key, value), getInt(key, defaultValue), setInt(key, value), contains(key), remove(key).
+        Verified DataSourceFactoryProvider (Provider<DataSource.Factory>) injects @ApplicationContext Context
+        and HttpDataSource.Factory, wrapping DefaultDataSourceFactory with CacheDataSource.Factory backed by
+        SerenityApplication.simpleCache.
+        Verified HttpDataSourceFactoryProvider (Provider<HttpDataSource.Factory>) injects OkHttpClient and
+        returns OkHttpDataSource.Factory(okHttpClient).setUserAgent("SerenityAndroid").
+        Confirmed serenity-app/src/test/kotlin/us/nineworlds/serenity/data/playback/ exists (containing
+        .gitkeep, PlaybackRepositoryImplTest.kt, Media3DeviceCodecCapabilityResolverTest.kt) and target test
+        files (DataStorePlaybackPreferencesRepositoryTest.kt, VideoQueueRepositoryImplTest.kt,
+        ExoPlayerPlaybackControllerTest.kt) do not exist.
+        Baseline :serenity-app:testDebugUnitTest passed with 356 passed, 7 skipped, 0 failed.
+    - phase: 2
+      notes: >
+        Completed RED->GREEN->REFACTOR tracer bullet for PlaybackPreferencesRepository and
+        DataStorePlaybackPreferencesRepository. Confirmed osd_display_time is stored as millisecond string
+        in preferences. DataStorePlaybackPreferencesRepositoryTest passes (1 passed, 0 failed).
+        PlaybackPreferencesRepository has zero android.*/androidx.* imports.
+    - phase: 3
+      notes: >
+        Implemented skipBackwardMs (skip_backward_time, default 10_000L), skipForwardMs (skip_forward_time,
+        default 30_000L), isAutomaticSubtitleSelectionEnabled (automatic_subtitle_selection, default false),
+        and preferredSubtitleLanguage (preferred_subtitle_language, default null, blank ignored).
+        Consolidated keys and defaults in private companion object. DataStorePlaybackPreferencesRepositoryTest
+        passes (6 passed, 0 failed).
+    - phase: 4
+      notes: >
+        Implemented pure-Kotlin VideoQueueRepository in domain/repository/ and VideoQueueRepositoryImpl
+        in data/playback/ injecting @param:ForVideoQueue LinkedList<VideoContentInfo>. Tracks currentVideo
+        and ArrayDeque playedHistory for pollNext(), previous() (with addFirst restoration and empty guard),
+        hasNext(), and hasPrevious(). VideoQueueRepositoryImplTest passes (3 passed, 0 failed).
+    - phase: 5
+      notes: >
+        Moved TrackOption to domain/model/TrackOption.kt with a compatibility typealias in PlaybackContract.kt
+        so domain/repository/PlaybackController.kt remains 100% pure Kotlin (zero android.*/androidx.* imports).
+        Implemented PlaybackDebugInfo, PlaybackController, PlaybackSurfaceHandle, Media3PlayerProvider, and
+        ExoPlayerPlaybackController with an internal ManagedMedia3Player factory seam for pure-JVM testing.
+        ExoPlayerPlaybackControllerTest passes (7 passed, 0 failed).
+    - phase: 6
+      notes: >
+        Wired PlaybackModule in APPLICATION_SCOPE (already installed in SerenityApplication.kt) binding
+        HttpDataSource.Factory, DataSource.Factory, TrackSelector, PlatformCodecCapabilities,
+        DeviceCodecCapabilityResolver, PlaybackRepository, PlaybackPreferencesRepository, VideoQueueRepository,
+        and non-singleton PlaybackController -> ExoPlayerPlaybackController.
+        Relocated PlaybackComposeActivity to activity/playback/PlaybackComposeActivity.kt using Toothpick
+        @Inject for ViewModelProvider.Factory, PlaybackController, and @ForVideoQueue LinkedList<VideoContentInfo>
+        (zero ServiceLocator, PreferenceManager, ExoPlayer, DataSource, or TrackSelector imports;
+        @file:Suppress("DataLayerInPresentation") bridges Media3PlayerProvider until SPEC-003/SPEC-004).
+        Updated AndroidManifest.xml, VideoPlayerIntentUtils.java, and VideoPlayerIntentUtilsTest.kt.
+        Deleted ui/activity/PlaybackComposeActivity.kt and ExoplayerVideoModule.java, and removed
+        EXOPLAYER_SCOPE from AppInjectionConstants.java.
+        Verified :serenity-app:testDebugUnitTest :serenity-app:assembleDebug (372 passed, 7 skipped, 0 failed).
+    - phase: 7
+      notes: >
+        Updated phase_manifest.yml to reflect SPEC-002 Phases 1-7 completion, artifacts
+        (domain/model/TrackOption.kt, domain/model/PlaybackDebugInfo.kt,
+        domain/repository/PlaybackController.kt, domain/repository/PlaybackPreferencesRepository.kt,
+        domain/repository/VideoQueueRepository.kt, data/playback/Media3PlayerProvider.kt,
+        data/playback/ExoPlayerPlaybackController.kt, data/playback/DataStorePlaybackPreferencesRepository.kt,
+        data/playback/VideoQueueRepositoryImpl.kt, di/PlaybackModule.kt,
+        activity/playback/PlaybackComposeActivity.kt), and DI wiring notes.
+    - phase: 8
+      notes: >
+        Skipped spotlessApply per user instruction.
+        Added ExoPlayerPlaybackControllerMedia3Test.kt (Robolectric) to cover the real Media3 builder path
+        (buildTrackSelector, buildRenderersFactory, buildDefaultMedia3Player, @Inject constructor).
+        Verified :serenity-app:jacocoTestReport :serenity-app:lintDebug :serenity-app:assembleDebug
+        (376 passed, 7 skipped, 0 failed; zero lint errors; APK assembled).
+        Verified JaCoCo coverage via check_coverage.py:
+        DataStorePlaybackPreferencesRepository.kt = 100.0% INSTRUCTION / 100.0% LINE / 100.0% BRANCH;
+        VideoQueueRepositoryImpl.kt = 97.6% INSTRUCTION / 100.0% LINE / 91.7% BRANCH;
+        ExoPlayerPlaybackController.kt = 92.7% INSTRUCTION / 95.6% LINE / 95.7% METHOD.

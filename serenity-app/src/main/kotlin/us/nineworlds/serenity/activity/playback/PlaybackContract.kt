@@ -10,7 +10,7 @@ import us.nineworlds.serenity.core.model.VideoContentInfo
  * strangling legacy `ExoplayerVideoActivity.kt` + `ExoplayerPresenter.kt` + `ExoplayerContract.kt`.
  */
 
-data class TrackOption(val id: String, val language: String = "", val label: String = "", val isSelected: Boolean = false, val groupIndex: Int = 0, val trackIndex: Int = 0)
+typealias TrackOption = us.nineworlds.serenity.domain.model.TrackOption
 
 sealed interface PlaybackState : MviViewState {
 

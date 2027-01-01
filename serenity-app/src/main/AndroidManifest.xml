@@ -126,7 +126,7 @@
             />
 
         <activity
-            android:name=".ui.activity.PlaybackComposeActivity"
+            android:name=".activity.playback.PlaybackComposeActivity"
             android:screenOrientation="sensorLandscape"
             android:theme="@style/Theme.AppCompat.NoActionBar.FullScreen" />
 
