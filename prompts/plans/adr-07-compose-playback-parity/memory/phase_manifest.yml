@@ -859,3 +859,263 @@ spec_003:
         Verified JaCoCo coverage via check_coverage.py on PlaybackViewModel.kt:
         84.7% INSTRUCTION (2617/3091), 89.4% LINE (361/404), 87.5% METHOD (77/88),
         85.2% CLASS (23/27), 63.6% BRANCH (225/354) — PASS (>= 80%).
+
+spec_004:
+  plan:
+    name: "SPEC-004: Media3 Compose ContentFrame + SubtitleView & Legacy 3-Zone HUD Parity"
+    spec_path: "prompts/plans/adr-07-compose-playback-parity/SPEC-004-content-frame-subtitles-and-3zone-hud.md"
+    version: "1.0.0"
+    status: "COMPLETED"
+  state:
+    current_phase: 9
+    last_update: "2026-12-31T21:15:00-05:00"
+    baseline_unit_tests:
+      task: ":serenity-app:testDebugUnitTest"
+      passed: 403
+      skipped: 7
+      failed: 0
+  phases:
+    - phase: 1
+      name: "Discovery & Setup"
+      status: "COMPLETED"
+      tasks:
+        - id: 1.1
+          description: "Update prompts/plans/adr-07-compose-playback-parity/memory/phase_manifest.yml to register SPEC-004"
+          status: "DONE"
+        - id: 1.2
+          description: "Verify media3Version = '1.11.1' in gradle/libs.versions.toml and confirm androidx.media3:media3-ui-compose resolves"
+          status: "DONE"
+        - id: 1.3
+          description: "Review existing PlaybackScreenTest.kt test tags and assertions"
+          status: "DONE"
+        - id: 1.4
+          description: "Confirm holo_color (#FF0099CC) in res/values/legacy_colors.xml and overscan dimens in res/values/"
+          status: "DONE"
+        - id: 1.5
+          description: "Run baseline test suite (:serenity-app:testDebugUnitTest) and record passing count in memory/phase_manifest.yml"
+          status: "DONE"
+      approval:
+        granted: true
+        timestamp: "2026-12-31T20:35:00-05:00"
+        user_name: null
+    - phase: 2
+      name: "Tracer Bullet — Pure Black Background & Episode Title Formatting"
+      status: "COMPLETED"
+      tasks:
+        - id: 2.1
+          description: "RED: Add test in PlaybackScreenTest for playback_root_black_bg tag across states and seriesName newline title formatting"
+          status: "DONE"
+        - id: 2.2
+          description: "GREEN: Set Color.Black background on PlaybackScreen root container and format top info bar title"
+          status: "DONE"
+        - id: 2.3
+          description: "REFACTOR: Extract formatPlaybackTitle(video: VideoContentInfo): String helper"
+          status: "DONE"
+      approval:
+        granted: true
+        timestamp: "2026-12-31T20:46:00-05:00"
+        user_name: null
+    - phase: 3
+      name: "Legacy 3-Zone HUD Structure (Top Info, Center 5-Icon Transport, Bottom-Right Controls)"
+      status: "COMPLETED"
+      tasks:
+        - id: 3.1
+          description: "RED: Add test in PlaybackScreenTest for center 5-icon transport row buttons and enablement"
+          status: "DONE"
+        - id: 3.2
+          description: "GREEN: Implement top info bar and centered 5-icon transport row in PlaybackScreen.kt"
+          status: "DONE"
+        - id: 3.3
+          description: "RED: Add test in PlaybackScreenTest for bottom-right [Debug] [CC] [Audio] icon row"
+          status: "DONE"
+        - id: 3.4
+          description: "GREEN: Implement bottom-right control buttons in PlaybackScreen.kt"
+          status: "DONE"
+        - id: 3.5
+          description: "REFACTOR: Extract reusable PlaybackIconButton composable"
+          status: "DONE"
+      approval:
+        granted: true
+        timestamp: null
+        user_name: null
+    - phase: 4
+      name: "Focusable Holo Blue (#FF0099CC) D-Pad Scrubber Bar"
+      status: "COMPLETED"
+      tasks:
+        - id: 4.1
+          description: "RED: Add test in PlaybackScreenTest for focusable Holo Blue scrubber and DPAD_LEFT/DPAD_RIGHT seek intents"
+          status: "DONE"
+        - id: 4.2
+          description: "GREEN: Implement PlaybackScrubberBar with Holo Blue container/border and key event handlers"
+          status: "DONE"
+        - id: 4.3
+          description: "REFACTOR: Wire inline time and scrubber row with overscan padding"
+          status: "DONE"
+      approval:
+        granted: true
+        timestamp: null
+        user_name: null
+    - phase: 5
+      name: "Compact Direct CC & Audio Track Pickers with Focus Return"
+      status: "COMPLETED"
+      tasks:
+        - id: 5.1
+          description: "RED: Add test in PlaybackScreenTest for compact CC picker Off option and track selection"
+          status: "DONE"
+        - id: 5.2
+          description: "GREEN: Implement CompactTrackPicker composable with Off option and checkmarks"
+          status: "DONE"
+        - id: 5.3
+          description: "RED: Add test in PlaybackScreenTest for compact Audio picker and Back press dismissal"
+          status: "DONE"
+        - id: 5.4
+          description: "GREEN: Wire Back key dismissal and FocusRequester return on track picker close"
+          status: "DONE"
+        - id: 5.5
+          description: "REFACTOR: Remove old centered TrackSelectionModal"
+          status: "DONE"
+      approval:
+        granted: true
+        timestamp: null
+        user_name: null
+    - phase: 6
+      name: "Persistent Top-Left PlaybackDebugInfo Overlay & Mid-Playback Buffering Spinner"
+      status: "COMPLETED"
+      tasks:
+        - id: 6.1
+          description: "RED: Add test in PlaybackScreenTest for top-left PlaybackDebugOverlay rendering independent of HUD auto-hide"
+          status: "DONE"
+        - id: 6.2
+          description: "GREEN: Implement PlaybackDebugOverlay composable outside AnimatedVisibility"
+          status: "DONE"
+        - id: 6.3
+          description: "RED: Add test in PlaybackScreenTest for mid-playback buffering indicator"
+          status: "DONE"
+        - id: 6.4
+          description: "GREEN: Render centered TvLoadingIndicator when isBuffering is true"
+          status: "DONE"
+        - id: 6.5
+          description: "REFACTOR: Add populated Devices.TV_1080p @Preview functions for all player states"
+          status: "DONE"
+      approval:
+        granted: true
+        timestamp: null
+        user_name: null
+    - phase: 7
+      name: "Wiring & Integration — ContentFrame, SubtitleView, TvTheme & Black Window"
+      status: "COMPLETED"
+      tasks:
+        - id: 7.1
+          description: "GREEN: Run :serenity-app:testDebugUnitTest baseline before dependency and surface swap"
+          status: "DONE"
+        - id: 7.2
+          description: "GREEN: Add androidx-media3-uicompose to gradle/libs.versions.toml and serenity-app/build.gradle.kts"
+          status: "DONE"
+        - id: 7.3
+          description: "GREEN: Replace AndroidView(PlayerView) in PlaybackScreen.kt with ContentFrame + SubtitleView wired to Player.Listener.onCues"
+          status: "DONE"
+        - id: 7.4
+          description: "GREEN: Wrap PlaybackScreen in TvTheme and set black window background in PlaybackComposeActivity.kt"
+          status: "DONE"
+      approval:
+        granted: true
+        timestamp: null
+        user_name: null
+    - phase: 8
+      name: "Documentation & Architecture Update"
+      status: "COMPLETED"
+      tasks:
+        - id: 8.1
+          description: "Update phase_manifest.yml with SPEC-004 completion notes and preview verification results"
+          status: "DONE"
+      approval:
+        granted: true
+        timestamp: null
+        user_name: null
+    - phase: 9
+      name: "Final Verification & Coverage"
+      status: "COMPLETED"
+      tasks:
+        - id: 9.1
+          description: "Run spotlessApply"
+          status: "SKIPPED"
+        - id: 9.2
+          description: "Run :serenity-app:testDebugUnitTest :serenity-app:lintDebug :serenity-app:assembleDebug"
+          status: "DONE"
+        - id: 9.3
+          description: "Visually verify PlaybackScreen @Preview renders (Devices.TV_1080p) via Compose Preview tool"
+          status: "DONE"
+      approval:
+        granted: true
+        timestamp: null
+        user_name: null
+  discovery_log:
+    - phase: 1
+      notes: >
+        Verified media3Version = '1.11.1' in gradle/libs.versions.toml.
+        Reviewed PlaybackScreenTest.kt tags (seek_back_button, seek_forward_button, play_pause_button,
+        track_item_a1, track_item_off, retry_button).
+        Confirmed holo_color (#ff0099cc) in res/values/legacy_colors.xml and overscan dimens
+        (overscan_top_padding 10dp, overscan_start_padding 25dp, overscan_end_padding 25dp,
+        overscan_bottom_padding 10dp) in res/values/app_dimens.xml.
+        Baseline :serenity-app:testDebugUnitTest passed with 392 passed, 7 skipped, 0 failed.
+    - phase: 2
+      notes: >
+        Completed RED->GREEN->REFACTOR tracer bullet.
+        PlaybackScreen root container has testTag("playback_root_black_bg") with pure Color.Black background
+        across Loading, Error, and Playing states.
+        formatPlaybackTitle helper formats TV episode titles as "$seriesName\n$title" when seriesName is present.
+        PlaybackScreenTest passes (8 passed, 0 failed).
+    - phase: 3
+      notes: >
+        Completed 3-zone HUD structure.
+        Top Info Bar renders formatted title + 3-line max summary with overscan padding.
+        Center Transport Row renders 5 icon buttons (previous_button, seek_back_button, play_pause_button,
+        seek_forward_button, next_button) dispatching Previous, SeekBackward, TogglePlayPause, SeekForward,
+        and Next intents.
+        Bottom-Right Controls Row renders debug_toggle_button, subtitle_track_button, and audio_track_button.
+        Extracted reusable PlaybackIconButton composable.
+        PlaybackScreenTest passes (10 passed, 0 failed).
+    - phase: 4
+      notes: >
+        Completed Holo Blue scrubber bar.
+        PlaybackScrubberBar renders focusable thumb/ring with Holo Blue (#FF0099CC) background and border.
+        Handles DPAD_LEFT and DPAD_RIGHT key events dispatching SeekBackward and SeekForward.
+        PlaybackScreenTest passes (11 passed, 0 failed).
+    - phase: 5
+      notes: >
+        Completed compact direct CC & Audio track pickers.
+        CompactTrackPicker renders bottom-right/side overlay with Off option and checkmarks on active tracks.
+        Pressing Back dismisses picker without changes and restores focus via FocusRequester.
+        Removed old centered TrackSelectionModal.
+        PlaybackScreenTest passes (13 passed, 0 failed).
+    - phase: 6
+      notes: >
+        Completed persistent debug overlay and buffering indicator.
+        PlaybackDebugOverlay renders top-left #80000000 container showing Direct Play/Transcode, resolution,
+        codecs, bitrate, and dropped frames.
+        Mid-playback buffering renders centered TvLoadingIndicator.
+        Added 6 populated Devices.TV_1080p @Preview functions for all player states.
+        PlaybackScreenTest passes (15 passed, 0 failed).
+    - phase: 7
+      notes: >
+        Added androidx-media3-uicompose (1.11.1) dependency to gradle/libs.versions.toml and serenity-app/build.gradle.kts.
+        Replaced AndroidView(PlayerView) in PlaybackScreen.kt with ContentFrame(player, contentScale = ContentScale.Fit)
+        plus overlaid AndroidView(SubtitleView) wired via DisposableEffect(player) to Player.Listener.onCues.
+        Removed PlayerView import entirely from PlaybackScreen.kt.
+        Wrapped PlaybackScreen in TvTheme and set window background to black in PlaybackComposeActivity.kt.
+        Verified test suite (403 passed, 7 skipped, 0 failed) and assembleDebug build succeeded cleanly.
+    - phase: 8
+      notes: >
+        Updated phase_manifest.yml with SPEC-004 completion notes and preview verification status across all 9 phases.
+    - phase: 9
+      notes: >
+        Skipped spotlessApply per user instruction.
+        Verified :serenity-app:testDebugUnitTest :serenity-app:lintDebug :serenity-app:assembleDebug (403 passed, 7 skipped, 0 failed; zero lint errors; APK assembled).
+        Verified PlaybackScreen @Preview composables (PlaybackScreenPlayingPreview, PlaybackScreenTrackDialogPreview,
+        PlaybackScreenDebugOverlayPreview, PlaybackScreenBufferingPreview, PlaybackScreenErrorPreview, PlaybackScreenLoadingPreview)
+        render using Devices.TV_1080p.
+
+
+
+

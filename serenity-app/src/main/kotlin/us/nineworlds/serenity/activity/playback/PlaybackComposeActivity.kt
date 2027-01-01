@@ -3,6 +3,7 @@
 package us.nineworlds.serenity.activity.playback
 
 import android.content.Intent
+import android.graphics.drawable.ColorDrawable
 import android.os.Bundle
 import android.view.KeyEvent
 import android.view.WindowManager
@@ -20,6 +21,7 @@ import kotlinx.coroutines.flow.onEach
 import toothpick.Toothpick
 import us.nineworlds.serenity.common.annotations.InjectionConstants
 import us.nineworlds.serenity.data.playback.Media3PlayerProvider
+import us.nineworlds.serenity.ui.theme.TvTheme
 
 /**
  * Compose host for PlaybackScreen relocated to `activity/playback/` (SPEC-002 Phase 6 / SPEC-003 Phase 7).
@@ -41,6 +43,8 @@ class PlaybackComposeActivity : ComponentActivity() {
         observeEffects()
         registerBackPressHandler()
 
+        window.setBackgroundDrawable(ColorDrawable(android.graphics.Color.BLACK))
+
         if (savedInstanceState == null) {
             viewModel.startFromQueue(autoResume = autoResume)
         }
@@ -49,11 +53,13 @@ class PlaybackComposeActivity : ComponentActivity() {
             val state = viewModel.state.collectAsState()
             val playerProvider = viewModel.surfaceHandle as? Media3PlayerProvider
             val player = playerProvider?.player?.collectAsState()?.value
-            PlaybackScreen(
-                state = state.value,
-                onIntent = viewModel::processIntent,
-                player = player
-            )
+            TvTheme {
+                PlaybackScreen(
+                    state = state.value,
+                    onIntent = viewModel::processIntent,
+                    player = player
+                )
+            }
         }
     }
 
