@@ -26,9 +26,8 @@ import us.nineworlds.serenity.common.mvi.StateDelegateImpl
  * supplies the [MviPresenter] surface.
  */
 @InjectConstructor
-class TvManualServerSettingsViewModel(
-    private val preferencesRepository: PreferencesRepository
-) : ViewModel(),
+class TvManualServerSettingsViewModel(private val preferencesRepository: PreferencesRepository) :
+    ViewModel(),
     MviPresenter<TvManualServerSettingsIntent, TvManualServerSettingsState, TvManualServerSettingsEffect>,
     StateDelegate<TvManualServerSettingsState, TvManualServerSettingsEffect> by StateDelegateImpl(TvManualServerSettingsState.Loading) {
 

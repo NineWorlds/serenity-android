@@ -7,8 +7,8 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.ComposeView
 import androidx.constraintlayout.widget.ConstraintLayout
-import us.nineworlds.serenity.activity.tvclock.TvClockScreen
 import us.nineworlds.serenity.activity.tvclock.TvClockIntent
+import us.nineworlds.serenity.activity.tvclock.TvClockScreen
 import us.nineworlds.serenity.activity.tvclock.TvClockViewModel
 
 /**

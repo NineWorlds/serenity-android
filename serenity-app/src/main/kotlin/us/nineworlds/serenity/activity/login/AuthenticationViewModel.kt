@@ -22,9 +22,8 @@ import us.nineworlds.serenity.core.repository.LoginRepository
  * supplies the [MviPresenter] surface.
  */
 @InjectConstructor
-class AuthenticationViewModel(
-    private val repository: LoginRepository
-) : ViewModel(),
+class AuthenticationViewModel(private val repository: LoginRepository) :
+    ViewModel(),
     MviPresenter<AuthenticationIntent, AuthenticationState, AuthenticationEffect>,
     StateDelegate<AuthenticationState, AuthenticationEffect> by StateDelegateImpl(AuthenticationState.Loading) {
 
@@ -93,6 +92,5 @@ class AuthenticationViewModel(
         }
     }
 
-    fun createUserImageUrl(user: SerenityUser, width: Int = 150, height: Int = 150): String =
-        repository.createUserImageUrl(user, width, height)
+    fun createUserImageUrl(user: SerenityUser, width: Int = 150, height: Int = 150): String = repository.createUserImageUrl(user, width, height)
 }

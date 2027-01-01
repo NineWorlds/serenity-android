@@ -6,8 +6,8 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.ComposeView
 import androidx.constraintlayout.widget.ConstraintLayout
-import us.nineworlds.serenity.activity.statusoverlay.StatusOverlayScreen
 import us.nineworlds.serenity.activity.statusoverlay.StatusOverlayIntent
+import us.nineworlds.serenity.activity.statusoverlay.StatusOverlayScreen
 import us.nineworlds.serenity.activity.statusoverlay.StatusOverlayViewModel
 import us.nineworlds.serenity.core.model.VideoContentInfo
 

@@ -15,7 +15,8 @@ import us.nineworlds.serenity.common.mvi.StateDelegateImpl
  * supplies the [MviPresenter] surface.
  */
 @InjectConstructor
-class PasswordDialogViewModel : ViewModel(),
+class PasswordDialogViewModel :
+    ViewModel(),
     MviPresenter<PasswordDialogIntent, PasswordDialogState, PasswordDialogEffect>,
     StateDelegate<PasswordDialogState, PasswordDialogEffect> by StateDelegateImpl(PasswordDialogState(input = "")) {
 

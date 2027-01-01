@@ -21,12 +21,12 @@ import us.nineworlds.serenity.activity.login.AuthenticationEffect
 import us.nineworlds.serenity.activity.login.AuthenticationIntent
 import us.nineworlds.serenity.activity.login.AuthenticationScreen
 import us.nineworlds.serenity.activity.login.AuthenticationViewModel
-import us.nineworlds.serenity.common.Server
-import us.nineworlds.serenity.common.annotations.InjectionConstants
-import us.nineworlds.serenity.common.rest.SerenityUser
 import us.nineworlds.serenity.activity.passworddialog.PasswordDialogIntent
 import us.nineworlds.serenity.activity.passworddialog.PasswordDialogViewModel
 import us.nineworlds.serenity.activity.passworddialog.PasswordInputDialog
+import us.nineworlds.serenity.common.Server
+import us.nineworlds.serenity.common.annotations.InjectionConstants
+import us.nineworlds.serenity.common.rest.SerenityUser
 
 /**
  * Compose host for the authentication slice (SPEC-005 Phase 2).

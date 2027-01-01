@@ -29,9 +29,7 @@ import us.nineworlds.serenity.common.domain.repository.PreferencesRepository
  * over the same file.
  */
 @Singleton
-class DataStorePreferencesRepository @Inject constructor(
-    private val dataStore: DataStore<Preferences>,
-) : PreferencesRepository {
+class DataStorePreferencesRepository @Inject constructor(private val dataStore: DataStore<Preferences>) : PreferencesRepository {
 
     private val _serverConnectionState: MutableStateFlow<ServerConnectionState> =
         MutableStateFlow(ServerConnectionState.None)
@@ -63,6 +61,7 @@ class DataStorePreferencesRepository @Inject constructor(
                     prefs[KEY_PORT_PREF] = state.connection.port
                 }
             }
+
             ServerConnectionState.None -> {
                 dataStore.edit { prefs ->
                     prefs.remove(KEY_CLIENT_PREF)

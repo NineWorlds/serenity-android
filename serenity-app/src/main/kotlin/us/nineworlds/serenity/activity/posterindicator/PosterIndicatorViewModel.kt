@@ -21,7 +21,8 @@ import us.nineworlds.serenity.core.model.VideoContentInfo
  * supplies the [MviPresenter] surface.
  */
 @InjectConstructor
-class PosterIndicatorViewModel : ViewModel(),
+class PosterIndicatorViewModel :
+    ViewModel(),
     MviPresenter<PosterIndicatorIntent, PosterIndicatorState, PosterIndicatorEffect>,
     StateDelegate<PosterIndicatorState, PosterIndicatorEffect> by StateDelegateImpl(PosterIndicatorState.Hidden) {
 

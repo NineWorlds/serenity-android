@@ -16,9 +16,8 @@ import us.nineworlds.serenity.core.repository.SettingsRepository
  * supplies the [MviPresenter] surface.
  */
 @InjectConstructor
-class OverscanViewModel(
-    private val settingsRepository: SettingsRepository
-) : ViewModel(),
+class OverscanViewModel(private val settingsRepository: SettingsRepository) :
+    ViewModel(),
     MviPresenter<OverscanIntent, OverscanState, OverscanEffect>,
     StateDelegate<OverscanState, OverscanEffect> by StateDelegateImpl(
         OverscanState(

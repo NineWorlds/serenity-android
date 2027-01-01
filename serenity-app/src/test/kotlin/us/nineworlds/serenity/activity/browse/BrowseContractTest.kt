@@ -441,7 +441,7 @@ class BrowseContractTest {
             CategoryInfo().apply { category = "Comedy" },
             CategoryInfo().apply { category = "recentlyAdded" },
             CategoryInfo().apply { category = "Action" },
-            CategoryInfo().apply { category = "ondeck" },
+            CategoryInfo().apply { category = "ondeck" }
         )
         val item = video("movie-1")
 

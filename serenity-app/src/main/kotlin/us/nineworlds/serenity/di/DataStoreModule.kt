@@ -2,9 +2,9 @@ package us.nineworlds.serenity.di
 
 import android.content.Context
 import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.SharedPreferencesMigration
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
-import androidx.datastore.preferences.SharedPreferencesMigration
 import androidx.datastore.preferences.preferencesDataStoreFile
 import javax.inject.Singleton
 import toothpick.config.Module
@@ -33,12 +33,11 @@ class DataStoreModule(context: Context) : Module() {
      * removing the keys from SharedPreferences afterwards.
      */
     class DataStoreProvider(private val context: Context) : javax.inject.Provider<DataStore<Preferences>> {
-        override fun get(): DataStore<Preferences> =
-            PreferenceDataStoreFactory.create(
-                produceFile = { context.preferencesDataStoreFile("server_connection") },
-                migrations = listOf(
-                    SharedPreferencesMigration(context, "${context.packageName}_preferences")
-                )
+        override fun get(): DataStore<Preferences> = PreferenceDataStoreFactory.create(
+            produceFile = { context.preferencesDataStoreFile("server_connection") },
+            migrations = listOf(
+                SharedPreferencesMigration(context, "${context.packageName}_preferences")
             )
+        )
     }
 }

@@ -1,0 +1,256 @@
+# ADR Requirements Manifest
+# Source: prompts/plans/adr/ADR-20261230-07-compose-playback-feature-parity.md
+# Generated: 2026-12-31 by .agents/skills/adr-to-specs/scripts/extract_adr_requirements.py
+#
+# Each entry MUST have:
+#   id:          unique identifier (R-NNN)
+#   section:     ADR section reference
+#   description: human-readable requirement statement
+#   keywords:    list of specific token strings — at least ONE must appear verbatim
+#                in at least ONE spec file for the requirement to be considered covered.
+#
+# Run:  python3 .agents/skills/adr-to-specs/scripts/verify_adr_coverage.py \
+#         prompts/plans/adr-07-compose-playback-parity/memory/adr_requirements.yml \
+#         prompts/plans/adr-07-compose-playback-parity/SPEC-*.md
+
+plan:
+  name: "adr-07-compose-playback-parity"
+  adr: "prompts/plans/adr/ADR-20261230-07-compose-playback-feature-parity.md"
+  extracted_by: .agents/skills/adr-to-specs/scripts/extract_adr_requirements.py
+  extraction_date: "2026-12-31"
+
+requirements:
+
+  # ── Context ──────────────────────────────────────────────────────────────────
+
+  - id: R-001
+    section: "Context"
+    category: "BEHAVIORAL_INVARIANT"
+    description: "was purged. However, PlaybackComposeActivity was never created and"
+    keywords:
+      - "PlaybackComposeActivity"
+    context: "behavior"
+
+  - id: R-002
+    section: "Context"
+    category: "NAMING"
+    description: "PlaybackComposeActivity lives in ui/activity/ instead of activity/playback/, pulls"
+    keywords:
+      - "PlaybackComposeActivity"
+      - "ui/activity/"
+      - "activity/playback/"
+
+  - id: R-003
+    section: "Context"
+    category: "NAMING"
+    description: "directly instead of using the DataStore-backed preferences layer (SettingsRepository /"
+    keywords:
+      - "DataStore"
+      - "SettingsRepository"
+
+  - id: R-004
+    section: "Context"
+    category: "NAMING"
+    description: "PlaybackComposeActivity blindly plays video.directPlayUrl instead of checking device"
+    keywords:
+      - "PlaybackComposeActivity"
+      - "video.directPlayUrl"
+
+  - id: R-005
+    section: "Context"
+    category: "NAMING"
+    description: "quirk database), and only inspected one primary video.audioCodec string instead of"
+    keywords:
+      - "video.audioCodec"
+
+  - id: R-006
+    section: "Context"
+    category: "NAMING"
+    description: "list (AC3, E_AC3, TRUEHD, DTS, AAC) instead of ranking by what the connected device/AVR"
+    keywords:
+      - "AC3, E_AC3, TRUEHD, DTS, AAC"
+
+  - id: R-007
+    section: "Context"
+    category: "NAMING"
+    description: "PlaybackScreen uses AndroidView(PlayerView) instead of Media3 Compose ContentFrame"
+    keywords:
+      - "PlaybackScreen"
+      - "AndroidView(PlayerView)"
+      - "Media3"
+      - "Compose"
+
+  - id: R-008
+    section: "Context"
+    category: "NAMING"
+    description: "Progress bar uses Color.Red instead of Holo Blue (#FF0099CC) and is not D-pad"
+    keywords:
+      - "Progress"
+      - "Color.Red"
+
+  - id: R-009
+    section: "Context"
+    category: "NAMING"
+    description: "Layout uses bottom pill buttons + a heavy centered modal instead of the legacy 3-zone"
+    keywords:
+      - "Layout"
+
+  - id: R-010
+    section: "Context"
+    category: "NAMING"
+    description: "initialPosition == 0L) silently resumes from video.resumeOffset instead of starting at"
+    keywords:
+      - "initialPosition == 0L"
+      - "video.resumeOffset"
+
+  # ── Analysis Findings ──────────────────────────────────────────────────────────────────
+
+  - id: R-011
+    section: "Analysis Findings"
+    category: "NAMING"
+    description: "Signals | Non-UI Media3 construction in Activity; PlaybackComposeActivity outside activity/playback/; PlaybackRepository outside domain//data/; direct ServiceLo"
+    keywords:
+      - "Signals"
+      - "Media3"
+      - "Activity"
+      - "PlaybackComposeActivity"
+
+  # ── Extractions (prioritized) ──────────────────────────────────────────────────────────────────
+
+  - id: R-012
+    section: "Extractions (prioritized)"
+    category: "BEHAVIORAL_INVARIANT"
+    description: "6 | VideoDetailsScreen Hero Media Format & Content Rating Badges + Codec Check Consolidation | UI / Details | P2 | Reuses DeviceCodecCapabilityResolver and lega"
+    keywords:
+      - "VideoDetailsScreen"
+      - "DeviceCodecCapabilityResolver"
+      - "@DrawableRes"
+      - "AbstractVideoContentInfo"
+      - "Media"
+    context: "behavior"
+
+  # ── §1 ──────────────────────────────────────────────────────────────────
+
+  - id: R-013
+    section: "§1"
+    category: "BEHAVIORAL_INVARIANT"
+    description: "Returns StreamSource(url, isTranscoding) — prefers Direct Play whenever the video codec"
+    keywords:
+      - "StreamSource(url, isTranscoding)"
+      - "Returns"
+      - "StreamSource"
+      - "Direct"
+    context: "behavior"
+
+  # ── §2 ──────────────────────────────────────────────────────────────────
+
+  - id: R-014
+    section: "§2"
+    category: "BEHAVIORAL_INVARIANT"
+    description: "Keep VideoDetailsScreen's direct Play (autoResume = false) and Resume"
+    keywords:
+      - "VideoDetailsScreen"
+      - "autoResume = false"
+      - "Resume"
+    context: "behavior"
+
+  - id: R-015
+    section: "§2"
+    category: "BEHAVIORAL_INVARIANT"
+    description: "always starts at 0L rather than silently falling back to video.resumeOffset, while"
+    keywords:
+      - "video.resumeOffset"
+    context: "behavior"
+
+  - id: R-016
+    section: "§2"
+    category: "NAMING"
+    description: "(autoResume = true) buttons instead of a clumsy blocking Resume/Restart dialog in"
+    keywords:
+      - "autoResume = true"
+      - "Resume"
+      - "Restart"
+
+  # ── §3 ──────────────────────────────────────────────────────────────────
+
+  - id: R-017
+    section: "§3"
+    category: "BEHAVIORAL_INVARIANT"
+    description: "VideoQueueRepository for the next item; if present, resolve stream URL and play it;"
+    keywords:
+      - "VideoQueueRepository"
+    context: "behavior"
+
+  # ── §4 ──────────────────────────────────────────────────────────────────
+
+  - id: R-018
+    section: "§4"
+    category: "BEHAVIORAL_INVARIANT"
+    description: "Selecting a track (or \"Off\") applies it immediately, closes the picker, returns D-pad"
+    keywords:
+      - "\"Off\""
+      - "Selecting"
+    context: "behavior"
+
+  - id: R-019
+    section: "§4"
+    category: "BEHAVIORAL_INVARIANT"
+    description: "Pressing Back dismisses the picker without changes and returns focus to the triggering button."
+    keywords:
+      - "Pressing"
+    context: "behavior"
+
+  # ── Mandatory Skills & Skill Consideration ──────────────────────────────────────────────────────────────────
+
+  - id: R-020
+    section: "Mandatory Skills & Skill Consideration"
+    category: "DI_SCOPE"
+    description: "TestScope DI scope defined"
+    keywords:
+      - "TestScope"
+      - "annotation class TestScope"
+
+  # ── Consequences ──────────────────────────────────────────────────────────────────
+
+  - id: R-021
+    section: "Consequences"
+    category: "BEHAVIORAL_INVARIANT"
+    description: "onStop() release + onStart() re-prepare must guard against duplicate startPlaying"
+    keywords:
+      - "onStop()"
+      - "onStart()"
+      - "startPlaying"
+    context: "behavior"
+
+  # ── Alternatives Considered ──────────────────────────────────────────────────────────────────
+
+  - id: R-022
+    section: "Alternatives Considered"
+    category: "BEHAVIORAL_INVARIANT"
+    description: "Keep AndroidView(PlayerView) with useController = true and restore exo_player_control_view.xml"
+    keywords:
+      - "AndroidView(PlayerView)"
+      - "useController = true"
+      - "exo_player_control_view.xml"
+    context: "behavior"
+    require_all: true
+
+  - id: R-023
+    section: "Alternatives Considered"
+    category: "BEHAVIORAL_INVARIANT"
+    description: "Keep static preferredAudioMimeTypes and legacy MediaCodecInfoUtil — rejected: misses"
+    keywords:
+      - "preferredAudioMimeTypes"
+      - "MediaCodecInfoUtil"
+    context: "behavior"
+
+  # ── Testing Strategy ──────────────────────────────────────────────────────────────────
+
+  - id: R-024
+    section: "Testing Strategy"
+    category: "BEHAVIORAL_INVARIANT"
+    description: "Audio picker + focus return on select/Back, persistent top-left PlaybackDebugInfo overlay"
+    keywords:
+      - "PlaybackDebugInfo"
+      - "Audio"
+    context: "behavior"

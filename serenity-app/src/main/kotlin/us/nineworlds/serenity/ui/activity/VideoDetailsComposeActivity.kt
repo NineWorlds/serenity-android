@@ -11,11 +11,11 @@ import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import toothpick.Toothpick
-import us.nineworlds.serenity.common.annotations.InjectionConstants
 import us.nineworlds.serenity.activity.videodetails.VideoDetailsEffect
 import us.nineworlds.serenity.activity.videodetails.VideoDetailsIntent
 import us.nineworlds.serenity.activity.videodetails.VideoDetailsScreen
 import us.nineworlds.serenity.activity.videodetails.VideoDetailsViewModel
+import us.nineworlds.serenity.common.annotations.InjectionConstants
 
 /**
  * Compose host for VideoDetailsScreen (SPEC-004 Phase 2).

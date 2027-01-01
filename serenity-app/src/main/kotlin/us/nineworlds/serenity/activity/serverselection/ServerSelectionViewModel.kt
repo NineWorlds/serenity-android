@@ -32,10 +32,8 @@ import us.nineworlds.serenity.common.repository.Result
  * supplies the [MviPresenter] surface.
  */
 @InjectConstructor
-class ServerSelectionViewModel(
-    private val serverRepository: ServerRepository,
-    private val preferencesRepository: PreferencesRepository
-) : ViewModel(),
+class ServerSelectionViewModel(private val serverRepository: ServerRepository, private val preferencesRepository: PreferencesRepository) :
+    ViewModel(),
     MviPresenter<ServerSelectionIntent, ServerSelectionState, ServerSelectionEffect>,
     StateDelegate<ServerSelectionState, ServerSelectionEffect> by StateDelegateImpl(ServerSelectionState.Loading) {
 
@@ -54,8 +52,7 @@ class ServerSelectionViewModel(
     }
 
     /** Exposes the saved connection for the host's fast-path navigation. */
-    fun savedConnection(): ServerConnection? =
-        (preferencesRepository.serverConnectionState.value as? ServerConnectionState.Connected)?.connection
+    fun savedConnection(): ServerConnection? = (preferencesRepository.serverConnectionState.value as? ServerConnectionState.Connected)?.connection
 
     override fun processIntent(intent: ServerSelectionIntent) {
         when (intent) {

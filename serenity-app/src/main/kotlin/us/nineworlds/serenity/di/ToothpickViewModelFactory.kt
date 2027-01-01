@@ -21,6 +21,5 @@ class ToothpickViewModelFactory(
     }
 ) : ViewModelProvider.Factory {
 
-    override fun <T : ViewModel> create(modelClass: Class<T>): T =
-        scopeProvider().getInstance(modelClass)
+    override fun <T : ViewModel> create(modelClass: Class<T>): T = scopeProvider().getInstance(modelClass)
 }

@@ -21,9 +21,8 @@ import us.nineworlds.serenity.core.repository.SettingsRepository
  * supplies the [MviPresenter] surface.
  */
 @InjectConstructor
-class TvSettingsViewModel(
-    private val settingsRepository: SettingsRepository
-) : ViewModel(),
+class TvSettingsViewModel(private val settingsRepository: SettingsRepository) :
+    ViewModel(),
     MviPresenter<TvSettingsIntent, TvSettingsState, TvSettingsEffect>,
     StateDelegate<TvSettingsState, TvSettingsEffect> by StateDelegateImpl(TvSettingsState.Loading) {
 

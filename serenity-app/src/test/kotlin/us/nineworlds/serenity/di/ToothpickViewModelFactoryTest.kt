@@ -23,9 +23,7 @@ class ToothpickViewModelFactoryTest {
 
     internal class FakeDependencyImpl(override val label: String) : FakeDependency
 
-    internal class SampleViewModel @Inject constructor(
-        val dependency: FakeDependency
-    ) : ViewModel()
+    internal class SampleViewModel @Inject constructor(val dependency: FakeDependency) : ViewModel()
 
     internal class SampleHost {
         @Inject

@@ -27,9 +27,8 @@ import us.nineworlds.serenity.core.repository.CategoryRepository
  * supplies the [MviPresenter] surface.
  */
 @InjectConstructor
-class BrowseViewModel(
-    private val categoryRepository: CategoryRepository
-) : ViewModel(),
+class BrowseViewModel(private val categoryRepository: CategoryRepository) :
+    ViewModel(),
     MviPresenter<BrowseIntent, BrowseState, BrowseEffect>,
     StateDelegate<BrowseState, BrowseEffect> by StateDelegateImpl(BrowseState.Loading) {
 
@@ -202,10 +201,7 @@ class BrowseViewModel(
         }
     }
 
-    private fun updateRow(
-        categoryId: String,
-        transform: (BrowseCategoryRow) -> BrowseCategoryRow
-    ) {
+    private fun updateRow(categoryId: String, transform: (BrowseCategoryRow) -> BrowseCategoryRow) {
         updateState {
             val content = currentState as? BrowseState.Content ?: return@updateState currentState
             content.copy(
@@ -216,11 +212,7 @@ class BrowseViewModel(
         }
     }
 
-    private fun publishLoadedRows(
-        menuItem: MenuItem,
-        categories: List<CategoryInfo>,
-        rows: List<BrowseCategoryRow>
-    ) {
+    private fun publishLoadedRows(menuItem: MenuItem, categories: List<CategoryInfo>, rows: List<BrowseCategoryRow>) {
         val firstItem = rows.firstOrNull { it.items.isNotEmpty() }?.items?.firstOrNull()
         updateState {
             val c = currentState as? BrowseState.Content
@@ -254,13 +246,12 @@ class BrowseViewModel(
         }
     }
 
-    private fun categorySortPriority(categoryKey: String?): Int =
-        when (categoryKey?.lowercase()) {
-            "ondeck" -> 0
-            "recentlyadded" -> 1
-            "all" -> 2
-            else -> 3
-        }
+    private fun categorySortPriority(categoryKey: String?): Int = when (categoryKey?.lowercase()) {
+        "ondeck" -> 0
+        "recentlyadded" -> 1
+        "all" -> 2
+        else -> 3
+    }
 
     private companion object {
         const val SEARCH_TYPE = "search"

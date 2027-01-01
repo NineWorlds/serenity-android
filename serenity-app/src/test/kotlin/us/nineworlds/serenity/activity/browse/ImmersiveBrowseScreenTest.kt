@@ -40,11 +40,11 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import us.nineworlds.serenity.R
+import us.nineworlds.serenity.activity.tvclock.TvClockState
 import us.nineworlds.serenity.common.rest.Types
 import us.nineworlds.serenity.core.menus.MenuItem
 import us.nineworlds.serenity.core.model.CategoryInfo
 import us.nineworlds.serenity.core.model.VideoContentInfo
-import us.nineworlds.serenity.activity.tvclock.TvClockState
 
 /**
  * Task 3.4 — Robolectric Compose UI test for ImmersiveBrowseScreen (SPEC-003 Phase 3).
@@ -330,8 +330,8 @@ class ImmersiveBrowseScreenTest {
             BrowseState.Content(
                 menuItems = listOf(movies),
                 selectedMenuItem = movies,
-                isLoadingRows = true,
-            ),
+                isLoadingRows = true
+            )
         )
 
         composeTestRule.setContent {
@@ -340,7 +340,7 @@ class ImmersiveBrowseScreenTest {
                 onSelectMenuItem = {},
                 onFocusItem = {},
                 onSelectItem = {},
-                onRetry = {},
+                onRetry = {}
             )
         }
         composeTestRule.waitForIdle()
@@ -354,7 +354,7 @@ class ImmersiveBrowseScreenTest {
             categories = listOf(categoryInfo),
             rows = listOf(BrowseCategoryRow(category = categoryInfo, items = listOf(movieItem))),
             focusedItem = movieItem,
-            isLoadingRows = false,
+            isLoadingRows = false
         )
         composeTestRule.waitForIdle()
 
@@ -396,11 +396,11 @@ class ImmersiveBrowseScreenTest {
                         category = allCategory,
                         items = items,
                         hasMore = true,
-                        isLoadingMore = false,
-                    ),
+                        isLoadingMore = false
+                    )
                 ),
-                focusedItem = items.first(),
-            ),
+                focusedItem = items.first()
+            )
         )
 
         composeTestRule.setContent {
@@ -410,7 +410,7 @@ class ImmersiveBrowseScreenTest {
                 onFocusItem = {},
                 onSelectItem = {},
                 onRetry = {},
-                onLoadMoreCategory = { loadMoreRequests.add(it) },
+                onLoadMoreCategory = { loadMoreRequests.add(it) }
             )
         }
         composeTestRule.waitForIdle()
@@ -422,8 +422,8 @@ class ImmersiveBrowseScreenTest {
 
         state = state.copy(
             rows = listOf(
-                state.rows.first().copy(isLoadingMore = true),
-            ),
+                state.rows.first().copy(isLoadingMore = true)
+            )
         )
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithTag("category_row_all").performScrollToIndex(10)

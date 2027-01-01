@@ -101,10 +101,7 @@ class CleanArchitectureDetector :
         }
     }
 
-    private fun checkServiceLocatorRepositoryInUiLayer(
-        context: JavaContext,
-        node: UQualifiedReferenceExpression
-    ) {
+    private fun checkServiceLocatorRepositoryInUiLayer(context: JavaContext, node: UQualifiedReferenceExpression) {
         val packageName = context.uastFile?.packageName ?: return
         val fileName = context.file.name
         if (!isUiLayerFile(packageName, fileName)) return
@@ -163,10 +160,7 @@ class CleanArchitectureDetector :
         }
     }
 
-    private fun checkServiceLocatorApiClientInPresentation(
-        context: JavaContext,
-        node: UQualifiedReferenceExpression
-    ) {
+    private fun checkServiceLocatorApiClientInPresentation(context: JavaContext, node: UQualifiedReferenceExpression) {
         val packageName = context.uastFile?.packageName ?: return
         val fileName = context.file.name
         if (!isPresentationLayerFile(packageName, fileName)) return
@@ -377,24 +371,18 @@ class CleanArchitectureDetector :
             "RepositoryImpl"
         )
 
-        private fun isSerenityPackage(packageName: String): Boolean =
-            packageName == ROOT_PACKAGE || packageName.startsWith("$ROOT_PACKAGE.")
+        private fun isSerenityPackage(packageName: String): Boolean = packageName == ROOT_PACKAGE || packageName.startsWith("$ROOT_PACKAGE.")
 
-        private fun isActivityPackage(packageName: String): Boolean =
-            packageName.startsWith(ACTIVITY_PACKAGE_PREFIX) &&
-                packageName.length > ACTIVITY_PACKAGE_PREFIX.length
+        private fun isActivityPackage(packageName: String): Boolean = packageName.startsWith(ACTIVITY_PACKAGE_PREFIX) &&
+            packageName.length > ACTIVITY_PACKAGE_PREFIX.length
 
-        private fun isUiPackage(packageName: String): Boolean =
-            packageName == UI_PACKAGE || packageName.startsWith("$UI_PACKAGE.")
+        private fun isUiPackage(packageName: String): Boolean = packageName == UI_PACKAGE || packageName.startsWith("$UI_PACKAGE.")
 
-        private fun baseFileName(fileName: String): String =
-            fileName.substringBeforeLast('.')
+        private fun baseFileName(fileName: String): String = fileName.substringBeforeLast('.')
 
-        private fun isServiceLocatorFile(fileName: String): Boolean =
-            baseFileName(fileName) == SERVICE_LOCATOR_NAME
+        private fun isServiceLocatorFile(fileName: String): Boolean = baseFileName(fileName) == SERVICE_LOCATOR_NAME
 
-        private fun isRepositorySymbolName(name: String): Boolean =
-            name.endsWith("Repository") || name.endsWith("RepositoryImpl")
+        private fun isRepositorySymbolName(name: String): Boolean = name.endsWith("Repository") || name.endsWith("RepositoryImpl")
 
         internal fun isViewModelOrPresenterFile(packageName: String, fileName: String): Boolean {
             if (!isSerenityPackage(packageName)) return false
@@ -418,10 +406,7 @@ class CleanArchitectureDetector :
             return false
         }
 
-        private fun hasInjectAnnotation(
-            annotations: List<org.jetbrains.uast.UAnnotation>,
-            sourceText: String = ""
-        ): Boolean = annotations.any { ann ->
+        private fun hasInjectAnnotation(annotations: List<org.jetbrains.uast.UAnnotation>, sourceText: String = ""): Boolean = annotations.any { ann ->
             val fq = ann.qualifiedName
             val anchor = ann.uastAnchor?.name
             fq == JAVAX_INJECT_FQN ||
@@ -429,10 +414,7 @@ class CleanArchitectureDetector :
                 anchor == "Inject"
         } || INJECT_ANNOTATION_REGEX.containsMatchIn(sourceText)
 
-        private fun hasInjectConstructorAnnotation(
-            annotations: List<org.jetbrains.uast.UAnnotation>,
-            sourceText: String = ""
-        ): Boolean = annotations.any { ann ->
+        private fun hasInjectConstructorAnnotation(annotations: List<org.jetbrains.uast.UAnnotation>, sourceText: String = ""): Boolean = annotations.any { ann ->
             val fq = ann.qualifiedName
             val anchor = ann.uastAnchor?.name
             fq == TOOTHPICK_INJECT_CONSTRUCTOR_FQN ||

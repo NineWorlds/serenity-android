@@ -10,8 +10,8 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import us.nineworlds.serenity.ui.views.posterindicator.PosterIndicatorFrameLayout
 import us.nineworlds.serenity.core.model.VideoContentInfo
+import us.nineworlds.serenity.ui.views.posterindicator.PosterIndicatorFrameLayout
 
 /**
  * SPEC-002 Task 3.3 (Phase 3) — Robolectric inflation tests for the View-interop

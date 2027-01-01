@@ -38,21 +38,22 @@ import us.nineworlds.serenity.di.DataStoreModule
 @RunWith(RobolectricTestRunner::class)
 class SerenityModuleBindingTest {
 
-  @After
-  fun tearDown() {
-    Toothpick.reset()
-  }
+    @After
+    fun tearDown() {
+        Toothpick.reset()
+    }
 
-  @Test
-  fun `PreferencesRepository binding resolves to DataStore implementation`() {
-    val scope = Toothpick.openScope("SerenityModuleBindingTest")
-    scope.installModules(
-        AndroidModule(ApplicationProvider.getApplicationContext<Application>()),
-        SerenityModule(),
-        DataStoreModule(ApplicationProvider.getApplicationContext()))
+    @Test
+    fun `PreferencesRepository binding resolves to DataStore implementation`() {
+        val scope = Toothpick.openScope("SerenityModuleBindingTest")
+        scope.installModules(
+            AndroidModule(ApplicationProvider.getApplicationContext<Application>()),
+            SerenityModule(),
+            DataStoreModule(ApplicationProvider.getApplicationContext())
+        )
 
-    val repository = scope.getInstance(PreferencesRepository::class.java)
+        val repository = scope.getInstance(PreferencesRepository::class.java)
 
-    assertThat(repository).isInstanceOf(DataStorePreferencesRepository::class.java)
-  }
+        assertThat(repository).isInstanceOf(DataStorePreferencesRepository::class.java)
+    }
 }

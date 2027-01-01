@@ -23,11 +23,11 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import toothpick.Toothpick
 import us.nineworlds.serenity.AndroidTV
-import us.nineworlds.serenity.common.annotations.InjectionConstants
 import us.nineworlds.serenity.activity.tvsettings.TvManualServerSettingsEffect
 import us.nineworlds.serenity.activity.tvsettings.TvManualServerSettingsIntent
 import us.nineworlds.serenity.activity.tvsettings.TvManualServerSettingsScreen
 import us.nineworlds.serenity.activity.tvsettings.TvManualServerSettingsViewModel
+import us.nineworlds.serenity.common.annotations.InjectionConstants
 import us.nineworlds.serenity.common.domain.model.ClientType
 import us.nineworlds.serenity.common.domain.model.ServerConnection
 import us.nineworlds.serenity.common.domain.model.ServerConnectionState

@@ -20,7 +20,8 @@ import us.nineworlds.serenity.common.mvi.StateDelegateImpl
  * supplies the [MviPresenter] surface.
  */
 @InjectConstructor
-class TvClockViewModel : ViewModel(),
+class TvClockViewModel :
+    ViewModel(),
     MviPresenter<TvClockIntent, TvClockState, TvClockEffect>,
     StateDelegate<TvClockState, TvClockEffect> by StateDelegateImpl(TvClockState.Hidden) {
 

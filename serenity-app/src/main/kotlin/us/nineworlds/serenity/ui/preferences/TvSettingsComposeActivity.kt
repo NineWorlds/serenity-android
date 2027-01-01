@@ -11,7 +11,6 @@ import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import toothpick.Toothpick
-import us.nineworlds.serenity.common.annotations.InjectionConstants
 import us.nineworlds.serenity.activity.tvsettings.TvManualServerSettingsEffect
 import us.nineworlds.serenity.activity.tvsettings.TvManualServerSettingsIntent
 import us.nineworlds.serenity.activity.tvsettings.TvManualServerSettingsScreen
@@ -20,6 +19,7 @@ import us.nineworlds.serenity.activity.tvsettings.TvSettingsEffect
 import us.nineworlds.serenity.activity.tvsettings.TvSettingsIntent
 import us.nineworlds.serenity.activity.tvsettings.TvSettingsScreen
 import us.nineworlds.serenity.activity.tvsettings.TvSettingsViewModel
+import us.nineworlds.serenity.common.annotations.InjectionConstants
 
 /**
  * Compose host for the TV settings slice (SPEC-002 Phase 6).

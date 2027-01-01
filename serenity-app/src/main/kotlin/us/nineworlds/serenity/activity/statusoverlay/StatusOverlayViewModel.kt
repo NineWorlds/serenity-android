@@ -28,7 +28,8 @@ import us.nineworlds.serenity.core.model.VideoContentInfo
  * supplies the [MviPresenter] surface.
  */
 @InjectConstructor
-class StatusOverlayViewModel : ViewModel(),
+class StatusOverlayViewModel :
+    ViewModel(),
     MviPresenter<StatusOverlayIntent, StatusOverlayState, StatusOverlayEffect>,
     StateDelegate<StatusOverlayState, StatusOverlayEffect> by StateDelegateImpl(StatusOverlayState.Idle) {
 

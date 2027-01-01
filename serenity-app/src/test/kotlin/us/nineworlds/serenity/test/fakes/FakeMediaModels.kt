@@ -1,16 +1,16 @@
 package us.nineworlds.serenity.test.fakes
 
 import us.nineworlds.serenity.common.media.model.ICountry
-import us.nineworlds.serenity.common.media.model.IDirectory
 import us.nineworlds.serenity.common.media.model.IDirector
+import us.nineworlds.serenity.common.media.model.IDirectory
 import us.nineworlds.serenity.common.media.model.IGenre
 import us.nineworlds.serenity.common.media.model.ILocation
 import us.nineworlds.serenity.common.media.model.IMedia
 import us.nineworlds.serenity.common.media.model.IMediaContainer
+import us.nineworlds.serenity.common.media.model.IRole
 import us.nineworlds.serenity.common.media.model.ITrack
 import us.nineworlds.serenity.common.media.model.IVideo
 import us.nineworlds.serenity.common.media.model.IWriter
-import us.nineworlds.serenity.common.media.model.IRole
 
 /**
  * Plain-data fakes for the media wire models used by repository/ViewModel contract
@@ -29,7 +29,7 @@ class FakeMediaContainer(
     mediaTagVersion: Long = 0L,
     directories: MutableList<IDirectory> = mutableListOf(),
     videos: MutableList<IVideo> = mutableListOf(),
-    art: String? = null,
+    art: String? = null
 ) : IMediaContainer {
 
     @JvmField
@@ -206,7 +206,7 @@ class FakeVideo(
     seriesName: String? = null,
     studio: String? = null,
     tagLine: String? = null,
-    directPlayUrl: String? = null,
+    directPlayUrl: String? = null
 ) : IVideo {
 
     @JvmField
@@ -519,7 +519,7 @@ class FakeDirectory(
     year: String? = null,
     contentRating: String? = null,
     studio: String? = null,
-    art: String? = null,
+    art: String? = null
 ) : IDirectory {
 
     @JvmField

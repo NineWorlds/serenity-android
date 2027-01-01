@@ -20,18 +20,18 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import toothpick.Toothpick
+import us.nineworlds.serenity.activity.browse.BrowseEffect
+import us.nineworlds.serenity.activity.browse.BrowseIntent
+import us.nineworlds.serenity.activity.browse.BrowseViewModel
+import us.nineworlds.serenity.activity.browse.ImmersiveBrowseScreen
+import us.nineworlds.serenity.activity.tvclock.TvClockIntent
+import us.nineworlds.serenity.activity.tvclock.TvClockViewModel
 import us.nineworlds.serenity.common.annotations.InjectionConstants
 import us.nineworlds.serenity.common.rest.Types
 import us.nineworlds.serenity.ui.activity.AuthenticationComposeActivity
 import us.nineworlds.serenity.ui.activity.SearchComposeActivity
 import us.nineworlds.serenity.ui.activity.VideoDetailsComposeActivity
-import us.nineworlds.serenity.activity.browse.BrowseEffect
-import us.nineworlds.serenity.activity.browse.BrowseIntent
-import us.nineworlds.serenity.activity.browse.BrowseViewModel
-import us.nineworlds.serenity.activity.browse.ImmersiveBrowseScreen
 import us.nineworlds.serenity.ui.preferences.TvSettingsComposeActivity
-import us.nineworlds.serenity.activity.tvclock.TvClockIntent
-import us.nineworlds.serenity.activity.tvclock.TvClockViewModel
 
 open class MainActivity : ComponentActivity() {
 

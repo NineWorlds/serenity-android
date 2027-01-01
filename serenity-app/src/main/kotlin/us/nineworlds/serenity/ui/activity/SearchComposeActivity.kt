@@ -4,20 +4,20 @@ import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
-import androidx.activity.viewModels
 import androidx.activity.compose.setContent
+import androidx.activity.viewModels
 import androidx.compose.runtime.collectAsState
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import toothpick.Toothpick
-import us.nineworlds.serenity.common.annotations.InjectionConstants
-import us.nineworlds.serenity.common.rest.Types
 import us.nineworlds.serenity.activity.search.SearchEffect
 import us.nineworlds.serenity.activity.search.SearchIntent
 import us.nineworlds.serenity.activity.search.SearchScreen
 import us.nineworlds.serenity.activity.search.SearchViewModel
+import us.nineworlds.serenity.common.annotations.InjectionConstants
+import us.nineworlds.serenity.common.rest.Types
 
 /**
  * Compose host for the search slice (SPEC-003 Phase 2).

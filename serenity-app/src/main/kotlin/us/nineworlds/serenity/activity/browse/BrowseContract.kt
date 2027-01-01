@@ -13,12 +13,7 @@ import us.nineworlds.serenity.core.model.VideoContentInfo
  * `MainMenuFragment.kt` + `MainMenuPresenter.kt`.
  */
 
-data class BrowseCategoryRow(
-    val category: CategoryInfo,
-    val items: List<VideoContentInfo> = emptyList(),
-    val hasMore: Boolean = false,
-    val isLoadingMore: Boolean = false
-)
+data class BrowseCategoryRow(val category: CategoryInfo, val items: List<VideoContentInfo> = emptyList(), val hasMore: Boolean = false, val isLoadingMore: Boolean = false)
 
 sealed interface BrowseState : MviViewState {
 

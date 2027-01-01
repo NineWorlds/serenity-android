@@ -8,7 +8,6 @@ import us.nineworlds.serenity.common.repository.Result
 import us.nineworlds.serenity.common.rest.SerenityClient
 import us.nineworlds.serenity.common.rest.SerenityUser
 
-
 @InjectConstructor
 class LoginRepository(private val client: SerenityClient) {
 
@@ -35,6 +34,5 @@ class LoginRepository(private val client: SerenityClient) {
         client.updateBaseUrl("http://${server.ipAddress}:$port/")
     }
 
-    fun createUserImageUrl(user: SerenityUser, width: Int, height: Int): String =
-        client.createUserImageUrl(user, width, height)
+    fun createUserImageUrl(user: SerenityUser, width: Int, height: Int): String = client.createUserImageUrl(user, width, height)
 }

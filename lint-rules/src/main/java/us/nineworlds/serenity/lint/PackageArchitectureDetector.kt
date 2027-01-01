@@ -186,8 +186,10 @@ class PackageArchitectureDetector :
             hasTvMaterial3 && hasMobileMaterial3 ->
                 "File '${context.file.name}' mixes '$TV_MATERIAL3_PREFIX*' and '$COMPOSE_MATERIAL3_PREFIX*': " +
                     "use separate platform packages as the seam instead (ADR-20261228-01)."
+
             hasTvMaterial3 && (isUiCommonPackage(packageName) || isMobileActivitySubpackage(packageName)) ->
                 "Package '$packageName' must not import '$TV_MATERIAL3_PREFIX*' (ADR-20261228-01)."
+
             else -> null
         }
         if (message != null) {
@@ -253,32 +255,26 @@ class PackageArchitectureDetector :
 
         private fun isDataPackage(packageName: String): Boolean = packageName == DATA_PACKAGE || packageName.startsWith("$DATA_PACKAGE.")
 
-        private fun isCoreRepositoryPackage(packageName: String): Boolean =
-            packageName == CORE_REPOSITORY_PACKAGE || packageName.startsWith("$CORE_REPOSITORY_PACKAGE.")
+        private fun isCoreRepositoryPackage(packageName: String): Boolean = packageName == CORE_REPOSITORY_PACKAGE || packageName.startsWith("$CORE_REPOSITORY_PACKAGE.")
 
-        private fun isValidRepositoryPackage(packageName: String): Boolean =
-            packageName == DOMAIN_REPOSITORY_PACKAGE ||
-                packageName.startsWith("$DOMAIN_REPOSITORY_PACKAGE.") ||
-                packageName == DATA_PACKAGE ||
-                packageName.startsWith("$DATA_PACKAGE.") ||
-                packageName == COMMON_DOMAIN_REPOSITORY_PACKAGE ||
-                packageName.startsWith("$COMMON_DOMAIN_REPOSITORY_PACKAGE.")
+        private fun isValidRepositoryPackage(packageName: String): Boolean = packageName == DOMAIN_REPOSITORY_PACKAGE ||
+            packageName.startsWith("$DOMAIN_REPOSITORY_PACKAGE.") ||
+            packageName == DATA_PACKAGE ||
+            packageName.startsWith("$DATA_PACKAGE.") ||
+            packageName == COMMON_DOMAIN_REPOSITORY_PACKAGE ||
+            packageName.startsWith("$COMMON_DOMAIN_REPOSITORY_PACKAGE.")
 
         private fun isValidActivityFeaturePackage(packageName: String): Boolean = packageName.startsWith(ACTIVITY_PACKAGE_PREFIX) &&
             packageName.length > ACTIVITY_PACKAGE_PREFIX.length
 
-        private fun isPromotedUiBucket(packageName: String): Boolean =
-            PROMOTED_UI_BUCKETS.any { bucket -> packageName == bucket || packageName.startsWith("$bucket.") }
+        private fun isPromotedUiBucket(packageName: String): Boolean = PROMOTED_UI_BUCKETS.any { bucket -> packageName == bucket || packageName.startsWith("$bucket.") }
 
-        private fun isDiPackage(packageName: String): Boolean =
-            packageName == DI_PACKAGE || packageName.startsWith("$DI_PACKAGE.")
+        private fun isDiPackage(packageName: String): Boolean = packageName == DI_PACKAGE || packageName.startsWith("$DI_PACKAGE.")
 
-        private fun isUiCommonPackage(packageName: String): Boolean =
-            packageName == UI_COMMON_PACKAGE || packageName.startsWith("$UI_COMMON_PACKAGE.")
+        private fun isUiCommonPackage(packageName: String): Boolean = packageName == UI_COMMON_PACKAGE || packageName.startsWith("$UI_COMMON_PACKAGE.")
 
-        private fun isMobileActivitySubpackage(packageName: String): Boolean =
-            packageName.startsWith(ACTIVITY_PACKAGE_PREFIX) &&
-                packageName.removePrefix(ACTIVITY_PACKAGE_PREFIX).split('.').contains("mobile")
+        private fun isMobileActivitySubpackage(packageName: String): Boolean = packageName.startsWith(ACTIVITY_PACKAGE_PREFIX) &&
+            packageName.removePrefix(ACTIVITY_PACKAGE_PREFIX).split('.').contains("mobile")
 
         val ISSUE_DOMAIN_PACKAGE_PURITY = Issue.create(
             id = "DomainPackagePurity",

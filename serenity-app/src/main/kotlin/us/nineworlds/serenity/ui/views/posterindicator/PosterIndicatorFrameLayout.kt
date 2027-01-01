@@ -6,8 +6,8 @@ import android.widget.FrameLayout
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.ComposeView
-import us.nineworlds.serenity.activity.posterindicator.PosterIndicatorScreen
 import us.nineworlds.serenity.activity.posterindicator.PosterIndicatorIntent
+import us.nineworlds.serenity.activity.posterindicator.PosterIndicatorScreen
 import us.nineworlds.serenity.activity.posterindicator.PosterIndicatorViewModel
 import us.nineworlds.serenity.core.model.VideoContentInfo
 

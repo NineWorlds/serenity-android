@@ -24,9 +24,8 @@ import us.nineworlds.serenity.core.repository.VideoRepository
  * supplies the [MviPresenter] surface.
  */
 @InjectConstructor
-class VideoDetailsViewModel(
-    private val videoRepository: VideoRepository
-) : ViewModel(),
+class VideoDetailsViewModel(private val videoRepository: VideoRepository) :
+    ViewModel(),
     MviPresenter<VideoDetailsIntent, VideoDetailsState, VideoDetailsEffect>,
     StateDelegate<VideoDetailsState, VideoDetailsEffect> by StateDelegateImpl(VideoDetailsState.Loading) {
 

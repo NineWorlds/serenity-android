@@ -24,6 +24,7 @@ class PreferencesRepositoryImpl : PreferencesRepository {
                 val resolvedPort = state.connection.port.ifBlank { state.connection.clientType.defaultPort }
                 ServerConnectionState.Connected(state.connection.copy(port = resolvedPort))
             }
+
             ServerConnectionState.None -> state
         }
         _serverConnectionState.update { resolved }

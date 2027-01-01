@@ -32,9 +32,8 @@ import us.nineworlds.serenity.core.repository.SearchRepository
  */
 @OptIn(FlowPreview::class)
 @InjectConstructor
-class SearchViewModel(
-    private val searchRepository: SearchRepository
-) : ViewModel(),
+class SearchViewModel(private val searchRepository: SearchRepository) :
+    ViewModel(),
     MviPresenter<SearchIntent, SearchState, SearchEffect>,
     StateDelegate<SearchState, SearchEffect> by StateDelegateImpl(SearchState.Idle) {
 
