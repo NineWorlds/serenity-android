@@ -3,6 +3,7 @@ package us.nineworlds.serenity.emby.server.api
 import android.content.SharedPreferences
 import androidx.test.core.app.ApplicationProvider
 import assertk.assertThat
+import assertk.assertions.contains
 import assertk.assertions.isEqualTo
 import assertk.assertions.isNotEmpty
 import assertk.assertions.isNotNull
@@ -245,6 +246,15 @@ class EmbyAPIClientTest {
         } finally {
             client.updateBaseUrl(originalBaseUrl)
         }
+    }
+
+    @Test
+    fun createTranscodeUrlFallsBackToActiveAccessTokenWhenTokenParamIsNull() {
+        client.accessToken = "active-session-token"
+
+        val url = client.createTranscodeUrl("13478", 0)
+
+        assertThat(url).contains("X-Emby-Token=active-session-token")
     }
 
     private fun authenticate(): AuthenticationResult {

@@ -144,6 +144,31 @@ class DataStorePreferencesRepositoryTest {
         }
     }
 
+    @Test
+    fun `migrates legacy server_client underscore key with server and serverport`() = runTest(UnconfinedTestDispatcher()) {
+        val prefs = context.getSharedPreferences("${context.packageName}_preferences", Context.MODE_PRIVATE)
+        prefs.edit()
+            .putString("server_client", "Emby")
+            .putString("server", "192.168.68.97")
+            .putString("serverport", "8096")
+            .commit()
+
+        val repository = DataStorePreferencesRepository(newDataStore(backgroundScope))
+
+        repository.serverConnectionState.test {
+            assertThat(awaitItem()).isEqualTo(
+                ServerConnectionState.Connected(
+                    ServerConnection(
+                        clientType = ClientType.Emby,
+                        ipAddress = "192.168.68.97",
+                        port = "8096"
+                    )
+                )
+            )
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
     private fun newDataStore(scope: CoroutineScope) = PreferenceDataStoreFactory.create(
         scope = scope,
         produceFile = { context.preferencesDataStoreFile("server_connection") },

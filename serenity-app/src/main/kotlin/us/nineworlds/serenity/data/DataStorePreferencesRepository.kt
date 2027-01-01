@@ -65,6 +65,7 @@ class DataStorePreferencesRepository @Inject constructor(private val dataStore: 
             ServerConnectionState.None -> {
                 dataStore.edit { prefs ->
                     prefs.remove(KEY_CLIENT_PREF)
+                    prefs.remove(KEY_LEGACY_CLIENT_PREF)
                     prefs.remove(KEY_IP_PREF)
                     prefs.remove(KEY_PORT_PREF)
                 }
@@ -76,12 +77,12 @@ class DataStorePreferencesRepository @Inject constructor(private val dataStore: 
     private suspend fun readConnectionState(): ServerConnectionState {
         val prefs = dataStore.data.first()
 
-        val clientName = prefs[KEY_CLIENT_PREF] ?: return ServerConnectionState.None
+        val ip = prefs[KEY_IP_PREF].orEmpty()
+        if (ip.isBlank()) return ServerConnectionState.None
+        val clientName = prefs[KEY_CLIENT_PREF] ?: prefs[KEY_LEGACY_CLIENT_PREF]
         val clientType = ClientType.entries.firstOrNull {
             it.name.equals(clientName, ignoreCase = true)
         } ?: return ServerConnectionState.None
-        val ip = prefs[KEY_IP_PREF].orEmpty()
-        if (ip.isBlank()) return ServerConnectionState.None
         val port = prefs[KEY_PORT_PREF].orEmpty().ifBlank { clientType.defaultPort }
 
         return ServerConnectionState.Connected(
@@ -95,6 +96,7 @@ class DataStorePreferencesRepository @Inject constructor(private val dataStore: 
 
     private companion object {
         val KEY_CLIENT_PREF = stringPreferencesKey("serverclient")
+        val KEY_LEGACY_CLIENT_PREF = stringPreferencesKey("server_client")
         val KEY_IP_PREF = stringPreferencesKey("server")
         val KEY_PORT_PREF = stringPreferencesKey("serverport")
     }

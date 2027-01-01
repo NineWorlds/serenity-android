@@ -17,11 +17,15 @@
  */
 package us.nineworlds.serenity.injection.modules;
 
+import android.content.Context;
 import java.util.LinkedList;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import javax.inject.Inject;
+import javax.inject.Provider;
 import okhttp3.OkHttpClient;
 import toothpick.config.Module;
+import us.nineworlds.serenity.android.injection.ApplicationContext;
 import us.nineworlds.serenity.common.Server;
 import us.nineworlds.serenity.common.domain.repository.PreferencesRepository;
 import us.nineworlds.serenity.common.domain.repository.ServerRepository;
@@ -52,8 +56,18 @@ public class SerenityModule extends Module {
         .providesSingleton();
     bind(OkHttpClient.class).toInstance(new OkHttpClient.Builder().build());
     bind(Logger.class).toInstance(new TimberLogger());
-    bind(ServerRepository.class)
-        .toInstance(new ServerRepositoryImpl(new EmbyServerDiscoveryAdapter(mediaServers)));
+    bind(ServerRepository.class).toProvider(ServerRepositoryProvider.class).providesSingleton();
     bind(PreferencesRepository.class).to(DataStorePreferencesRepository.class).singleton();
+  }
+
+  public static class ServerRepositoryProvider implements Provider<ServerRepository> {
+    @Inject @ApplicationContext Context applicationContext;
+    @Inject @ForMediaServers Map<String, Server> mediaServers;
+
+    @Override
+    public ServerRepository get() {
+      return new ServerRepositoryImpl(
+          new EmbyServerDiscoveryAdapter(mediaServers, applicationContext));
+    }
   }
 }

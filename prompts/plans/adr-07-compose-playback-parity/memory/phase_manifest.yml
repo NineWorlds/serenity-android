@@ -1116,6 +1116,262 @@ spec_004:
         PlaybackScreenDebugOverlayPreview, PlaybackScreenBufferingPreview, PlaybackScreenErrorPreview, PlaybackScreenLoadingPreview)
         render using Devices.TV_1080p.
 
+spec_005:
+  plan:
+    name: "SPEC-005: VideoDetailsScreen Hero Media Format, Content Rating Badges & Resume Timestamp"
+    spec_path: "prompts/plans/adr-07-compose-playback-parity/SPEC-005-video-details-hero-badges-and-resume.md"
+    version: "1.0.0"
+    status: "COMPLETED"
+  state:
+    current_phase: 8
+    last_update: "2027-01-01T01:15:00-05:00"
+    baseline_unit_tests:
+      task: ":serenity-app:testDebugUnitTest"
+      passed: 403
+      skipped: 7
+      failed: 0
+  phases:
+    - phase: 1
+      name: "Discovery & Setup"
+      status: "COMPLETED"
+      tasks:
+        - id: 1.1
+          description: "Update prompts/plans/adr-07-compose-playback-parity/memory/phase_manifest.yml to register SPEC-005"
+          status: "DONE"
+        - id: 1.2
+          description: "Verify DeviceCodecCapabilityResolver is bound in Toothpick DI (from SPEC-001) and AbstractVideoContentInfo codec consolidation is complete"
+          status: "DONE"
+        - id: 1.3
+          description: "Confirm test package directory serenity-app/src/test/kotlin/us/nineworlds/serenity/activity/videodetails/ exists"
+          status: "DONE"
+        - id: 1.4
+          description: "Confirm MediaBadgeDrawableMapperTest.kt does not yet exist"
+          status: "DONE"
+        - id: 1.5
+          description: "Run baseline test suite (:serenity-app:testDebugUnitTest) and record passing count in memory/phase_manifest.yml"
+          status: "DONE"
+      approval:
+        granted: true
+        timestamp: null
+        user_name: null
+    - phase: 2
+      name: "Tracer Bullet — MediaBadgeInfo Model in VideoDetailsContract"
+      status: "COMPLETED"
+      tasks:
+        - id: 2.1
+          description: "RED — Add test in VideoDetailsContractTest for mediaBadges"
+          status: "DONE"
+        - id: 2.2
+          description: "GREEN — Add data class MediaBadgeInfo and val mediaBadges: MediaBadgeInfo? = null to VideoDetailsContract.kt"
+          status: "DONE"
+        - id: 2.3
+          description: "REFACTOR — Ensure MediaBadgeInfo uses immutable val properties with zero Android imports"
+          status: "DONE"
+      approval:
+        granted: true
+        timestamp: null
+        user_name: null
+    - phase: 3
+      name: "Device-Aware MediaBadgeInfo Computation in VideoDetailsViewModel"
+      status: "COMPLETED"
+      tasks:
+        - id: 3.1
+          description: "RED — Add movie load MediaBadgeInfo test in VideoDetailsContractTest"
+          status: "DONE"
+        - id: 3.2
+          description: "GREEN — Inject DeviceCodecCapabilityResolver into VideoDetailsViewModel and compute mediaBadges on movie load"
+          status: "DONE"
+        - id: 3.3
+          description: "RED — Add FocusEpisode MediaBadgeInfo test in VideoDetailsContractTest"
+          status: "DONE"
+        - id: 3.4
+          description: "GREEN — Recompute mediaBadges on FocusEpisode in VideoDetailsViewModel"
+          status: "DONE"
+        - id: 3.5
+          description: "REFACTOR — Extract buildMediaBadges helper in VideoDetailsViewModel"
+          status: "DONE"
+      approval:
+        granted: true
+        timestamp: null
+        user_name: null
+    - phase: 4
+      name: "Compose @DrawableRes Mapper (MediaBadgeDrawableMapper)"
+      status: "COMPLETED"
+      tasks:
+        - id: 4.1
+          description: "RED — Create MediaBadgeDrawableMapperTest verifying contentRatingDrawable"
+          status: "DONE"
+        - id: 4.2
+          description: "GREEN — Create MediaBadgeDrawableMapper implementing contentRatingDrawable"
+          status: "DONE"
+        - id: 4.3
+          description: "RED — Add codec, resolution, channel, aspect ratio & null fallback tests"
+          status: "DONE"
+        - id: 4.4
+          description: "GREEN — Implement audioCodecDrawable, audioChannelsDrawable, videoCodecDrawable, resolutionDrawable, aspectRatioDrawable"
+          status: "DONE"
+        - id: 4.5
+          description: "REFACTOR — Normalize all input strings case-insensitively and trim whitespace"
+          status: "DONE"
+      approval:
+        granted: true
+        timestamp: null
+        user_name: null
+    - phase: 5
+      name: "MediaInfographicBadgeRow in VideoDetailsScreen Hero"
+      status: "COMPLETED"
+      tasks:
+        - id: 5.1
+          description: "RED — Add test in VideoDetailsScreenTest for mediaBadges hero row and HEVC pill fallback"
+          status: "DONE"
+        - id: 5.2
+          description: "GREEN — Implement MediaInfographicBadgeRow and MediaPillBadge in VideoDetailsScreen.kt rendering @DrawableRes icons and modern pill fallbacks"
+          status: "DONE"
+        - id: 5.3
+          description: "REFACTOR — Decompose badge row into clean composable functions and verify null mediaBadges gracefully hides hero row"
+          status: "DONE"
+      approval:
+        granted: true
+        timestamp: "2027-01-01T00:30:00-05:00"
+        user_name: null
+    - phase: 6
+      name: "Formatted Resume Timestamp (Resume (<time>) & Focused Episode Resume Indicator)"
+      status: "COMPLETED"
+      tasks:
+        - id: 6.1
+          description: "RED — Add test in VideoDetailsScreenTest for Resume button timestamp formatting"
+          status: "DONE"
+        - id: 6.2
+          description: "GREEN — Format content.resumePosition on Resume button as Resume (<time>) in VideoDetailsScreen.kt"
+          status: "DONE"
+        - id: 6.3
+          description: "RED — Add test in VideoDetailsScreenTest for focused episode Resume at <time> text"
+          status: "DONE"
+        - id: 6.4
+          description: "GREEN — Render Resume at <time> in focused episode hero section in VideoDetailsScreen.kt"
+          status: "DONE"
+        - id: 6.5
+          description: "REFACTOR — Share formatResumeTime(ms: Long) with named time constants and add unit tests"
+          status: "DONE"
+      approval:
+        granted: true
+        timestamp: "2027-01-01T00:45:00-05:00"
+        user_name: null
+    - phase: 7
+      name: "Wiring & Integration — DI Verification & Compose Previews"
+      status: "COMPLETED"
+      tasks:
+        - id: 7.1
+          description: "GREEN — Run :serenity-app:testDebugUnitTest baseline before preview updates"
+          status: "DONE"
+        - id: 7.2
+          description: "GREEN — Update VideoDetailsScreen @Preview functions (Devices.TV_1080p) with populated MediaBadgeInfo and resumePosition > 0"
+          status: "DONE"
+        - id: 7.3
+          description: "GREEN — Confirm VideoDetailsComposeActivity and VideoDetailsViewModel compile and resolve cleanly via ToothpickViewModelFactory"
+          status: "DONE"
+      approval:
+        granted: true
+        timestamp: "2027-01-01T01:00:00-05:00"
+        user_name: null
+  discovery_log:
+    - phase: 1
+      notes: >
+        Registered SPEC-005 in phase_manifest.yml.
+        Verified DeviceCodecCapabilityResolver is bound to Media3DeviceCodecCapabilityResolver in PlaybackModule.kt.
+        Confirmed AbstractVideoContentInfo codec consolidation is complete.
+        Confirmed test package directory serenity-app/src/test/kotlin/us/nineworlds/serenity/activity/videodetails/ exists.
+        Confirmed MediaBadgeDrawableMapperTest.kt does not yet exist.
+        Baseline :serenity-app:testDebugUnitTest passed with 403 passed, 7 skipped, 0 failed.
+    - phase: 2
+      notes: >
+        Completed RED->GREEN->REFACTOR tracer bullet.
+        Added pure-Kotlin immutable data class MediaBadgeInfo(contentRating, videoCodec, videoResolution, aspectRatio, audioCodec, audioChannels, isDirectPlay) and val mediaBadges: MediaBadgeInfo? = null property to VideoDetailsState.Content.
+        All 8 VideoDetailsContractTest unit tests pass cleanly.
+    - phase: 3
+      notes: >
+        Injected DeviceCodecCapabilityResolver into VideoDetailsViewModel and added buildMediaBadges(video) helper.
+        Computes effective audio codec (resolving AAC fallback/passthrough) and isDirectPlay status for movies, initial video content, and first episodes.
+        Dynamically recomputes mediaBadges when FocusEpisode intent changes the focused episode.
+        Added 2 unit tests covering movie load audio resolution and episode focus badge updating.
+        All 10 VideoDetailsContractTest unit tests pass.
+    - phase: 4
+      notes: >
+        Created MediaBadgeDrawableMapper.kt mapping content ratings (MPAA and TV), video/audio codecs, resolutions, channels, and aspect ratios to legacy @DrawableRes IDs.
+        Returns null for modern formats lacking legacy drawables (HEVC, AV1, TrueHD, 4K/2160) so Compose pill fallbacks can be rendered.
+        Normalizes input strings case-insensitively and trims whitespace.
+        Added 8 unit tests in MediaBadgeDrawableMapperTest.kt. All 8 pass cleanly.
+    - phase: 5
+      notes: >
+        Implemented MediaInfographicBadgeRow and MediaPillBadge composables in VideoDetailsScreen.kt.
+        Renders @DrawableRes images for mapped legacy formats and styled text pill badges for modern unmapped formats (HEVC, AV1, TrueHD, 4K).
+        Decomposed into small composables (MediaRatingBadge, MediaResolutionBadge, MediaVideoCodecBadge, MediaAudioCodecBadge, MediaAudioChannelsBadge, MediaAspectRatioBadge, MediaPillBadge) keeping cyclomatic complexity low.
+        Added 2 unit tests in VideoDetailsScreenTest.kt verifying hero badge row rendering and null mediaBadges graceful hiding. All 5 VideoDetailsScreenTest tests pass cleanly.
+    - phase: 6
+      notes: >
+        Implemented formatResumeTime(ms: Long) helper formatting timestamps as %d:%02d or %d:%02d:%02d with named constants.
+        Updated Resume button to display Resume (42:15) / Resume (1:12:30).
+        Rendered Resume at <time> text indicator for partially watched focused episodes.
+        Added 3 unit tests in VideoDetailsScreenTest.kt (Resume button timestamp formatting, focused episode resume text, formatResumeTime helper). All 8 VideoDetailsScreenTest tests pass cleanly.
+    - phase: 8
+      name: "Documentation & Architecture Update"
+      status: "COMPLETED"
+      tasks:
+        - id: 8.1
+          description: "Update prompts/plans/adr-07-compose-playback-parity/memory/phase_manifest.yml with SPEC-005 completion notes"
+          status: "DONE"
+      approval:
+        granted: true
+        timestamp: "2027-01-01T01:15:00-05:00"
+        user_name: null
+  discovery_log:
+    - phase: 1
+      notes: >
+        Registered SPEC-005 in phase_manifest.yml.
+        Verified DeviceCodecCapabilityResolver is bound to Media3DeviceCodecCapabilityResolver in PlaybackModule.kt.
+        Confirmed AbstractVideoContentInfo codec consolidation is complete.
+        Confirmed test package directory serenity-app/src/test/kotlin/us/nineworlds/serenity/activity/videodetails/ exists.
+        Confirmed MediaBadgeDrawableMapperTest.kt does not yet exist.
+        Baseline :serenity-app:testDebugUnitTest passed with 403 passed, 7 skipped, 0 failed.
+    - phase: 2
+      notes: >
+        Completed RED->GREEN->REFACTOR tracer bullet.
+        Added pure-Kotlin immutable data class MediaBadgeInfo(contentRating, videoCodec, videoResolution, aspectRatio, audioCodec, audioChannels, isDirectPlay) and val mediaBadges: MediaBadgeInfo? = null property to VideoDetailsState.Content.
+        All 8 VideoDetailsContractTest unit tests pass cleanly.
+    - phase: 3
+      notes: >
+        Injected DeviceCodecCapabilityResolver into VideoDetailsViewModel and added buildMediaBadges(video) helper.
+        Computes effective audio codec (resolving AAC fallback/passthrough) and isDirectPlay status for movies, initial video content, and first episodes.
+        Dynamically recomputes mediaBadges when FocusEpisode intent changes the focused episode.
+        Added 2 unit tests covering movie load audio resolution and episode focus badge updating.
+        All 10 VideoDetailsContractTest unit tests pass.
+    - phase: 4
+      notes: >
+        Created MediaBadgeDrawableMapper.kt mapping content ratings (MPAA and TV), video/audio codecs, resolutions, channels, and aspect ratios to legacy @DrawableRes IDs.
+        Returns null for modern formats lacking legacy drawables (HEVC, AV1, TrueHD, 4K/2160) so Compose pill fallbacks can be rendered.
+        Normalizes input strings case-insensitively and trims whitespace.
+        Added 8 unit tests in MediaBadgeDrawableMapperTest.kt. All 8 pass cleanly.
+    - phase: 5
+      notes: >
+        Implemented MediaInfographicBadgeRow and MediaPillBadge composables in VideoDetailsScreen.kt.
+        Renders @DrawableRes images for mapped legacy formats and styled text pill badges for modern unmapped formats (HEVC, AV1, TrueHD, 4K).
+        Decomposed into small composables (MediaRatingBadge, MediaResolutionBadge, MediaVideoCodecBadge, MediaAudioCodecBadge, MediaAudioChannelsBadge, MediaAspectRatioBadge, MediaPillBadge) keeping cyclomatic complexity low.
+        Added 2 unit tests in VideoDetailsScreenTest.kt verifying hero badge row rendering and null mediaBadges graceful hiding. All 5 VideoDetailsScreenTest tests pass cleanly.
+    - phase: 6
+      notes: >
+        Implemented formatResumeTime(ms: Long) helper formatting timestamps as %d:%02d or %d:%02d:%02d with named constants.
+        Updated Resume button to display Resume (42:15) / Resume (1:12:30).
+        Rendered Resume at <time> text indicator for partially watched focused episodes.
+        Added 3 unit tests in VideoDetailsScreenTest.kt (Resume button timestamp formatting, focused episode resume text, formatResumeTime helper). All 8 VideoDetailsScreenTest tests pass cleanly.
+    - phase: 7
+      notes: >
+        Updated VideoDetailsMoviePreview and VideoDetailsSeriesPreview composables in VideoDetailsScreen.kt with populated MediaBadgeInfo and resume position.
+        Verified Toothpick DI wiring and assembleDebug build succeeded cleanly. 419 unit tests passed (0 failed).
+    - phase: 8
+      notes: >
+        Completed SPEC-005 documentation and phase_manifest.yml update. Marked SPEC-005 as COMPLETED across all 8 phases.
+
+
 
 
 

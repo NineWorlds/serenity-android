@@ -36,6 +36,7 @@ class AuthenticationContractTest {
 
     private val mockRepository: LoginRepository = mockk {
         coEvery { loadAllUsers() } returns Result.Success(emptyList())
+        coEvery { getSavedPassword(any()) } returns null
         every { updateBaseUrl(any()) } returns Unit
         every { createUserImageUrl(any(), any(), any()) } returns ""
     }
@@ -214,5 +215,21 @@ class AuthenticationContractTest {
             val effect = awaitItem()
             assertThat(effect).isEqualTo(AuthenticationEffect.PromptPassword(user))
         }
+    }
+
+    @Test
+    fun `selectProfile with user requiring password authenticates with saved password without prompting`() = runTest {
+        val user = mockUser("1", password = true)
+        coEvery { mockRepository.getSavedPassword("1") } returns "saved-secret"
+        coEvery { mockRepository.authenticateUser(user, "saved-secret") } returns Result.Success(user)
+
+        viewModel.effect.test {
+            viewModel.processIntent(AuthenticationIntent.SelectProfile(user, password = null))
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            val effect = awaitItem()
+            assertThat(effect).isEqualTo(AuthenticationEffect.NavigateToMain)
+        }
+        coVerify(exactly = 1) { mockRepository.authenticateUser(user, "saved-secret") }
     }
 }

@@ -27,10 +27,7 @@ class PlaybackScreenTest {
     @get:Rule
     val composeTestRule = createComposeRule()
 
-    private fun mockVideo(
-        title: String = "Interstellar",
-        seriesNameParam: String? = null,
-    ): VideoContentInfo = mockk {
+    private fun mockVideo(title: String = "Interstellar", seriesNameParam: String? = null): VideoContentInfo = mockk {
         every { getTitle() } returns title
         every { seriesName } returns seriesNameParam
         every { getSummary() } returns "A team of explorers travel through a wormhole in space."
@@ -100,7 +97,7 @@ class PlaybackScreenTest {
             video = videoItem,
             isHudVisible = true,
             hasPrevious = true,
-            hasNext = true,
+            hasNext = true
         )
 
         composeTestRule.setContent {
@@ -152,7 +149,6 @@ class PlaybackScreenTest {
         composeTestRule.onNodeWithTag("audio_track_button").performSemanticsAction(SemanticsActions.OnClick)
         assertThat(intents.last()).isEqualTo(PlaybackIntent.ShowAudioTrackDialog(true))
     }
-
 
     @Test
     fun `error state renders error text and triggers retry intent`() {

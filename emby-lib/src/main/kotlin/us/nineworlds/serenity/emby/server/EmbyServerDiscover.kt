@@ -5,6 +5,7 @@ import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import java.io.IOException
 import java.net.DatagramPacket
 import java.net.DatagramSocket
+import java.net.Inet4Address
 import java.net.InetAddress
 import java.net.NetworkInterface
 import java.net.SocketTimeoutException
@@ -20,17 +21,13 @@ class EmbyServerDiscover {
     private val eventBus = EventBus.getDefault()
     private val moshiBuilder = Moshi.Builder().add(KotlinJsonAdapterFactory()).build()
 
-    suspend fun findServers() = withContext(Dispatchers.IO) {
+    suspend fun findServers(): List<Server> = withContext(Dispatchers.IO) {
         try {
-            // Open a random port to send the package
             val c = DatagramSocket()
-            c.setBroadcast(true)
+            c.broadcast = true
 
             val sendData = "who is EmbyServer?".toByteArray()
-
-            val port = 7359
-
-            // Try the 255.255.255.255 first
+            val port = DISCOVERY_PORT
 
             try {
                 val sendPacket = DatagramPacket(
@@ -53,19 +50,20 @@ class EmbyServerDiscover {
                 Timber.e(e, "error sending to multicast address")
             }
 
-            // Broadcast the message over all the network interfaces
+            val localIpv4Addresses = mutableListOf<Inet4Address>()
+
             val interfaces = NetworkInterface.getNetworkInterfaces()
             while (interfaces.hasMoreElements()) {
                 val networkInterface = interfaces.nextElement() as NetworkInterface
 
-                if (networkInterface.isLoopback() || !networkInterface.isUp()) {
-                    continue // Don't want to broadcast to the loopback interface
+                if (networkInterface.isLoopback || !networkInterface.isUp) {
+                    continue
                 }
 
-                for (interfaceAddress in networkInterface.getInterfaceAddresses()) {
-                    val broadcast = interfaceAddress.getBroadcast() ?: continue
+                for (interfaceAddress in networkInterface.interfaceAddresses) {
+                    (interfaceAddress.address as? Inet4Address)?.let { localIpv4Addresses.add(it) }
+                    val broadcast = interfaceAddress.broadcast ?: continue
 
-                    // Send the broadcast package!
                     try {
                         val sendPacket = DatagramPacket(sendData, sendData.size, broadcast, port)
                         c.send(sendPacket)
@@ -74,37 +72,67 @@ class EmbyServerDiscover {
                     }
 
                     Timber.d(
-                        ">>> Request packet sent to: " + broadcast.getHostAddress() +
+                        ">>> Request packet sent to: " + broadcast.hostAddress +
                             "; Interface: " +
-                            networkInterface.getDisplayName()
+                            networkInterface.displayName
                     )
                 }
             }
 
             Timber.d(">>> Done looping over all network interfaces. Now waiting for a reply!")
 
-            receive(c, 8000L)
+            val found = receive(c, BROADCAST_TIMEOUT_MS).toMutableList()
+            if (found.isEmpty() && localIpv4Addresses.isNotEmpty()) {
+                Timber.d(">>> No broadcast replies; falling back to unicast /24 subnet probes")
+                sendUnicastSubnetProbes(c, sendData, port, localIpv4Addresses)
+                found.addAll(receive(c, UNICAST_TIMEOUT_MS))
+            }
 
-            // Close the port!
             c.close()
+            found.distinctBy { "${it.ipAddress}:${it.port}" }
         } catch (ex: Exception) {
             Timber.e(ex, "Error finding servers")
+            emptyList()
+        }
+    }
+
+    private fun sendUnicastSubnetProbes(
+        socket: DatagramSocket,
+        sendData: ByteArray,
+        port: Int,
+        localAddresses: List<Inet4Address>
+    ) {
+        val probedSubnets = mutableSetOf<String>()
+        for (localAddr in localAddresses) {
+            val bytes = localAddr.address
+            val subnetPrefix = "${bytes[0].toInt() and 0xFF}.${bytes[1].toInt() and 0xFF}.${bytes[2].toInt() and 0xFF}"
+            if (!probedSubnets.add(subnetPrefix)) continue
+            val selfHost = bytes[3].toInt() and 0xFF
+            for (host in 1..254) {
+                if (host == selfHost) continue
+                try {
+                    val targetBytes = byteArrayOf(bytes[0], bytes[1], bytes[2], host.toByte())
+                    val target = InetAddress.getByAddress(targetBytes)
+                    socket.send(DatagramPacket(sendData, sendData.size, target, port))
+                } catch (_: Exception) {
+                    // Ignore unreachable host errors during subnet sweep.
+                }
+            }
         }
     }
 
     @Throws(IOException::class)
-    private suspend fun receive(c: DatagramSocket, timeoutMs: Long) {
+    private suspend fun receive(c: DatagramSocket, timeoutMs: Long): List<Server> {
         var timeout = timeoutMs
-
         val servers = ArrayList<Server>()
+        val seenKeys = mutableSetOf<String>()
 
         while (timeout > 0) {
             val startTime = System.currentTimeMillis()
 
-            // Wait for a response
             val recvBuf = ByteArray(15000)
             val receivePacket = DatagramPacket(recvBuf, recvBuf.size)
-            c.soTimeout = timeout.toInt()
+            c.soTimeout = timeout.toInt().coerceAtLeast(1)
 
             try {
                 c.receive(receivePacket)
@@ -113,36 +141,39 @@ class EmbyServerDiscover {
                 break
             }
 
-            // We have a response
             Timber.d(">>> Broadcast response from server: " + receivePacket.address.hostAddress)
 
-            // Check if the message is correct
-            val message = String(receivePacket.data).trim { it <= ' ' }
+            val message = String(receivePacket.data, 0, receivePacket.length).trim { it <= ' ' }
 
             Timber.d(javaClass.name + ">>> Broadcast response from server: " + message)
 
-            val embyServerInfo = moshiBuilder.adapter(EmbyServerInfo::class.java).fromJson(message)
+            val embyServerInfo = runCatching {
+                moshiBuilder.adapter(EmbyServerInfo::class.java).fromJson(message)
+            }.getOrNull() ?: continue
 
             val server = EmbyServer()
-            val uri = URI.create(embyServerInfo!!.remoteAddres)
+            val uri = URI.create(embyServerInfo.remoteAddres)
             Timber.d("Server Remote Address: ${embyServerInfo.remoteAddres}")
             Timber.d("Server host: ${uri.host}")
 
-            server.ipAddress = uri.host
-            server.port = uri.port.toString()
-            Timber.d("Server Port: ${uri.port}")
+            server.ipAddress = uri.host ?: receivePacket.address.hostAddress
+            server.port = if (uri.port > 0) uri.port.toString() else DEFAULT_EMBY_PORT
+            Timber.d("Server Port: ${server.port}")
 
             server.serverName = "Emby - " + embyServerInfo.name
 
-            servers.add(server)
+            val key = "${server.ipAddress}:${server.port}"
+            if (seenKeys.add(key)) {
+                servers.add(server)
+                eventBus.post(server)
+            }
 
-            // TODO: Once completely migrated to the ServerChannel remove the event bus.
-            eventBus.post(server)
-
-            timeout -= (System.currentTimeMillis() - startTime)
+            val elapsed = System.currentTimeMillis() - startTime
+            timeout = minOf(timeout - elapsed, SETTLE_AFTER_HIT_MS)
         }
 
         Timber.d("Found %d servers", servers.size)
+        return servers
     }
 
     @Throws(IOException::class)
@@ -150,5 +181,10 @@ class EmbyServerDiscover {
 
     companion object {
         const val MULTICAST_ADDRESS = "239.255.255.250"
+        private const val DISCOVERY_PORT = 7359
+        private const val DEFAULT_EMBY_PORT = "8096"
+        private const val BROADCAST_TIMEOUT_MS = 1500L
+        private const val UNICAST_TIMEOUT_MS = 2500L
+        private const val SETTLE_AFTER_HIT_MS = 500L
     }
 }

@@ -23,11 +23,22 @@ sealed interface VideoDetailsState : MviViewState {
         val seasonEpisodes: Map<String, List<VideoContentInfo>> = emptyMap(),
         val similarItems: List<VideoContentInfo> = emptyList(),
         val cast: List<String> = emptyList(),
-        val focusedEpisode: VideoContentInfo? = null
+        val focusedEpisode: VideoContentInfo? = null,
+        val mediaBadges: MediaBadgeInfo? = null
     ) : VideoDetailsState
 
     data class Error(val message: String) : VideoDetailsState
 }
+
+data class MediaBadgeInfo(
+    val contentRating: String? = null,
+    val videoCodec: String? = null,
+    val videoResolution: String? = null,
+    val aspectRatio: String? = null,
+    val audioCodec: String? = null,
+    val audioChannels: String? = null,
+    val isDirectPlay: Boolean = true
+)
 
 sealed interface VideoDetailsIntent : MviIntent {
 

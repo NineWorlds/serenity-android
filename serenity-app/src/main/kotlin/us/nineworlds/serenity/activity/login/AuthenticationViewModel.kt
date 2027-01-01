@@ -61,24 +61,30 @@ class AuthenticationViewModel(private val repository: LoginRepository) :
     }
 
     private fun selectProfile(user: SerenityUser, password: String?) {
-        if (user.hasPassword() && password == null) {
-            emitEffect(AuthenticationEffect.PromptPassword(user))
-            return
-        }
-
-        updateState {
-            if (currentState is AuthenticationState.Content) {
-                (currentState as AuthenticationState.Content).copy(
-                    selectedProfile = user,
-                    isAuthenticating = true
-                )
-            } else {
-                AuthenticationState.Loading
-            }
-        }
-
         viewModelScope.launch {
-            when (val result = repository.authenticateUser(user, password)) {
+            val effectivePassword = if (user.hasPassword() && password == null) {
+                val savedPassword = repository.getSavedPassword(user.userId)
+                if (savedPassword.isNullOrBlank()) {
+                    emitEffect(AuthenticationEffect.PromptPassword(user))
+                    return@launch
+                }
+                savedPassword
+            } else {
+                password
+            }
+
+            updateState {
+                if (currentState is AuthenticationState.Content) {
+                    (currentState as AuthenticationState.Content).copy(
+                        selectedProfile = user,
+                        isAuthenticating = true
+                    )
+                } else {
+                    AuthenticationState.Loading
+                }
+            }
+
+            when (val result = repository.authenticateUser(user, effectivePassword)) {
                 is Success<SerenityUser> -> {
                     emitEffect(AuthenticationEffect.NavigateToMain)
                 }

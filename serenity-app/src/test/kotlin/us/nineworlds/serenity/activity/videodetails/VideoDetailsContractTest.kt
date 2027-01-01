@@ -63,6 +63,7 @@ class VideoDetailsContractTest {
     private val codecCapabilityResolver: us.nineworlds.serenity.domain.repository.DeviceCodecCapabilityResolver = mockk {
         every { isVideoSupported(any()) } returns true
         every { isAudioSupported(any()) } returns true
+        every { resolveAudioSupport(any()) } returns "aac"
     }
 
     @Before
@@ -91,6 +92,12 @@ class VideoDetailsContractTest {
         every { getImageURL() } returns "http://poster/$id.jpg"
         every { resumeOffset } returns resumePos
         every { castInfo } returns "Actor A, Actor B"
+        every { audioCodec } returns "aac"
+        every { videoCodec } returns "h264"
+        every { contentRating } returns "PG"
+        every { videoResolution } returns "1080"
+        every { aspectRatio } returns "1.78"
+        every { audioChannels } returns "2"
     }
 
     private fun series(id: String, title: String): SeriesContentInfo = mockk {
@@ -141,7 +148,8 @@ class VideoDetailsContractTest {
     }
 
     private fun TestScope.underTest(): MviPresenter<VideoDetailsIntent, VideoDetailsState, VideoDetailsEffect> = VideoDetailsViewModel(
-        videoRepository = videoRepository
+        videoRepository = videoRepository,
+        codecCapabilityResolver = codecCapabilityResolver
     )
 
     @Test
@@ -278,5 +286,106 @@ class VideoDetailsContractTest {
         runCurrent()
 
         assertThat((underTest.state.value as VideoDetailsState.Content).focusedEpisode).isEqualTo(ep2)
+    }
+
+    @Test
+    fun `MediaBadgeInfo model holds media format and content rating metadata`() {
+        val badgeInfo = MediaBadgeInfo(
+            contentRating = "PG-13",
+            videoCodec = "hevc",
+            videoResolution = "1080",
+            aspectRatio = "1.78",
+            audioCodec = "aac",
+            audioChannels = "6",
+            isDirectPlay = true
+        )
+        val content = VideoDetailsState.Content(mediaBadges = badgeInfo)
+
+        assertThat(content.mediaBadges?.contentRating).isEqualTo("PG-13")
+        assertThat(content.mediaBadges?.videoCodec).isEqualTo("hevc")
+        assertThat(content.mediaBadges?.videoResolution).isEqualTo("1080")
+        assertThat(content.mediaBadges?.aspectRatio).isEqualTo("1.78")
+        assertThat(content.mediaBadges?.audioCodec).isEqualTo("aac")
+        assertThat(content.mediaBadges?.audioChannels).isEqualTo("6")
+        assertThat(content.mediaBadges?.isDirectPlay).isEqualTo(true)
+    }
+
+    @Test
+    fun `loadDetails for movie computes device-aware MediaBadgeInfo with resolved audio fallback`() = runTest {
+        val movieItem = video("105")
+        every { movieItem.videoCodec } returns "hevc"
+        every { movieItem.audioCodec } returns "truehd"
+        every { movieItem.contentRating } returns "PG-13"
+
+        every { codecCapabilityResolver.resolveAudioSupport(listOf("truehd")) } returns "aac"
+        every { codecCapabilityResolver.isAudioSupported(listOf("truehd")) } returns true
+        every { codecCapabilityResolver.isVideoSupported("hevc") } returns true
+
+        val fakeMedia: us.nineworlds.serenity.common.media.model.IMedia = mockk {
+            every { videoCodec } returns "hevc"
+            every { audioCodec } returns "truehd"
+            every { videoResolution } returns "1080"
+            every { aspectRatio } returns "1.78"
+            every { audioChannels } returns "6"
+            every { container } returns "mkv"
+            every { videoPart } returns null
+        }
+        val fakeVideo = FakeVideo(
+            key = "105",
+            title = "HEVC Movie",
+            type = "movie",
+            contentRating = "PG-13"
+        ).apply {
+            mediaList = mutableListOf(fakeMedia)
+        }
+        val container = FakeMediaContainer(size = 1, mediaTagVersion = 1L).apply {
+            videos = mutableListOf(fakeVideo)
+        }
+        coEvery { videoRepository.fetchItemById("105") } returns container
+        coEvery { videoRepository.fetchSimilarItemsList("105", any()) } returns emptyList()
+
+        val underTest = underTest()
+        underTest.processIntent(VideoDetailsIntent.LoadDetails(itemId = "105", itemType = "movies", initialVideo = movieItem))
+        runCurrent()
+        advanceUntilIdle()
+
+        val state = underTest.state.value as VideoDetailsState.Content
+        val badges = state.mediaBadges
+        assertThat(badges?.contentRating).isEqualTo("PG-13")
+        assertThat(badges?.videoCodec).isEqualTo("hevc")
+        assertThat(badges?.audioCodec).isEqualTo("aac")
+        assertThat(badges?.isDirectPlay).isEqualTo(true)
+    }
+
+    @Test
+    fun `FocusEpisode updates mediaBadges to reflect focused episode effective audio video format`() = runTest {
+        val seriesContainer = mockSeriesContainer("s99", "The Boys")
+        val seasonsContainer = mockSeriesContainer("season-1", "Season 1")
+        val ep1 = video("ep-1")
+        val ep2 = video("ep-2")
+        every { ep2.videoCodec } returns "av1"
+        every { ep2.audioCodec } returns "flac"
+        every { ep2.contentRating } returns "TV-MA"
+        every { ep2.videoResolution } returns "2160"
+        every { ep2.aspectRatio } returns "1.78"
+        every { ep2.audioChannels } returns "6"
+
+        coEvery { videoRepository.fetchItemById("s99") } returns seriesContainer
+        coEvery { videoRepository.fetchSeasons("s99") } returns seasonsContainer
+        coEvery { videoRepository.fetchEpisodes("season-1") } returns listOf(ep1, ep2)
+
+        val underTest = underTest()
+        underTest.processIntent(VideoDetailsIntent.LoadDetails(itemId = "s99", itemType = "tvshows"))
+        runCurrent()
+        advanceUntilIdle()
+
+        underTest.processIntent(VideoDetailsIntent.FocusEpisode(ep2))
+        runCurrent()
+
+        val state = underTest.state.value as VideoDetailsState.Content
+        assertThat(state.focusedEpisode).isEqualTo(ep2)
+        val badges = state.mediaBadges
+        assertThat(badges?.contentRating).isEqualTo("TV-MA")
+        assertThat(badges?.videoCodec).isEqualTo("av1")
     }
 }

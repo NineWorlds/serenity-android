@@ -512,10 +512,13 @@ class EmbyAPIClient @JvmOverloads constructor(val context: Context, baseUrl: Str
         if (offset > 0) {
             startOffset = offset.toLong().times(10000)
         }
+        val authToken = token?.takeIf { it.isNotBlank() }
+            ?: accessToken?.takeIf { it.isNotBlank() }
+            ?: fetchAccessToken()
 
         Timber.d("createTranscodeUrl")
         @Suppress("ktlint:standard:max-line-length")
-        return "${baseUrl}Videos/$id/stream.mkv?DeviceId=$deviceId&AudioCodec=aac&VideoCodec=h264&CopyTimeStamps=true&EnableAutoStreamCopy=true&StartTimeTicks=$startOffset&PlaySessionId=$playSessionId&X-Emby-Token=$token"
+        return "${baseUrl}Videos/$id/stream.mkv?DeviceId=$deviceId&AudioCodec=aac&VideoCodec=h264&CopyTimeStamps=true&EnableAutoStreamCopy=true&StartTimeTicks=$startOffset&PlaySessionId=$playSessionId&X-Emby-Token=$authToken"
     }
 
     override fun reinitialize() {

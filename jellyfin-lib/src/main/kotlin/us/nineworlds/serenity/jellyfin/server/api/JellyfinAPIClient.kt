@@ -505,9 +505,12 @@ class JellyfinAPIClient(val context: Context, baseUrl: String = "http://localhos
         if (offset > 0) {
             startOffset = offset.toLong().times(10000)
         }
+        val authToken = token?.takeIf { it.isNotBlank() }
+            ?: accessToken?.takeIf { it.isNotBlank() }
+            ?: fetchAccessToken()
 
         @Suppress("ktlint:standard:max-line-length")
-        return "${baseUrl}Videos/$id/stream.mkv?DeviceId=$deviceId&AudioCodec=aac&VideoCodec=h264&CopyTimeStamps=true&EnableAutoStreamCopy=true&StartTimeTicks=$startOffset&PlaySessionId=$playSessionId"
+        return "${baseUrl}Videos/$id/stream.mkv?DeviceId=$deviceId&AudioCodec=aac&VideoCodec=h264&CopyTimeStamps=true&EnableAutoStreamCopy=true&StartTimeTicks=$startOffset&PlaySessionId=$playSessionId&X-Emby-Token=$authToken"
     }
 
     override fun reinitialize() {

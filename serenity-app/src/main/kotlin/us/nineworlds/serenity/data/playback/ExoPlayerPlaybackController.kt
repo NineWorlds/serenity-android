@@ -24,6 +24,8 @@ import androidx.media3.exoplayer.text.TextOutput
 import androidx.media3.exoplayer.text.TextRenderer
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import androidx.media3.extractor.DefaultExtractorsFactory
+import androidx.media3.extractor.text.SubtitleParser
+import androidx.media3.extractor.ts.DefaultTsPayloadReaderFactory
 import javax.inject.Inject
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineDispatcher
@@ -287,9 +289,10 @@ class ExoPlayerPlaybackController internal constructor(
     companion object {
         private val POSITION_POLL_INTERVAL = 1.seconds
         private const val MIN_BUFFER_MS = 30_000
-        private const val MAX_BUFFER_MS = 50_000
-        private const val BUFFER_FOR_PLAYBACK_MS = 2_500
-        private const val BUFFER_FOR_PLAYBACK_AFTER_REBUFFER_MS = 5_000
+        private const val MAX_BUFFER_MS = 60_000
+        private const val BUFFER_FOR_PLAYBACK_MS = 5_000
+        private const val BUFFER_FOR_PLAYBACK_AFTER_REBUFFER_MS = 10_000
+        private const val TARGET_BUFFER_BYTES = 64 * 1024 * 1024
 
         @OptIn(UnstableApi::class)
         internal fun buildTrackSelector(context: Context, preferredAudioMimeTypes: List<String>, tunnelingEnabled: Boolean): DefaultTrackSelector = DefaultTrackSelector(context).apply {
@@ -300,10 +303,15 @@ class ExoPlayerPlaybackController internal constructor(
             }
             val offloadPreferences = TrackSelectionParameters.AudioOffloadPreferences.Builder()
                 .setAudioOffloadMode(offloadMode)
+                .setIsSpeedChangeSupportRequired(false)
+                .setIsGaplessSupportRequired(false)
                 .build()
             val paramsBuilder = buildUponParameters()
                 .setTunnelingEnabled(tunnelingEnabled)
                 .setAudioOffloadPreferences(offloadPreferences)
+                .setAllowAudioMixedDecoderSupportAdaptiveness(true)
+                .setAllowAudioMixedSampleRateAdaptiveness(true)
+                .setConstrainAudioChannelCountToDeviceCapabilities(true)
             if (preferredAudioMimeTypes.isNotEmpty()) {
                 paramsBuilder.setPreferredAudioMimeTypes(*preferredAudioMimeTypes.toTypedArray())
             }
@@ -329,6 +337,8 @@ class ExoPlayerPlaybackController internal constructor(
                     BUFFER_FOR_PLAYBACK_MS,
                     BUFFER_FOR_PLAYBACK_AFTER_REBUFFER_MS
                 )
+                .setTargetBufferBytes(TARGET_BUFFER_BYTES)
+                .setPrioritizeTimeOverSizeThresholds(true)
                 .build()
             val audioAttributes = AudioAttributes.Builder()
                 .setUsage(C.USAGE_MEDIA)
@@ -340,6 +350,7 @@ class ExoPlayerPlaybackController internal constructor(
                 .setTrackSelector(trackSelector)
                 .setLoadControl(loadControl)
                 .setAudioAttributes(audioAttributes, true)
+                .setUsePlatformDiagnostics(false)
                 .build()
 
             if (tunnelingEnabled) {
@@ -350,10 +361,13 @@ class ExoPlayerPlaybackController internal constructor(
                 }
             }
 
+            val extractorsFactory = DefaultExtractorsFactory()
+                .setTsExtractorFlags(DefaultTsPayloadReaderFactory.FLAG_DETECT_ACCESS_UNITS)
+                .setSubtitleParserFactory(SubtitleParser.Factory.UNSUPPORTED)
             val mediaSourceFactory = ProgressiveMediaSource.Factory(
                 dataSourceFactory,
-                DefaultExtractorsFactory()
-            )
+                extractorsFactory
+            ).experimentalParseSubtitlesDuringExtraction(false)
 
             return ManagedMedia3Player(
                 player = exoPlayer,

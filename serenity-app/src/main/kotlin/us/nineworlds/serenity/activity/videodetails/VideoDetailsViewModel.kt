@@ -14,6 +14,7 @@ import us.nineworlds.serenity.core.model.impl.MovieMediaContainer
 import us.nineworlds.serenity.core.model.impl.SeasonsMediaContainer
 import us.nineworlds.serenity.core.model.impl.SeriesMediaContainer
 import us.nineworlds.serenity.core.repository.VideoRepository
+import us.nineworlds.serenity.domain.repository.DeviceCodecCapabilityResolver
 
 /**
  * SPEC-004 Phase 2 (Slice 1) — MVI kernel for VideoDetailsScreen,
@@ -24,7 +25,7 @@ import us.nineworlds.serenity.core.repository.VideoRepository
  * supplies the [MviPresenter] surface.
  */
 @InjectConstructor
-class VideoDetailsViewModel(private val videoRepository: VideoRepository) :
+class VideoDetailsViewModel(private val videoRepository: VideoRepository, private val codecCapabilityResolver: DeviceCodecCapabilityResolver) :
     ViewModel(),
     MviPresenter<VideoDetailsIntent, VideoDetailsState, VideoDetailsEffect>,
     StateDelegate<VideoDetailsState, VideoDetailsEffect> by StateDelegateImpl(VideoDetailsState.Loading) {
@@ -46,13 +47,16 @@ class VideoDetailsViewModel(private val videoRepository: VideoRepository) :
     private fun loadDetails(intent: VideoDetailsIntent.LoadDetails) {
         lastLoadIntent = intent
         val initialContent = if (intent.initialVideo != null) {
-            val resumePos = (intent.initialVideo as? VideoContentInfo)?.resumeOffset?.toLong() ?: 0L
-            val castList = (intent.initialVideo as? VideoContentInfo)?.castInfo
+            val videoInfo = intent.initialVideo as? VideoContentInfo
+            val resumePos = videoInfo?.resumeOffset?.toLong() ?: 0L
+            val castList = videoInfo?.castInfo
                 ?.split(",")?.map { it.trim() }?.filter { it.isNotEmpty() } ?: emptyList()
+            val badges = videoInfo?.let { buildMediaBadges(it) }
             VideoDetailsState.Content(
                 videoInfo = intent.initialVideo,
                 resumePosition = resumePos,
-                cast = castList
+                cast = castList,
+                mediaBadges = badges
             )
         } else {
             VideoDetailsState.Loading
@@ -83,21 +87,24 @@ class VideoDetailsViewModel(private val videoRepository: VideoRepository) :
                         .firstNotNullOfOrNull { season ->
                             seasonEpisodesMap[season.getTitle().orEmpty()]?.firstOrNull()
                         }
+                    val badges = firstEpisode?.let { buildMediaBadges(it) }
 
                     updateState {
                         VideoDetailsState.Content(
                             videoInfo = seriesInfo ?: intent.initialVideo,
                             seasons = seasons,
                             seasonEpisodes = seasonEpisodesMap,
-                            focusedEpisode = firstEpisode
+                            focusedEpisode = firstEpisode,
+                            mediaBadges = badges
                         )
                     }
                 } else {
                     val movies = MovieMediaContainer(result).createVideos()
-                    val videoInfo = movies.firstOrNull() ?: intent.initialVideo
-                    val resumePos = (videoInfo as? VideoContentInfo)?.resumeOffset?.toLong() ?: 0L
-                    val castList = (videoInfo as? VideoContentInfo)?.castInfo
+                    val videoInfo = movies.firstOrNull() ?: (intent.initialVideo as? VideoContentInfo)
+                    val resumePos = videoInfo?.resumeOffset?.toLong() ?: 0L
+                    val castList = videoInfo?.castInfo
                         ?.split(",")?.map { it.trim() }?.filter { it.isNotEmpty() } ?: emptyList()
+                    val badges = videoInfo?.let { buildMediaBadges(it) }
 
                     val similarItems = try {
                         videoRepository.fetchSimilarItemsList(intent.itemId, Types.MOVIES)
@@ -110,7 +117,8 @@ class VideoDetailsViewModel(private val videoRepository: VideoRepository) :
                             videoInfo = videoInfo,
                             resumePosition = resumePos,
                             similarItems = similarItems,
-                            cast = castList
+                            cast = castList,
+                            mediaBadges = badges
                         )
                     }
                 }
@@ -120,6 +128,23 @@ class VideoDetailsViewModel(private val videoRepository: VideoRepository) :
                 emitEffect(VideoDetailsEffect.ShowError(msg))
             }
         }
+    }
+
+    private fun buildMediaBadges(video: VideoContentInfo): MediaBadgeInfo {
+        val effectiveAudio = video.audioCodec?.let { codec ->
+            codecCapabilityResolver.resolveAudioSupport(listOf(codec)) ?: codec
+        }
+        val videoSupported = codecCapabilityResolver.isVideoSupported(video.videoCodec)
+        val audioSupported = codecCapabilityResolver.isAudioSupported(listOf(video.audioCodec))
+        return MediaBadgeInfo(
+            contentRating = video.contentRating,
+            videoCodec = video.videoCodec,
+            videoResolution = video.videoResolution,
+            aspectRatio = video.aspectRatio,
+            audioCodec = effectiveAudio,
+            audioChannels = video.audioChannels,
+            isDirectPlay = videoSupported && audioSupported
+        )
     }
 
     private fun playVideo(intent: VideoDetailsIntent.PlayVideo) {
@@ -138,7 +163,8 @@ class VideoDetailsViewModel(private val videoRepository: VideoRepository) :
 
     private fun focusEpisode(intent: VideoDetailsIntent.FocusEpisode) {
         val current = currentState as? VideoDetailsState.Content ?: return
-        updateState { current.copy(focusedEpisode = intent.episode) }
+        val badges = buildMediaBadges(intent.episode)
+        updateState { current.copy(focusedEpisode = intent.episode, mediaBadges = badges) }
     }
 
     private fun addToQueue(intent: VideoDetailsIntent.AddToQueue) {

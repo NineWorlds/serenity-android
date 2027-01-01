@@ -21,11 +21,13 @@ import us.nineworlds.serenity.common.repository.Result
 import us.nineworlds.serenity.common.rest.SerenityClient
 import us.nineworlds.serenity.common.rest.SerenityUser
 import us.nineworlds.serenity.core.repository.LoginRepository
+import us.nineworlds.serenity.core.repository.SettingsRepository
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class LoginRepositoryTest {
 
     private val mockSerenityClient = mockk<SerenityClient>(relaxed = true)
+    private val mockSettingsRepository = mockk<SettingsRepository>(relaxed = true)
     private val mockSerenityUser = mockk<SerenityUser>(relaxed = true)
 
     private lateinit var repository: LoginRepository
@@ -34,7 +36,7 @@ class LoginRepositoryTest {
     fun setUp() {
         clearAllMocks()
         Dispatchers.setMain(UnconfinedTestDispatcher())
-        repository = LoginRepository(mockSerenityClient)
+        repository = LoginRepository(mockSerenityClient, mockSettingsRepository)
     }
 
     @After
@@ -76,14 +78,25 @@ class LoginRepositoryTest {
     }
 
     @Test
-    fun `authenticate user with password returns success`() = runTest {
-        val expectedResult = mockSerenityUser
-        every { mockSerenityClient.authenticateUser(any(), "password") } returns expectedResult
+    fun `authenticate user with password returns success and persists password`() = runTest {
+        every { mockSerenityUser.userId } returns "user-1"
+        every { mockSerenityClient.authenticateUser(any(), "password") } returns mockSerenityUser
 
-        val result = repository.authenticateUser(expectedResult, "password")
+        val result = repository.authenticateUser(mockSerenityUser, "password")
 
-        assertThat((result as Result.Success<SerenityUser>).data).isEqualTo(expectedResult)
-        verify { mockSerenityClient.authenticateUser(expectedResult, "password") }
+        assertThat((result as Result.Success<SerenityUser>).data).isEqualTo(mockSerenityUser)
+        verify { mockSerenityClient.authenticateUser(mockSerenityUser, "password") }
+        verify { mockSettingsRepository.setString("emby_user-1_password", "password") }
+    }
+
+    @Test
+    fun `getSavedPassword reads emby password or falls back to jellyfin password`() = runTest {
+        every { mockSettingsRepository.getString("emby_u1_password", null) } returns "emby-secret"
+        assertThat(repository.getSavedPassword("u1")).isEqualTo("emby-secret")
+
+        every { mockSettingsRepository.getString("emby_u2_password", null) } returns null
+        every { mockSettingsRepository.getString("jellyfin_u2_password", null) } returns "jf-secret"
+        assertThat(repository.getSavedPassword("u2")).isEqualTo("jf-secret")
     }
 
     @Test

@@ -1,13 +1,16 @@
 package us.nineworlds.serenity.activity.videodetails
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -20,7 +23,10 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,7 +40,9 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Devices
@@ -132,6 +140,7 @@ private fun VideoDetailsContentScreen(
 ) {
     val initialFocusRequester = remember { FocusRequester() }
     val isWindowFocused = LocalWindowInfo.current.isWindowFocused
+    var actionOverlayEpisodeId by remember { mutableStateOf<String?>(null) }
     val info = content.videoInfo
     val posterUrl = (info as? SeriesContentInfo)?.thumbNailURL?.ifBlank { null }
         ?: info?.getImageURL()?.ifBlank { null }
@@ -239,6 +248,15 @@ private fun VideoDetailsContentScreen(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
+                        if (focusedEp.resumeOffset > 0) {
+                            Spacer(modifier = Modifier.height(2.dp))
+                            TvText(
+                                text = "Resume at ${formatResumeTime(focusedEp.resumeOffset.toLong())}",
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = colorResource(android.R.color.holo_green_light),
+                            )
+                        }
                         val epSummary = focusedEp.getSummary().orEmpty()
                         if (epSummary.isNotBlank()) {
                             Spacer(modifier = Modifier.height(4.dp))
@@ -250,6 +268,14 @@ private fun VideoDetailsContentScreen(
                                 overflow = TextOverflow.Ellipsis,
                             )
                         }
+                    }
+
+                    content.mediaBadges?.let { badges ->
+                        Spacer(modifier = Modifier.height(10.dp))
+                        MediaInfographicBadgeRow(
+                            badges = badges,
+                            isTv = info is SeriesContentInfo || content.focusedEpisode != null,
+                        )
                     }
 
                     Spacer(modifier = Modifier.height(12.dp))
@@ -270,7 +296,7 @@ private fun VideoDetailsContentScreen(
                                 Button(
                                     onClick = { onPlayVideo(video, true) },
                                 ) {
-                                    TvText(text = "Resume")
+                                    TvText(text = "Resume (${formatResumeTime(content.resumePosition)})")
                                 }
                             }
 
@@ -352,41 +378,24 @@ private fun VideoDetailsContentScreen(
                                 } else {
                                     Modifier
                                 }
-                                CompactCard(
-                                    onClick = { onSelectEpisode(episode) },
-                                    image = {
-                                        if (isInspectionMode) {
-                                            TvPreviewPosterPlaceholder(
-                                                title = "E${episode.episodeNumber}",
-                                                modifier = Modifier.fillMaxSize(),
-                                            )
-                                        } else {
-                                            AsyncImage(
-                                                model = episode.getImageURL(),
-                                                contentDescription = episode.getTitle(),
-                                                contentScale = ContentScale.Crop,
-                                                modifier = Modifier.fillMaxSize(),
-                                            )
+                                val isActionsExpanded = episode.id() != null && actionOverlayEpisodeId == episode.id()
+                                EpisodeCardItem(
+                                    episode = episode,
+                                    isActionsExpanded = isActionsExpanded,
+                                    onFocusEpisode = { ep ->
+                                        if (actionOverlayEpisodeId != null && actionOverlayEpisodeId != ep.id()) {
+                                            actionOverlayEpisodeId = null
                                         }
+                                        onFocusEpisode(ep)
                                     },
-                                    title = {
-                                        TvText(
-                                            text = episode.getTitle().orEmpty(),
-                                            modifier = Modifier.padding(8.dp),
-                                        )
+                                    onPlayVideo = { ep, isResume ->
+                                        actionOverlayEpisodeId = null
+                                        onPlayVideo(ep, isResume)
                                     },
-                                    border = CardDefaults.border(
-                                        focusedBorder = Border(
-                                            border = BorderStroke(3.dp, Color.White),
-                                            shape = RoundedCornerShape(8.dp),
-                                        ),
-                                    ),
-                                    modifier = epModifier
-                                        .width(160.dp)
-                                        .height(100.dp)
-                                        .onFocusChanged {
-                                            if (it.isFocused) onFocusEpisode(episode)
-                                        },
+                                    onToggleActions = {
+                                        actionOverlayEpisodeId = if (isActionsExpanded) null else episode.id()
+                                    },
+                                    modifier = epModifier,
                                 )
                             }
                         }
@@ -465,6 +474,307 @@ private fun formatFocusedEpisodeHeader(episode: VideoContentInfo): String {
     }
 }
 
+private const val MILLIS_PER_SECOND = 1000L
+private const val SECONDS_PER_MINUTE = 60L
+private const val SECONDS_PER_HOUR = 3600L
+
+internal fun formatResumeTime(ms: Long): String {
+    val totalSeconds = ms / MILLIS_PER_SECOND
+    val hours = totalSeconds / SECONDS_PER_HOUR
+    val minutes = (totalSeconds % SECONDS_PER_HOUR) / SECONDS_PER_MINUTE
+    val seconds = totalSeconds % SECONDS_PER_MINUTE
+    return if (hours > 0) {
+        "%d:%02d:%02d".format(hours, minutes, seconds)
+    } else {
+        "%d:%02d".format(minutes, seconds)
+    }
+}
+
+@Composable
+private fun EpisodeCardItem(
+    episode: VideoContentInfo,
+    isActionsExpanded: Boolean,
+    onFocusEpisode: (VideoContentInfo) -> Unit,
+    onPlayVideo: (VideoContentInfo, Boolean) -> Unit,
+    onToggleActions: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val isInspectionMode = LocalInspectionMode.current
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        CompactCard(
+            onClick = {
+                if (episode.resumeOffset > 0) {
+                    onToggleActions()
+                } else {
+                    onPlayVideo(episode, false)
+                }
+            },
+            image = {
+                Box(modifier = Modifier.fillMaxSize()) {
+                    if (isInspectionMode) {
+                        TvPreviewPosterPlaceholder(
+                            title = "E${episode.episodeNumber}",
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    } else {
+                        AsyncImage(
+                            model = episode.getImageURL(),
+                            contentDescription = episode.getTitle(),
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
+
+                    EpisodeProgressOverlay(
+                        resumeOffset = episode.resumeOffset,
+                        duration = episode.duration,
+                        modifier = Modifier.align(Alignment.BottomCenter),
+                    )
+                }
+            },
+            title = {
+                TvText(
+                    text = episode.getTitle().orEmpty(),
+                    modifier = Modifier.padding(8.dp),
+                )
+            },
+            border = CardDefaults.border(
+                focusedBorder = Border(
+                    border = BorderStroke(3.dp, Color.White),
+                    shape = RoundedCornerShape(8.dp),
+                ),
+            ),
+            modifier = modifier
+                .width(160.dp)
+                .height(100.dp)
+                .onFocusChanged {
+                    if (it.isFocused) onFocusEpisode(episode)
+                },
+        )
+
+        if (isActionsExpanded && episode.resumeOffset > 0) {
+            Spacer(modifier = Modifier.height(4.dp))
+            EpisodeActionOverlay(
+                episode = episode,
+                onPlayVideo = onPlayVideo,
+            )
+        }
+    }
+}
+
+@Composable
+private fun EpisodeProgressOverlay(
+    resumeOffset: Int,
+    duration: Int,
+    modifier: Modifier = Modifier,
+) {
+    if (resumeOffset > 0 && duration > 0) {
+        val progress = (resumeOffset.toFloat() / duration.toFloat()).coerceIn(0f, 1f)
+        Box(
+            modifier = modifier
+                .testTag("episode_progress_bar")
+                .fillMaxWidth()
+                .height(4.dp)
+                .background(Color.Black.copy(alpha = 0.6f)),
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxHeight()
+                    .fillMaxWidth(progress)
+                    .background(colorResource(android.R.color.holo_blue_light)),
+            )
+        }
+    }
+}
+
+@Composable
+private fun EpisodeActionOverlay(
+    episode: VideoContentInfo,
+    onPlayVideo: (VideoContentInfo, Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val resumeFocusRequester = remember { FocusRequester() }
+    LaunchedEffect(Unit) {
+        withFrameNanos { }
+        runCatching { resumeFocusRequester.requestFocus() }
+    }
+
+    Row(
+        modifier = modifier
+            .testTag("episode_action_overlay")
+            .padding(top = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Button(
+            onClick = { onPlayVideo(episode, true) },
+            modifier = Modifier.focusRequester(resumeFocusRequester),
+        ) {
+            TvText(
+                text = "Resume (${formatResumeTime(episode.resumeOffset.toLong())})",
+                fontSize = 12.sp,
+            )
+        }
+        Button(
+            onClick = { onPlayVideo(episode, false) },
+        ) {
+            TvText(
+                text = "Play",
+                fontSize = 12.sp,
+            )
+        }
+    }
+}
+
+@Composable
+private fun MediaInfographicBadgeRow(
+    badges: MediaBadgeInfo,
+    isTv: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val mapper = remember { MediaBadgeDrawableMapper() }
+
+    Row(
+        modifier = modifier
+            .testTag("media_badge_row")
+            .fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        MediaRatingBadge(badges.contentRating, isTv, mapper)
+        MediaResolutionBadge(badges.videoResolution, mapper)
+        MediaVideoCodecBadge(badges.videoCodec, mapper)
+        MediaAudioCodecBadge(badges.audioCodec, mapper)
+        MediaAudioChannelsBadge(badges.audioChannels, mapper)
+        MediaAspectRatioBadge(badges.aspectRatio, mapper)
+        if (!badges.isDirectPlay) {
+            MediaPillBadge(
+                text = "Transcode",
+                tint = colorResource(android.R.color.holo_orange_light),
+                modifier = Modifier.testTag("transcode_indicator"),
+            )
+        }
+    }
+}
+
+@Composable
+private fun MediaRatingBadge(rating: String?, isTv: Boolean, mapper: MediaBadgeDrawableMapper) {
+    val ratingDrawable = mapper.contentRatingDrawable(rating, isTv)
+    Image(
+        painter = painterResource(ratingDrawable),
+        contentDescription = rating ?: "Content Rating",
+        modifier = Modifier.height(24.dp),
+        contentScale = ContentScale.Fit,
+    )
+}
+
+@Composable
+private fun MediaResolutionBadge(res: String?, mapper: MediaBadgeDrawableMapper) {
+    res?.let {
+        val resDrawable = mapper.resolutionDrawable(it)
+        if (resDrawable != null) {
+            Image(
+                painter = painterResource(resDrawable),
+                contentDescription = it,
+                modifier = Modifier.height(24.dp),
+                contentScale = ContentScale.Fit,
+            )
+        } else if (it.isNotBlank()) {
+            val pillText = when (it.trim().lowercase()) {
+                "2160", "4k" -> "4K"
+                else -> it.trim().uppercase()
+            }
+            MediaPillBadge(text = pillText)
+        }
+    }
+}
+
+@Composable
+private fun MediaVideoCodecBadge(vCodec: String?, mapper: MediaBadgeDrawableMapper) {
+    vCodec?.let {
+        val vCodecDrawable = mapper.videoCodecDrawable(it)
+        if (vCodecDrawable != null) {
+            Image(
+                painter = painterResource(vCodecDrawable),
+                contentDescription = it,
+                modifier = Modifier.height(24.dp),
+                contentScale = ContentScale.Fit,
+            )
+        } else if (it.isNotBlank()) {
+            MediaPillBadge(text = it.trim().uppercase())
+        }
+    }
+}
+
+@Composable
+private fun MediaAudioCodecBadge(aCodec: String?, mapper: MediaBadgeDrawableMapper) {
+    aCodec?.let {
+        val aCodecDrawable = mapper.audioCodecDrawable(it)
+        if (aCodecDrawable != null) {
+            Image(
+                painter = painterResource(aCodecDrawable),
+                contentDescription = it,
+                modifier = Modifier.height(24.dp),
+                contentScale = ContentScale.Fit,
+            )
+        } else if (it.isNotBlank()) {
+            MediaPillBadge(text = it.trim().uppercase())
+        }
+    }
+}
+
+@Composable
+private fun MediaAudioChannelsBadge(channels: String?, mapper: MediaBadgeDrawableMapper) {
+    channels?.let { ch ->
+        mapper.audioChannelsDrawable(ch)?.let { chDrawable ->
+            Image(
+                painter = painterResource(chDrawable),
+                contentDescription = "$ch channels",
+                modifier = Modifier.height(24.dp),
+                contentScale = ContentScale.Fit,
+            )
+        }
+    }
+}
+
+@Composable
+private fun MediaAspectRatioBadge(ratio: String?, mapper: MediaBadgeDrawableMapper) {
+    ratio?.let { r ->
+        mapper.aspectRatioDrawable(r)?.let { ratioDrawable ->
+            Image(
+                painter = painterResource(ratioDrawable),
+                contentDescription = r,
+                modifier = Modifier.height(24.dp),
+                contentScale = ContentScale.Fit,
+            )
+        }
+    }
+}
+
+@Composable
+private fun MediaPillBadge(
+    text: String,
+    modifier: Modifier = Modifier,
+    tint: Color = Color.White,
+) {
+    Box(
+        modifier = modifier
+            .background(tint.copy(alpha = 0.15f), shape = RoundedCornerShape(4.dp))
+            .border(
+                BorderStroke(1.dp, tint.copy(alpha = 0.6f)),
+                shape = RoundedCornerShape(4.dp),
+            )
+            .padding(horizontal = 8.dp, vertical = 2.dp),
+    ) {
+        TvText(
+            text = text,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Bold,
+            color = tint,
+        )
+    }
+}
+
 @Preview(name = "VideoDetailsScreen — Movie", device = Devices.TV_1080p)
 @Composable
 private fun VideoDetailsMoviePreview() {
@@ -487,6 +797,14 @@ private fun VideoDetailsMoviePreview() {
             resumePosition = 2_400_000L,
             similarItems = similar,
             cast = listOf("Matthew McConaughey", "Anne Hathaway", "Jessica Chastain"),
+            mediaBadges = MediaBadgeInfo(
+                contentRating = "PG-13",
+                videoResolution = "1080",
+                videoCodec = "hevc",
+                audioCodec = "aac",
+                audioChannels = "6",
+                isDirectPlay = true,
+            ),
         ),
         onPlayVideo = { _, _ -> },
         onSelectEpisode = {},
@@ -517,6 +835,7 @@ private fun VideoDetailsSeriesPreview() {
         seasonNumber = 1,
         episodeNumber = 1,
         videoType = Types.EPISODE,
+        resumeOffset = 862_000,
     )
     val ep2 = PreviewVideoContentInfo(
         videoId = "e2",
@@ -541,6 +860,14 @@ private fun VideoDetailsSeriesPreview() {
             seasonEpisodes = mapOf("Season 1" to listOf(ep1, ep2, ep3)),
             focusedEpisode = ep1,
             cast = listOf("Bryan Cranston", "Aaron Paul", "Anna Gunn"),
+            mediaBadges = MediaBadgeInfo(
+                contentRating = "TV-MA",
+                videoResolution = "1080",
+                videoCodec = "h264",
+                audioCodec = "ac3",
+                audioChannels = "6",
+                isDirectPlay = true,
+            ),
         ),
         onPlayVideo = { _, _ -> },
         onSelectEpisode = {},

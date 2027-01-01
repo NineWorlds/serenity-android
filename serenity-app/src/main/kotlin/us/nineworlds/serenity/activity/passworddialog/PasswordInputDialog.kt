@@ -54,7 +54,13 @@ fun PasswordInputDialog(
         },
         confirmButton = {
             TextButton(
-                onClick = { onIntent(PasswordDialogIntent.Submit) },
+                onClick = {
+                    val input = state.input
+                    if (input.isNotBlank()) {
+                        onIntent(PasswordDialogIntent.Submit)
+                        onSubmit(input)
+                    }
+                },
                 enabled = state.input.isNotBlank(),
             ) {
                 Text("Login")
