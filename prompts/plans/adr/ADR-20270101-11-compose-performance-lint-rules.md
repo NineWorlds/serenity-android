@@ -4,7 +4,7 @@
 > Companion ADRs: ADR-20270101-08 (release optimization and Baseline Profiles), ADR-20270101-09 (image loading and graphics pipeline), ADR-20270101-10 (state, recomposition, and lazy layout architecture), ADR-20270101-12 (async data loading and non-Compose performance).
 
 ## Status
-Proposed
+Accepted
 
 ## Context
 During the Compose + MVI migration (`SPEC-001` through `SPEC-004`), 36 Compose performance defects and several non-Compose main-thread blocking defects landed in `:serenity-app` even though `.agents/skills/jetpack-compose-performance/SKILL.md` existed in the repository. Agent skills function as advisory prompts that an LLM can overlook or under-prioritize when focused on making JVM unit tests pass. By contrast, custom Android Lint detectors in `:lint-rules` are wired into `:serenity-app` via `lintChecks(project(":lint-rules"))` and enforced automatically on staged hunks at commit time by `.git/hooks/pre-commit.d/020-lint-violations.py` (blocking any `Severity.ERROR` finding) and in CI (`lintDebug`). Codifying the statically detectable rules from `jetpack-compose-performance` and the non-Compose concurrency audit into `:lint-rules` replaces advisory guidance with a mechanical gate.

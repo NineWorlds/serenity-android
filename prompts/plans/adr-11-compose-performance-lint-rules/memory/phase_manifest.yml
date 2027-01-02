@@ -1,0 +1,452 @@
+# [PHASE_MANIFEST] Persistent State & Discovery Log
+plan:
+  name: "adr-11-compose-performance-lint-rules"
+  version: "1.0.0"
+  status: "COMPLETED"
+
+state:
+  current_phase: 11
+  last_update: "2027-01-02T05:30:00-05:00"
+  status: "COMPLETED"
+
+final_verification:
+  lint_rules_test: "163 passed / 0 failed"
+  lint_rules_assemble: "SUCCESS"
+  serenity_app_lintDebug: "SUCCESS — 22 new rules live, zero duplicate warnings vs com.slack.lint.compose:compose-lint-checks:1.6.1"
+  verify_tdd_spec_py: "exit 0 — ALL CHECKS PASSED (11 phases, RED→GREEN→REFACTOR gold standard)"
+  verify_adr_coverage_py: "exit 0 — 12/12 ADR requirements covered"
+  severity_discipline: "Heuristic rules (CompositionLocalInLazyItem, AllocationInComposableBody, NestedCrossfadeWithAsyncImage, EagerProviderLambdaRead, SequentialSuspendInLoop, DirectOkHttpClientConstruction, UncachedPlatformCodecLookup, ReleaseMinifyDisabled) are Severity.WARNING; deterministic rules are Severity.ERROR — no heuristic elevated."
+  benchmark_note: "Static AST lint complements (and does not replace) runtime benchmarks for state-granularity decisions, === object-identity reuse, or P50/P90/P99 frame times."
+
+final_artifacts:
+  created:
+    - "lint-rules/src/main/java/us/nineworlds/serenity/lint/ComposeLazyPerformanceDetector.kt"
+    - "lint-rules/src/test/java/us/nineworlds/serenity/lint/ComposeLazyPerformanceDetectorTest.kt"
+    - "lint-rules/src/main/java/us/nineworlds/serenity/lint/ComposeRuntimePerformanceDetector.kt"
+    - "lint-rules/src/test/java/us/nineworlds/serenity/lint/ComposeRuntimePerformanceDetectorTest.kt"
+    - "lint-rules/src/main/java/us/nineworlds/serenity/lint/ComposeDrawPerformanceDetector.kt"
+    - "lint-rules/src/test/java/us/nineworlds/serenity/lint/ComposeDrawPerformanceDetectorTest.kt"
+    - "lint-rules/src/main/java/us/nineworlds/serenity/lint/ConcurrencyAndAppPerformanceDetector.kt"
+    - "lint-rules/src/test/java/us/nineworlds/serenity/lint/ConcurrencyAndAppPerformanceDetectorTest.kt"
+  modified:
+    - "lint-rules/src/main/java/us/nineworlds/serenity/lint/PreferenceMigrationIssueRegistry.kt"
+    - "prompts/plans/adr/ADR-20270101-11-compose-performance-lint-rules.md"
+    - "prompts/agents/ui-standards.md"
+    - "prompts/plans/adr-11-compose-performance-lint-rules/memory/phase_manifest.yml"
+
+phases:
+  - phase: 1
+    name: "Discovery & Setup"
+    status: "COMPLETED"
+    tasks:
+      - id: 1.1
+        description: "Initialize memory/phase_manifest.yml from template"
+        status: "DONE"
+      - id: 1.2
+        description: "Verify test dependencies in lint-rules/build.gradle.kts"
+        status: "DONE"
+      - id: 1.3
+        description: "Confirm source and test package directories exist"
+        status: "DONE"
+      - id: 1.4
+        description: "Confirm four target detector/test files do not exist yet"
+        status: "DONE"
+      - id: 1.5
+        description: "Run baseline :lint-rules:test and record passing count"
+        status: "DONE"
+    approval:
+      granted: true
+      timestamp: "2027-01-01T22:15:00-05:00"
+      user_name: "kingargyle"
+  - phase: 2
+    name: "Tracer Bullet - LazyListMissingKeyOrContentType"
+    status: "COMPLETED"
+    tasks:
+      - id: 2.1
+        description: "RED: first failing test for LazyListMissingKeyOrContentType"
+        status: "DONE"
+      - id: 2.2
+        description: "GREEN: minimal ComposeLazyPerformanceDetector"
+        status: "DONE"
+      - id: 2.3
+        description: "Negative fixtures: compliant call, non-lazy Column, standalone items, nested object"
+        status: "DONE"
+      - id: 2.4
+        description: "Register LazyListMissingKeyOrContentType in PreferenceMigrationIssueRegistry"
+        status: "DONE"
+      - id: 2.5
+        description: "REFACTOR pass - lint-clean, detekt ReturnCount resolved"
+        status: "DONE"
+    approval:
+      granted: true
+      timestamp: "2027-01-01T22:50:00-05:00"
+      user_name: "kingargyle"
+  - phase: 3
+    name: "Lazy List Index Keys & CompositionLocal Hoisting"
+    status: "COMPLETED"
+    tasks:
+      - id: 3.1
+        description: "RED: LazyListIndexKey tests (4)"
+        status: "DONE"
+      - id: 3.2
+        description: "GREEN: ISSUE_LAZY_LIST_INDEX_KEY lexical index-param scan"
+        status: "DONE"
+      - id: 3.3
+        description: "RED: CompositionLocalInLazyItem tests (3)"
+        status: "DONE"
+      - id: 3.4
+        description: "GREEN: ISSUE_COMPOSITION_LOCAL_IN_LAZY_ITEM (WARNING)"
+        status: "DONE"
+      - id: 3.5
+        description: "Registry (+2) + REFACTOR finding-extractor helpers"
+        status: "DONE"
+    approval:
+      granted: true
+      timestamp: "2027-01-01T23:00:00-05:00"
+      user_name: "kingargyle"
+  - phase: 4
+    name: "Compose Runtime Recomposition Rules"
+    status: "COMPLETED"
+  - phase: 5
+    name: "Prohibited Compose APIs and Activity Entry Rules"
+    status: "COMPLETED"
+    tasks:
+      - id: 5.1
+        description: "RED: ProhibitedComposeApis tests (7)"
+        status: "DONE"
+      - id: 5.2
+        description: "GREEN: ISSUE_PROHIBITED_COMPOSE_APIS (modifier factories, schedulers, allocators)"
+        status: "DONE"
+      - id: 5.3
+        description: "RED: MultipleSetContentCalls tests (4)"
+        status: "DONE"
+      - id: 5.4
+        description: "GREEN: ISSUE_MULTIPLE_SET_CONTENT_CALLS (setContent outside onCreate)"
+        status: "DONE"
+      - id: 5.5
+        description: "Registry (+2) + full suite + REFACTOR"
+        status: "DONE"
+    approval:
+      granted: true
+      timestamp: "2027-01-02T00:40:00-05:00"
+      user_name: "kingargyle" # user instruction: "Execute Phase 6 ... until the end of Phase 6"
+  - phase: 6
+    name: "Compose Draw Performance Rules"
+    status: "COMPLETED"
+    tasks:
+      - id: 6.1
+        description: "RED: ComposeDrawPerformanceDetectorTest — AllocationInDrawScope fixtures (Stroke/Paint/Path/verticalGradient positives; drawWithCache + hoisted negatives)"
+        status: "DONE"
+      - id: 6.2
+        description: "GREEN: ISSUE_ALLOCATION_IN_DRAW_SCOPE (ERROR) — structural draw-scope walk"
+        status: "DONE"
+      - id: 6.3
+        description: "RED: AllocationInComposableBody fixtures (verticalGradient, chunked; remember + hoisted negatives)"
+        status: "DONE"
+      - id: 6.4
+        description: "GREEN: ISSUE_ALLOCATION_IN_COMPOSABLE_BODY (WARNING) — one finding per allocation site (nested listOf suppressed)"
+        status: "DONE"
+      - id: 6.5
+        description: "RED: NestedCrossfadeWithAsyncImage fixtures (default/crossfade=true positives; crossfade=false, plain Image, outside-Crossfade negatives)"
+        status: "DONE"
+      - id: 6.6
+        description: "GREEN: ISSUE_NESTED_CROSSFADE_WITH_ASYNC_IMAGE (WARNING) — PSI named-arg crossfade=false check"
+        status: "DONE"
+      - id: 6.7
+        description: "RED: EagerProviderLambdaRead fixtures (clickable positive; LaunchedEffect and guarded read negatives)"
+        status: "DONE"
+      - id: 6.8
+        description: "GREEN: ISSUE_EAGER_PROVIDER_LAMBDA_READ (WARNING) — receiver-text + UI-event-lambda walk, arg-count>=2 guard exemption"
+        status: "DONE"
+      - id: 6.9
+        description: "REFACTOR (shared isBrushVerticalGradient helper, import cleanup) + full suite GREEN"
+        status: "DONE"
+    approval:
+      granted: true
+      timestamp: "2027-01-02T00:40:00-05:00"
+      user_name: "kingargyle"
+
+  - phase: 7
+    name: "Concurrency and Main-Thread Blocking Rules"
+    status: "COMPLETED"
+    detector: "ConcurrencyAndAppPerformanceDetector"
+    tasks:
+      - id: 7.1
+        description: "RED: runBlocking fixtures (main-source positive; src/test + src/androidTest negatives)"
+        status: "DONE"
+      - id: 7.2
+        description: "GREEN: ISSUE_RUN_BLOCKING_IN_PRODUCTION (ERROR) — call-name + test-source-set exemption"
+        status: "DONE"
+      - id: 7.3
+        description: "RED: Toothpick.inject fixtures (core/model + domain/model positives; Activity + DI-module negatives)"
+        status: "DONE"
+      - id: 7.4
+        description: "GREEN: ISSUE_TOOTHPICK_INJECT_IN_MODEL_CLASS (ERROR) — receiver-text + model-package path check"
+        status: "DONE"
+      - id: 7.5
+        description: "RED: MediaContainerMappingInViewModel fixtures (Movie/Seasons positives; Repository + Presenter negatives)"
+        status: "DONE"
+      - id: 7.6
+        description: "GREEN: ISSUE_MEDIA_CONTAINER_MAPPING_IN_VIEWMODEL (ERROR) — enumerated DTO suffix + ViewModel path check"
+        status: "DONE"
+      - id: 7.7
+        description: "RED: SimpleCacheRootCacheDir fixtures (root cacheDir positive; resolve + File-constructor subdirectory negatives)"
+        status: "DONE"
+      - id: 7.8
+        description: "GREEN: ISSUE_SIMPLE_CACHE_ROOT_CACHE_DIR (ERROR) — first-argument source-text check"
+        status: "DONE"
+      - id: 7.9
+        description: "RED: UnconditionalDebugLogging fixtures (Timber.plant + HttpLogging.Level.BODY positives; BuildConfig.DEBUG-guarded negatives)"
+        status: "DONE"
+      - id: 7.10
+        description: "GREEN: ISSUE_UNCONDITIONAL_DEBUG_LOGGING (ERROR) — UCallExpression (Timber) + UBinaryExpression (HTTP level) handlers"
+        status: "DONE"
+      - id: 7.11
+        description: "REFACTOR (UElement-wide BuildConfig.DEBUG guard walk) + full suite GREEN"
+        status: "DONE"
+    approval:
+      granted: true
+      timestamp: "2027-01-02T02:20:00-05:00"
+      user_name: "kingargyle" # user instruction: "Approved. Execute Phase 7 until the end of Phase 7."
+
+  - phase: 8
+    name: "App Performance Advisory Rules"
+    status: "COMPLETED"
+    detector: "ConcurrencyAndAppPerformanceDetector (extended)"
+    tasks:
+      - id: 8.1
+        description: "RED: SequentialSuspendInLoop fixtures (forEach/for positives; coroutineScope+async parallelism and out-of-loop negatives)"
+        status: "DONE"
+      - id: 8.2
+        description: "GREEN: ISSUE_SEQUENTIAL_SUSPEND_IN_LOOP (WARNING) — ViewModel-scoped loop walk with parallel-scope exemption"
+        status: "DONE"
+      - id: 8.3
+        description: "RED: DirectOkHttpClientConstruction fixtures (ViewModel/Repository positives; di/ + injection/modules/ negatives)"
+        status: "DONE"
+      - id: 8.4
+        description: "GREEN: ISSUE_DIRECT_OKHTTP_CLIENT_CONSTRUCTION (WARNING) — Builder.build() receiver-text + zero-arg constructor recognition"
+        status: "DONE"
+      - id: 8.5
+        description: "RED: UncachedPlatformCodecLookup fixtures (AudioCapabilities.getCapabilities + MediaCodecList positives; Media3PlatformCodecCapabilities-scoped negatives)"
+        status: "DONE"
+      - id: 8.6
+        description: "GREEN: ISSUE_UNCACHED_PLATFORM_CODEC_LOOKUP (WARNING) — codec-lookup recognition + cache-file exemption"
+        status: "DONE"
+      - id: 8.7
+        description: "RED: ReleaseMinifyDisabled fixtures (kts isMinifyEnabled=false in release positive; true/absent/debug-block negatives)"
+        status: "DONE"
+      - id: 8.8
+        description: "GREEN: ISSUE_RELEASE_MINIFY_DISABLED (WARNING) — GradleScanner.checkDslPropertyAssignment with EnumSet.of(Scope.GRADLE_FILE) implementation"
+        status: "DONE"
+      - id: 8.9
+        description: "REFACTOR (set-membership name checks) + full suite GREEN"
+        status: "DONE"
+    approval:
+      granted: true
+      timestamp: "2027-01-02T03:40:00-05:00"
+      user_name: "kingargyle" # user instruction: "Approved. Execute Phase 8 until end of Phase 8."
+
+  - phase: 9
+    name: "Registry Wiring & End-to-End Verification"
+    status: "COMPLETED"
+    tasks:
+      - id: 9.1
+        description: "Baseline GREEN: :lint-rules:test = 163 passed / 0 failed (recorded before registry modification)"
+        status: "DONE"
+      - id: 9.2
+        description: "Dedup audit: 22 new issue IDs vs Slack compose-lint-checks 1.6.1 (27 detectors enumerated from jar) + AndroidX built-ins — ZERO duplicate issue IDs; nearest neighbors (CompositionLocalUsage vs CompositionLocalInLazyItem, UnstableCollections vs UnstableLambdaParameter, MutableParameters vs UnrememberedMutableState, M2Api vs ProhibitedComposeApis) all distinct scopes"
+        status: "DONE"
+      - id: 9.3
+        description: "Registered remaining 13 issues (4 ComposeDrawPerformanceDetector + 9 ConcurrencyAndAppPerformanceDetector) in PreferenceMigrationIssueRegistry.kt; Vendor + CURRENT_API preserved; :lint-rules:test 163/0 + :lint-rules:assemble GREEN"
+        status: "DONE"
+      - id: 9.4
+        description: ":serenity-app:lintDebug ran clean (build success); report shows new detectors live — MultipleSetContentCalls, ToothpickInjectInModelClass, RunBlockingInProduction, UnconditionalDebugLogging, InlineColorSchemeInComposable, LazyListIndexKey, LazyListMissingKeyOrContentType, UnstableLambdaParameter, AllocationInComposableBody, CompositionLocalInLazyItem, NestedCrossfadeWithAsyncImage, SequentialSuspendInLoop, UncachedPlatformCodecLookup all firing on real SPEC-001..004/audit findings; zero Slack duplicates"
+        status: "DONE"
+    approval:
+      granted: true
+      timestamp: "2027-01-02T04:35:00-05:00"
+      user_name: "kingargyle" # user instruction: "Approved. Execute Phase 9 until end of Phase 9."
+
+  - phase: 40
+    name: "Phase 4 task detail (retained)"
+    status: "COMPLETED"
+    tasks:
+      - id: 4.1
+        description: "RED: InlineColorSchemeInComposable tests (6)"
+        status: "DONE"
+      - id: 4.2
+        description: "GREEN: ComposeRuntimePerformanceDetector + color scheme issue"
+        status: "DONE"
+      - id: 4.3
+        description: "RED: InlineImageRequestInComposable tests (4)"
+        status: "DONE"
+      - id: 4.4
+        description: "GREEN: ISSUE_INLINE_IMAGE_REQUEST_IN_COMPOSABLE (remember NOT accepted)"
+        status: "DONE"
+      - id: 4.5
+        description: "RED: UnstableLambdaParameter tests (3)"
+        status: "DONE"
+      - id: 4.6
+        description: "GREEN: ISSUE_UNSTABLE_LAMBDA_PARAMETER with LAMBDA_EXEMPT_CALLEES"
+        status: "DONE"
+      - id: 4.7
+        description: "RED: UnrememberedMutableState tests (3)"
+        status: "DONE"
+      - id: 4.8
+        description: "GREEN: ISSUE_UNREMEMBERED_MUTABLE_STATE"
+        status: "DONE"
+      - id: 4.9
+        description: "Registry (+4 issues) + full suite + REFACTOR"
+        status: "DONE"
+    approval:
+      granted: false
+      timestamp: null
+      user_name: null
+
+artifacts:
+  - path: "lint-rules/build.gradle.kts"
+    type: "CONFIG"
+    discovery_phase: 1
+    description: "Verified lint-api/lint-checks/lint/lint-tests 32.4.1 + junit:4.13.2 present; Lint-Registry-v2 manifest attribute wired"
+  - path: "lint-rules/src/main/java/us/nineworlds/serenity/lint/"
+    type: "CODE"
+    discovery_phase: 1
+    description: "Existing detectors: CleanArchitectureDetector, LegacyPreferenceDetector, PackageArchitectureDetector, SemanticsPurityDetector, TestingMatrixDetector; PreferenceMigrationIssueRegistry"
+  - path: "lint-rules/src/test/java/us/nineworlds/serenity/lint/"
+    type: "TEST"
+    discovery_phase: 1
+    description: "Existing suites: CleanArchitectureDetectorTest, LegacyPreferenceDetectorTest, PackageArchitectureDetectorTest, SemanticsPurityDetectorTest, TestingMatrixDetectorTest"
+
+baseline:
+  test_task: ":lint-rules:test"
+  run_date: "2027-01-01T22:09:03-05:00"
+  result: "PASS"
+  total_tests: 111
+  failures: 0
+  per_suite:
+    CleanArchitectureDetectorTest: 26
+    LegacyPreferenceDetectorTest: 4
+    PackageArchitectureDetectorTest: 23
+    SemanticsPurityDetectorTest: 9
+    TestingMatrixDetectorTest: 9
+
+phase_2_notes: >
+  UAST methodName is null for unresolved Kotlin calls (no Compose classpath under
+  allowCompilationErrors); callNameOrSourceName() falls back to leading callee text.
+  Kotlin UAST does not surface named args as UNamedExpression; PSI KtValueArgument
+  .getArgumentName() works without resolution. Scope walk stops at UClass boundaries
+  so item calls inside anonymous objects are exempt.
+
+discovery_log:
+  - phase: 9
+    notes: >
+      Phase 9 complete (GREEN-only wiring, no detector code changes).
+      Registry now carries all 22 ADR-11 issues (13 from Phases 3-5 were
+      already registered; 13 added here from Phases 6-8). Dedup audit method:
+      enumerated Slack compose-lint-checks 1.6.1 detector class names from the
+      jar listing (27 detectors) and matched each of our 22 issue IDs against
+      them; zero duplicate IDs. End-to-end proof: the lintDebug report fires
+      all 4 detector families against real code, including the exact audit
+      findings the rules were written for (TvSettingsComposeActivity
+      setContent in onResume -> MultipleSetContentCalls;
+      AbstractVideoContentInfo -> ToothpickInjectInModelClass;
+      SettingsRepository runBlocking x8 -> RunBlockingInProduction;
+      TimberLogger -> UnconditionalDebugLogging; ImmersiveBrowseScreen
+      Crossfade+AsyncImage -> NestedCrossfadeWithAsyncImage).
+      Note: lint grep on the report must target the txt file contents; the
+      first grep with an include glob returned a false 'no matches' and was
+      re-run without it.
+  - phase: 8
+    notes: >
+      Phase 8 complete. ConcurrencyAndAppPerformanceDetector extended with 4
+      WARNING issues: SequentialSuspendInLoop, DirectOkHttpClientConstruction,
+      UncachedPlatformCodecLookup, ReleaseMinifyDisabled. 16 new tests (163
+      total, up from 147). Learnings: (1) TestFiles Gradle fixture builder is
+      `kts(...)` in LintDetectorTest (not `gradle(...)`); (2) a Gradle-DSL issue
+      MUST declare Implementation(..., EnumSet.of(Scope.GRADLE_FILE)) — with
+      Scope.JAVA_FILE_SCOPE the GradleScanner callbacks are never invoked and
+      clean-path tests pass vacuously while the positive test fails; this was
+      the root cause of the Task 8.8 red-to-green gap; (3) GradleScanner's
+      checkDslPropertyAssignment signature (with propertyCookie) verified
+      against lint-api 32.4.1 sources; (4) `OkHttpClient()` bare constructor is
+      matched on the call's own source text (uastParent is the property
+      declaration, not the call). Symbol-lookup MCP tools resolved GradleScanner/
+      TestFiles APIs directly from source jars faster than jar spelunking (user
+      direction adopted).
+  - phase: 7
+    notes: >
+      Phase 7 complete. ConcurrencyAndAppPerformanceDetector created with 5
+      ERROR issues: RunBlockingInProduction, ToothpickInjectInModelClass,
+      MediaContainerMappingInViewModel, SimpleCacheRootCacheDir,
+      UnconditionalDebugLogging. 18 new tests (147 total, up from 129).
+      Learnings: (1) Kotlin block comments nest — a literal `core/model/**`
+      inside a KDoc opens an unclosed nested comment; write `core/model`
+      instead in comments (string literals are unaffected). (2) A mid-edit
+      compile of a file created by the local write tool produced a phantom
+      'unclosed comment' error against a truncated buffer; resolved by writing
+      through the IDE buffer-safe tool (user directed buffer-safe tools only).
+      (3) `level = HttpLoggingInterceptor.Level.BODY` is a UBinaryExpression,
+      not a UCallExpression — HTTP-level detection required a second UAST type.
+      (4) Package-level helper name clash with SemanticsPurityDetector.isTestSource
+      resolved by renaming to isInTestSourceSet. Deviation correction: an
+      out-of-spec LogCallInRelease rule was implemented for Task 7.5/7.6 before
+      the spec task list was re-read; it was fully removed (tests + detector)
+      and replaced with the spec'd MediaContainerMappingInViewModel rule.
+      Registry wiring remains deferred to Phase 9 per spec.
+  - phase: 6
+    notes: >
+      Phase 6 complete. ComposeDrawPerformanceDetector created with 4 issues:
+      AllocationInDrawScope (ERROR), AllocationInComposableBody (WARNING),
+      NestedCrossfadeWithAsyncImage (WARNING), EagerProviderLambdaRead
+      (WARNING). 18 new detector tests. Registry wiring is deferred to Phase 9
+      per spec, so the registry currently still carries the Phase 1-5 ADR-11
+      issues. Learnings: Brush.verticalGradient surfaces as call name
+      verticalGradient with receiver text Brush.* (matched via receiver source
+      text, no classpath needed); named arguments (crossfade = false) must be
+      read from PSI KtCallExpression.valueArguments .text — UAST valueArguments
+      render only the bare value; @Composable detection via UMethod.findAnnotation
+      does not resolve without the Compose classpath, so PSI
+      KtNamedFunction.annotationEntries text matching is used instead; nested
+      audited allocations inside an outer audited call (listOf inside
+      verticalGradient) are suppressed via an ancestor-walk to keep one finding
+      per allocation site. Suite: 129 passed / 0 failed (baseline 111 + 18).
+  - phase: 4
+    notes: >
+      Phase 4 complete. ComposeRuntimePerformanceDetector created with 4 ERROR
+      issues: InlineColorSchemeInComposable, InlineImageRequestInComposable,
+      UnstableLambdaParameter, UnrememberedMutableState. Shared helpers:
+      isInsideComposableFunction (PSI annotation-entry walk), isGuardedByRemember
+      (first-call-ancestor walk; applies to color scheme / lambda / state rules
+      but NOT image request), hasTrailingLambdaArgument (KtLambdaArgument only
+      matches trailing lambdas), LAMBDA_EXEMPT_CALLEES for DSL containers.
+      Registry now carries 7 ADR-11 issues. Suite: 100 passed / 0 failed.
+  - phase: 3
+    notes: >
+      Phase 3 complete. Two issues added to ComposeLazyPerformanceDetector:
+      LazyListIndexKey (ERROR, lexical index-param scan of key lambda body incl.
+      string templates) and CompositionLocalInLazyItem (WARNING, Local*.current
+      regex scan of item lambda body). Key lambda for named arg is a plain
+      KtLambdaExpression cast of getArgumentExpression (NOT KtLambdaArgument,
+      which is only for trailing lambdas). Both report paths refactored to
+      finding-extractor helpers to satisfy detekt ReturnCount<=2; shared
+      COMPOSITION_LOCAL_READ regex extracted. Registry now carries 3 ADR-11
+      issues. Suite: 84 passed / 0 failed.
+  - phase: 2
+    notes: >
+      Phase 2 tracer bullet complete: ComposeLazyPerformanceDetector created with
+      ISSUE_LAZY_LIST_MISSING_KEY_OR_CONTENT_TYPE (ERROR, PERFORMANCE); registered
+      in PreferenceMigrationIssueRegistry. 6 detector tests (2 positive, 4
+      negative/exempt) plus full suite GREEN: 77 passed / 0 failed. Refactored
+      scope-walk to generateSequence + classifyAncestor; detekt and IDE warnings
+      clear. Learnings: UAST methodName null for unresolved Kotlin calls ->
+      callNameOrSourceName() fallback; named args read via PSI KtValueArgument
+      .getArgumentName(); scope walk stops at UClass boundaries.
+  - phase: 1
+    notes: >
+      Baseline :lint-rules:test GREEN with 71 tests / 0 failures across 5 suites
+      (via studio_gradle_build; counts read from build/test-results XML).
+      lint-rules/build.gradle.kts already declares all required lint test deps at
+      32.4.1 and junit 4.13.2. Source roots are src/main/java and src/test/java
+      (matches spec Discovery 1.1). None of the four target
+      Compose*/Concurrency* detector or test files exist yet, so Phase 2+ can
+      create them without conflict.

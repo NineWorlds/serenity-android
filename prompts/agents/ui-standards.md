@@ -39,3 +39,13 @@ Deliver a consistent, high-performance "leanback" experience for Android TV and 
 
 ## Implementation Guide
 See `ui-leanback` skill for View Binding implementation, Glide configuration, and Focus effect code.
+
+## Automated Enforcement (Lint)
+The guidance in `.agents/skills/jetpack-compose-performance/SKILL.md` is mechanically enforced by four custom detectors in `:lint-rules` (registered in `PreferenceMigrationIssueRegistry`, wired via `lintChecks(project(":lint-rules"))`; `Severity.ERROR` findings block staged hunks at commit time via `.git/hooks/pre-commit.d/020-lint-violations.py`):
+
+- `ComposeLazyPerformanceDetector` — lazy `key`/`contentType`, index-based keys, `CompositionLocal` reads inside lazy item lambdas.
+- `ComposeRuntimePerformanceDetector` — inline color schemes / `ImageRequest`s, unstable lambda parameters, un-`remember`ed `mutableStateOf`, prohibited Compose APIs, multiple `setContent` calls.
+- `ComposeDrawPerformanceDetector` — allocations inside draw-scope or composable bodies, `AsyncImage` nested in `Crossfade`/`AnimatedContent`, eager `provider.read` in UI lambdas.
+- `ConcurrencyAndAppPerformanceDetector` — `runBlocking` in production, `Toothpick.inject` in model classes, `*MediaContainer` mapping in ViewModels, root-`cacheDir` `SimpleCache`, unguarded debug logging, sequential suspend calls in ViewModel loops, non-DI `OkHttpClient` construction, uncached platform codec lookups, disabled release minification.
+
+Static AST lint complements (and does not replace) runtime benchmarks for state-granularity decisions, `===` object-identity reuse, or P50/P90/P99 frame times.

@@ -27,7 +27,29 @@ class PreferenceMigrationIssueRegistry : IssueRegistry() {
             CleanArchitectureDetector.ISSUE_ANDROID_FRAMEWORK_IN_VIEWMODEL,
             CleanArchitectureDetector.ISSUE_VIEWMODEL_NOT_INJECTED,
             CleanArchitectureDetector.ISSUE_VIEWMODEL_MISSING_INJECT_CONSTRUCTOR,
-            CleanArchitectureDetector.ISSUE_VIEWMODEL_COROUTINE_SCOPE_IN_CONSTRUCTOR
+            CleanArchitectureDetector.ISSUE_VIEWMODEL_COROUTINE_SCOPE_IN_CONSTRUCTOR,
+            ComposeLazyPerformanceDetector.ISSUE_LAZY_LIST_MISSING_KEY_OR_CONTENT_TYPE,
+            ComposeLazyPerformanceDetector.ISSUE_LAZY_LIST_INDEX_KEY,
+            ComposeLazyPerformanceDetector.ISSUE_COMPOSITION_LOCAL_IN_LAZY_ITEM,
+            ComposeRuntimePerformanceDetector.ISSUE_INLINE_COLOR_SCHEME_IN_COMPOSABLE,
+            ComposeRuntimePerformanceDetector.ISSUE_INLINE_IMAGE_REQUEST_IN_COMPOSABLE,
+            ComposeRuntimePerformanceDetector.ISSUE_UNSTABLE_LAMBDA_PARAMETER,
+            ComposeRuntimePerformanceDetector.ISSUE_UNREMEMBERED_MUTABLE_STATE,
+            ComposeRuntimePerformanceDetector.ISSUE_PROHIBITED_COMPOSE_APIS,
+            ComposeRuntimePerformanceDetector.ISSUE_MULTIPLE_SET_CONTENT_CALLS,
+            ComposeDrawPerformanceDetector.ISSUE_ALLOCATION_IN_DRAW_SCOPE,
+            ComposeDrawPerformanceDetector.ISSUE_ALLOCATION_IN_COMPOSABLE_BODY,
+            ComposeDrawPerformanceDetector.ISSUE_NESTED_CROSSFADE_WITH_ASYNC_IMAGE,
+            ComposeDrawPerformanceDetector.ISSUE_EAGER_PROVIDER_LAMBDA_READ,
+            ConcurrencyAndAppPerformanceDetector.ISSUE_RUN_BLOCKING_IN_PRODUCTION,
+            ConcurrencyAndAppPerformanceDetector.ISSUE_TOOTHPICK_INJECT_IN_MODEL_CLASS,
+            ConcurrencyAndAppPerformanceDetector.ISSUE_MEDIA_CONTAINER_MAPPING_IN_VIEWMODEL,
+            ConcurrencyAndAppPerformanceDetector.ISSUE_SIMPLE_CACHE_ROOT_CACHE_DIR,
+            ConcurrencyAndAppPerformanceDetector.ISSUE_UNCONDITIONAL_DEBUG_LOGGING,
+            ConcurrencyAndAppPerformanceDetector.ISSUE_SEQUENTIAL_SUSPEND_IN_LOOP,
+            ConcurrencyAndAppPerformanceDetector.ISSUE_DIRECT_OKHTTP_CLIENT_CONSTRUCTION,
+            ConcurrencyAndAppPerformanceDetector.ISSUE_UNCACHED_PLATFORM_CODEC_LOOKUP,
+            ConcurrencyAndAppPerformanceDetector.ISSUE_RELEASE_MINIFY_DISABLED
         )
 
     override val api: Int
