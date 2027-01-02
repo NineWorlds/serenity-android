@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Compose performance audit for serenity-android (compose branch)</title>
+<style>
+  :root {
+    --bg: #0f1115; --panel: #171a21; --panel2: #1e232d; --border: #2b3240;
+    --text: #e6e9ef; --muted: #9aa3b2;
+    --critical: #ff5d5d; --high: #ffb020; --medium: #4fc3f7; --low: #81c784; --ok: #66bb6a;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+         line-height: 1.55; }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 32px 24px 80px; }
+  h1 { font-size: 1.9rem; margin: 0 0 4px; }
+  h2 { font-size: 1.3rem; margin-top: 48px; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+  h3 { font-size: 1.05rem; margin: 28px 0 8px; }
+  .sub { color: var(--muted); font-size: .95rem; }
+  code, pre { font-family: "JetBrains Mono", Consolas, Menlo, monospace; font-size: .87em; }
+  code { background: var(--panel2); padding: 1px 6px; border-radius: 4px; }
+  pre { background: var(--panel2); border: 1px solid var(--border); border-radius: 8px;
+        padding: 14px 16px; overflow-x: auto; line-height: 1.45; }
+  .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+           padding: 18px 20px; margin: 14px 0; }
+  .badge { display: inline-block; font-size: .72rem; font-weight: 700; letter-spacing: .06em;
+           text-transform: uppercase; padding: 3px 10px; border-radius: 999px; color: #10131a; }
+  .b-critical { background: var(--critical); }
+  .b-high { background: var(--high); }
+  .b-medium { background: var(--medium); }
+  .b-ok { background: var(--ok); }
+  .b-new { background: #c792ea; margin-left: 4px; }
+  table { width: 100%; border-collapse: collapse; margin: 16px 0; font-size: .93rem; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { color: var(--muted); font-size: .8rem; text-transform: uppercase; letter-spacing: .05em; }
+  tr:hover td { background: var(--panel2); }
+  .scorecard { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin: 20px 0; }
+  .stat { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; }
+  .stat .n { font-size: 2rem; font-weight: 800; }
+  .stat .l { color: var(--muted); font-size: .85rem; }
+  .crit .n { color: var(--critical); } .high .n { color: var(--high); }
+  .med .n { color: var(--medium); } .ok .n { color: var(--ok); }
+  a { color: #7fb4ff; text-decoration: none; } a:hover { text-decoration: underline; }
+  .fix { border-left: 3px solid var(--medium); padding: 8px 12px; background: var(--panel2);
+         border-radius: 0 8px 8px 0; margin: 10px 0; }
+  .why { color: var(--muted); }
+  ul { padding-left: 22px; } li { margin: 4px 0; }
+  .foot { margin-top: 60px; color: var(--muted); font-size: .85rem; border-top: 1px solid var(--border); padding-top: 16px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>Compose performance audit</h1>
+<p class="sub">serenity-android, <code>compose</code> branch. Skill: <code>jetpack-compose-performance</code> (7 categories and 6 reference docs).<br>
+Stack: Compose BOM <code>2026.12.00</code> (Compose 1.13.x), <code>androidx.tv:tv-material:1.1.0</code>, Coil <code>2.7.0</code>.<br>
+Target hardware: low-end Android TV devices with 2 GB RAM or less and Cortex-A53-class CPUs.</p>
+
+<div class="scorecard">
+  <div class="stat crit"><div class="n">8</div><div class="l">Critical findings (2 new)</div></div>
+  <div class="stat high"><div class="n">16</div><div class="l">High findings (7 new)</div></div>
+  <div class="stat med"><div class="n">12</div><div class="l">Medium findings (6 new, 1 withdrawn)</div></div>
+  <div class="stat ok"><div class="n">7</div><div class="l">Practices already good</div></div>
+</div>
+
+<h2>Executive summary</h2>
+<div class="panel">
+<p>This audit covers all 17 Compose screens and shared components, all 10 Compose hosts (7 Activities and 3 <code>ComposeView</code> wrappers), their ViewModels, and the release and baseline-profile build configuration. Load-time and scroll-time risks on low-end TV hardware come from four root causes:</p>
+<ol>
+  <li><strong>Production build optimizations are off.</strong> R8 minification is disabled in <code>release</code> (<code>isMinifyEnabled = false</code>), <code>androidx.profileinstaller</code> is commented out, and <code>BaselineProfileGenerator</code> is a 2-second stub that exercises zero Compose paths.</li>
+  <li><strong>Images download and decode at source resolution.</strong> <code>SerenityClient.createImageURL</code> is an unimplemented stub, six callsites use inline <code>ImageRequest.Builder</code>, Coil's <code>ImageLoader</code> uses untuned defaults, and <code>HeroBackground</code> decodes full-screen raster WebP drawables synchronously on the main thread via <code>painterResource</code>.</li>
+  <li><strong>Whole-tree recomposition runs on every state change.</strong> <code>TvTheme</code> allocates a new <code>ColorScheme</code> on every recomposition, <code>BrowseState.Content</code> and <code>PlaybackState.Playing</code> bundle unrelated state at the root, clock state flows through the browse root while emitting three updates per minute, and all 6 Activities pass unmemoized root lambdas.</li>
+  <li><strong>Lazy lists lack stable keys, <code>contentType</code>, and leaf-scoped reads.</strong> Missing keys and <code>contentType</code> span browse, details, search, playback, server selection, auth, and settings. <code>TvLinearProgressBar</code> and <code>PlaybackScrubberBar</code> also read progress during Composition instead of deferring to Draw.</li>
+</ol>
+</div>
+
+<h2>Screen, component, and host coverage</h2>
+<table>
+<tr><th>File</th><th>Role</th><th>Risk</th></tr>
+<tr><td><a href="file:///home/kingargyle/OpenSource/serenity-android/serenity-app/src/main/kotlin/us/nineworlds/serenity/activity/browse/ImmersiveBrowseScreen.kt">ImmersiveBrowseScreen</a> and <a href="file:///home/kingargyle/OpenSource/serenity-android/serenity-app/src/main/kotlin/us/nineworlds/serenity/activity/browse/BrowseViewModel.kt">BrowseViewModel</a></td><td>Home browse screen with <code>LazyColumn</code>, <code>LazyRow</code>, and hero backdrop</td><td><span class="badge b-critical">Critical</span></td></tr>
+<tr><td><a href="file:///home/kingargyle/OpenSource/serenity-android/serenity-app/src/main/kotlin/us/nineworlds/serenity/ui/theme/TvTheme.kt">TvTheme</a></td><td>App-wide TV <code>MaterialTheme</code> wrapper</td><td><span class="badge b-critical">Critical</span></td></tr>
+<tr><td><a href="file:///home/kingargyle/OpenSource/serenity-android/serenity-app/build.gradle.kts">serenity-app/build.gradle.kts</a> and <a href="file:///home/kingargyle/OpenSource/serenity-android/baseline-profile/src/main/kotlin/us/nineworlds/serenity/baselineprofile/BaselineProfileGenerator.kt">BaselineProfileGenerator</a></td><td>Release R8 and Baseline Profile wiring</td><td><span class="badge b-critical">Critical</span></td></tr>
+<tr><td><a href="file:///home/kingargyle/OpenSource/serenity-android/serenity-app/src/main/kotlin/us/nineworlds/serenity/SerenityApplication.kt">SerenityApplication</a></td><td>Coil <code>ImageLoaderFactory</code> (missing)</td><td><span class="badge b-critical">Critical</span></td></tr>
+<tr><td><a href="file:///home/kingargyle/OpenSource/serenity-android/serenity-app/src/main/kotlin/us/nineworlds/serenity/activity/videodetails/VideoDetailsScreen.kt">VideoDetailsScreen</a> and <a href="file:///home/kingargyle/OpenSource/serenity-android/serenity-app/src/main/kotlin/us/nineworlds/serenity/ui/activity/VideoDetailsComposeActivity.kt">Activity</a></td><td>Details, cast, season, episode, and similar rows</td><td><span class="badge b-high">High</span></td></tr>
+<tr><td><a href="file:///home/kingargyle/OpenSource/serenity-android/serenity-app/src/main/kotlin/us/nineworlds/serenity/activity/search/SearchScreen.kt">SearchScreen</a> and <a href="file:///home/kingargyle/OpenSource/serenity-android/serenity-app/src/main/kotlin/us/nineworlds/serenity/ui/activity/SearchComposeActivity.kt">Activity</a></td><td>TV keyboard and search results grid</td><td><span class="badge b-high">High</span></td></tr>
+<tr><td><a href="file:///home/kingargyle/OpenSource/serenity-android/serenity-app/src/main/kotlin/us/nineworlds/serenity/activity/playback/PlaybackScreen.kt">PlaybackScreen</a> and <a href="file:///home/kingargyle/OpenSource/serenity-android/serenity-app/src/main/kotlin/us/nineworlds/serenity/activity/playback/PlaybackComposeActivity.kt">Activity</a></td><td>Player HUD, scrubber, track pickers, and <code>SubtitleView</code></td><td><span class="badge b-high">High</span></td></tr>
+<tr><td><a href="file:///home/kingargyle/OpenSource/serenity-android/serenity-app/src/main/kotlin/us/nineworlds/serenity/activity/posterindicator/PosterIndicatorScreen.kt">PosterIndicatorScreen</a> and <a href="file:///home/kingargyle/OpenSource/serenity-android/serenity-app/src/main/kotlin/us/nineworlds/serenity/ui/views/posterindicator/PosterIndicatorFrameLayout.kt">FrameLayout</a></td><td>Poster card content used in every browse card</td><td><span class="badge b-high">High</span></td></tr>
+<tr><td><a href="file:///home/kingargyle/OpenSource/serenity-android/serenity-app/src/main/kotlin/us/nineworlds/serenity/ui/androidtv/TvProgressIndicators.kt">TvProgressIndicators</a></td><td><code>TvLoadingIndicator</code> and <code>TvLinearProgressBar</code></td><td><span class="badge b-high">High</span></td></tr>
+<tr><td><a href="file:///home/kingargyle/OpenSource/serenity-android/serenity-app/src/main/kotlin/us/nineworlds/serenity/MainActivity.kt">MainActivity</a></td><td>Browse host and minute clock ticker</td><td><span class="badge b-high">High</span></td></tr>
+<tr><td><a href="file:///home/kingargyle/OpenSource/serenity-android/serenity-app/src/main/kotlin/us/nineworlds/serenity/ui/preferences/TvSettingsComposeActivity.kt">TvSettingsComposeActivity</a>, <a href="file:///home/kingargyle/OpenSource/serenity-android/serenity-app/src/main/kotlin/us/nineworlds/serenity/activity/tvsettings/TvSettingsScreen.kt">TvSettingsScreen</a>, and <a href="file:///home/kingargyle/OpenSource/serenity-android/serenity-app/src/main/kotlin/us/nineworlds/serenity/activity/tvsettings/TvManualServerSettingsScreen.kt">ManualServer</a></td><td>Settings host (re-calls <code>setContent</code>) and screens</td><td><span class="badge b-high">High</span></td></tr>
+<tr><td><a href="file:///home/kingargyle/OpenSource/serenity-android/serenity-app/src/main/kotlin/us/nineworlds/serenity/activity/serverselection/ServerSelectionScreen.kt">ServerSelectionScreen</a> and <a href="file:///home/kingargyle/OpenSource/serenity-android/serenity-app/src/main/kotlin/us/nineworlds/serenity/activity/serverselection/ServerSelectionComposeActivity.kt">Activity</a></td><td>Server discovery and selection list</td><td><span class="badge b-medium">Medium</span></td></tr>
+<tr><td><a href="file:///home/kingargyle/OpenSource/serenity-android/serenity-app/src/main/kotlin/us/nineworlds/serenity/activity/login/AuthenticationScreen.kt">AuthenticationScreen</a> and <a href="file:///home/kingargyle/OpenSource/serenity-android/serenity-app/src/main/kotlin/us/nineworlds/serenity/ui/activity/AuthenticationComposeActivity.kt">Activity</a></td><td>User profile grid and password dialog</td><td><span class="badge b-medium">Medium</span></td></tr>
+<tr><td><a href="file:///home/kingargyle/OpenSource/serenity-android/serenity-app/src/main/kotlin/us/nineworlds/serenity/ui/dialogs/AboutDialog.kt">AboutDialog</a></td><td>About modal dialog (Binder IPC in body)</td><td><span class="badge b-medium">Medium</span></td></tr>
+<tr><td><a href="file:///home/kingargyle/OpenSource/serenity-android/serenity-app/src/main/kotlin/us/nineworlds/serenity/activity/tvclock/TvClockScreen.kt">TvClockScreen</a> and <a href="file:///home/kingargyle/OpenSource/serenity-android/serenity-app/src/main/kotlin/us/nineworlds/serenity/ui/views/tvclock/TvClockFrameLayout.kt">FrameLayout</a></td><td>Overlay clock</td><td><span class="badge b-ok">Low</span></td></tr>
+<tr><td><a href="file:///home/kingargyle/OpenSource/serenity-android/serenity-app/src/main/kotlin/us/nineworlds/serenity/activity/statusoverlay/StatusOverlayScreen.kt">StatusOverlayScreen</a> and <a href="file:///home/kingargyle/OpenSource/serenity-android/serenity-app/src/main/kotlin/us/nineworlds/serenity/ui/views/statusoverlayview/StatusOverlayFrameLayout.kt">FrameLayout</a></td><td>Poster status overlay</td><td><span class="badge b-ok">Low</span></td></tr>
+<tr><td><a href="file:///home/kingargyle/OpenSource/serenity-android/serenity-app/src/main/kotlin/us/nineworlds/serenity/activity/overscan/OverscanSetupScreen.kt">OverscanSetupScreen</a> and <a href="file:///home/kingargyle/OpenSource/serenity-android/serenity-app/src/main/kotlin/us/nineworlds/serenity/activity/passworddialog/PasswordInputDialog.kt">PasswordInputDialog</a></td><td>Overscan alignment and password prompt</td><td><span class="badge b-ok">Low</span></td></tr>
+</table>
+
+<h2>1. Critical findings (8)</h2>
+
+<div class="panel">
+<h3><span class="badge b-critical">Critical</span> 1.1 <code>TvTheme</code> allocates a new <code>ColorScheme</code> on every recomposition</h3>
+<p>File: <a href="file:///home/kingargyle/OpenSource/serenity-android/serenity-app/src/main/kotlin/us/nineworlds/serenity/ui/theme/TvTheme.kt">TvTheme.kt:7-15</a></p>
+<pre>@Composable
+fun TvTheme(content: @Composable () -> Unit) {
+    MaterialTheme(
+        colorScheme = tvDarkColorScheme(),
+        content = content,
+    )
+}</pre>
+<p class="why"><code>tvDarkColorScheme()</code> returns a new instance on every call. <code>MaterialTheme</code> compares <code>colorScheme</code>, so every state change marks the entire subtree dirty on all TV screens.</p>
+<div class="fix">Fix (1 line): hoist <code>private val SerenityDarkColorScheme = tvDarkColorScheme()</code> at top level.</div>
+</div>
+
+<div class="panel">
+<h3><span class="badge b-critical">Critical</span> 1.2 Row item lambdas capture row state and recompose all visible posters on focus change</h3>
+<p>File: <a href="file:///home/kingargyle/OpenSource/serenity-android/serenity-app/src/main/kotlin/us/nineworlds/serenity/activity/browse/ImmersiveBrowseScreen.kt">ImmersiveBrowseScreen.kt:465-478</a></p>
+<p class="why"><code>onFocus</code> closes over unstable <code>row</code> fields (<code>row.hasMore</code>, <code>row.isLoadingMore</code>, <code>row.items.size</code>), so the compiler cannot memoize item lambdas. Every D-pad step recomposes all visible posters in the focused row, around 6 or more cards per tick.</p>
+<div class="fix">Fix: pass stable <code>(VideoContentInfo) -&gt; Unit</code> callbacks, move pagination to the <code>CategoryRow</code> scroll observer with <code>computedStateOf</code> (section 5.1), and reuse <code>VideoContentInfo</code> instances across emissions so Strong Skipping skips unchanged cards via <code>===</code> (section 2.8). Do not add <code>@Immutable</code> or <code>@Stable</code>.</div>
+</div>
+
+<div class="panel">
+<h3><span class="badge b-critical">Critical</span> 1.3 Missing <code>key</code> and <code>contentType</code>, and prohibited index keys, across lazy containers</h3>
+<p>Files:
+<a href="file:///home/kingargyle/OpenSource/serenity-android/serenity-app/src/main/kotlin/us/nineworlds/serenity/activity/browse/ImmersiveBrowseScreen.kt">ImmersiveBrowseScreen.kt</a> (outer <code>LazyColumn</code> <code>items(state.rows)</code>, <code>CategoryRow</code> <code>itemsIndexed</code> and <code>loading_more</code>, and <code>TopMenuBar</code> <code>LazyRow</code> with <code>$index</code> key for 3 to 6 items),
+<a href="file:///home/kingargyle/OpenSource/serenity-android/serenity-app/src/main/kotlin/us/nineworlds/serenity/activity/videodetails/VideoDetailsScreen.kt">VideoDetailsScreen.kt</a> (Cast, Seasons, Similar Movies, and episode <code>ep.id() ?: index</code>),
+<a href="file:///home/kingargyle/OpenSource/serenity-android/serenity-app/src/main/kotlin/us/nineworlds/serenity/activity/search/SearchScreen.kt">SearchScreen.kt</a> (<code>itemsIndexed(state.items)</code>),
+<a href="file:///home/kingargyle/OpenSource/serenity-android/serenity-app/src/main/kotlin/us/nineworlds/serenity/activity/playback/PlaybackScreen.kt">PlaybackScreen.kt</a> (<code>TrackPickerItemList</code>),
+<a href="file:///home/kingargyle/OpenSource/serenity-android/serenity-app/src/main/kotlin/us/nineworlds/serenity/activity/serverselection/ServerSelectionScreen.kt">ServerSelectionScreen.kt</a> (<code>:$index</code> in server key and no <code>contentType</code>),
+<a href="file:///home/kingargyle/OpenSource/serenity-android/serenity-app/src/main/kotlin/us/nineworlds/serenity/activity/login/AuthenticationScreen.kt">AuthenticationScreen.kt</a> (<code>?: index</code> fallback and no <code>contentType</code>), and
+<a href="file:///home/kingargyle/OpenSource/serenity-android/serenity-app/src/main/kotlin/us/nineworlds/serenity/activity/tvsettings/TvSettingsScreen.kt">TvSettingsScreen.kt</a> (no <code>contentType</code>).</p>
+<p class="why">Without Bundle-saveable keys, incremental publishes and load-more rebind all visible items and break scroll anchors. Without <code>contentType</code>, Compose cannot reuse slots during scroll. Index keys and fallbacks violate <code>lazy-layouts.md</code>.</p>
+<div class="fix">Fix: add Bundle-saveable <code>Int</code>, <code>Long</code>, or <code>String</code> keys and <code>contentType</code> to every lazy item block. Replace index fallbacks with derived stable strings such as <code>"${seriesId}_S${season}_E${episode}"</code>. Replace <code>TopMenuBar</code>'s <code>LazyRow</code> with a standard <code>Row</code>.</div>
+</div>
+
+<div class="panel">
+<h3><span class="badge b-critical">Critical</span> 1.4 Clock state is read at the browse root and emits three updates per minute</h3>
+<p>Files: <a href="file:///home/kingargyle/OpenSource/serenity-android/serenity-app/src/main/kotlin/us/nineworlds/serenity/MainActivity.kt">MainActivity.kt:50-64,98-115</a> and <a href="file:///home/kingargyle/OpenSource/serenity-android/serenity-app/src/main/kotlin/us/nineworlds/serenity/activity/tvclock/TvClockViewModel.kt">TvClockViewModel.kt:44-80</a></p>
+<p class="why"><code>MainActivity.setContent</code> collects clock state at the browse root, and the minute ticker dispatches <code>SetFormat</code>, <code>SetTimeZone</code>, and <code>Tick(now)</code> unconditionally. <code>TvClockViewModel</code> formats time with <code>Calendar.getInstance()</code> and emits a new state three times per minute even when format and timezone have not changed.</p>
+<div class="fix">Fix: collect clock state inside a leaf composable around <code>TvClockScreen</code>, and return early in <code>setFormat</code> and <code>setTimeZone</code> when unchanged.</div>
+</div>
+
+<div class="panel">
+<h3><span class="badge b-critical">Critical</span> 1.5 Full-resolution images are downloaded and decoded without server-side resizing</h3>
+<p>Files: <a href="file:///home/kingargyle/OpenSource/serenity-android/serenity-common/src/main/kotlin/us/nineworlds/serenity/common/rest/SerenityClient.kt">SerenityClient.kt:89</a>, <a href="file:///home/kingargyle/OpenSource/serenity-android/emby-lib/src/main/kotlin/us/nineworlds/serenity/emby/server/api/EmbyAPIClient.kt">EmbyAPIClient.kt:507</a>, <a href="file:///home/kingargyle/OpenSource/serenity-android/jellyfin-lib/src/main/kotlin/us/nineworlds/serenity/jellyfin/server/api/JellyfinAPIClient.kt">JellyfinAPIClient.kt:503</a>, and all six inline <code>ImageRequest.Builder</code> callsites.</p>
+<p class="why"><code>createImageURL</code> is a no-op stub with zero callers, so posters download at 100 to 400 KB (about 6 MB decoded <code>ARGB_8888</code> heap) instead of 10 to 40 KB slot-sized transcodes. Six callsites also build <code>ImageRequest.Builder(LocalContext.current)</code> inline during composition.</p>
+<div class="fix">Fix: implement <code>createImageURL</code> for Emby and Jellyfin (<code>?Width={w}&amp;Height={h}&amp;quality=85</code>; Plex is deprecated), wire a single Coil <code>Interceptor</code> using target layout bounds (no auth token plumbing is needed), switch callsites to <code>model = url</code>, and enable <code>allowRgb565(true)</code>.</div>
+</div>
+
+<div class="panel">
+<h3><span class="badge b-critical">Critical</span> 1.6 Coil <code>ImageLoader</code> uses untuned defaults</h3>
+<p>File: <a href="file:///home/kingargyle/OpenSource/serenity-android/serenity-app/src/main/kotlin/us/nineworlds/serenity/SerenityApplication.kt">SerenityApplication.kt</a></p>
+<p class="why"><code>SerenityApplication</code> does not implement <code>ImageLoaderFactory</code>. Coil runs with a small default memory-cache share, an implicit 2% disk LRU cache, and cache-header validation enabled.</p>
+<div class="fix">Fix: implement <code>ImageLoaderFactory</code> with a 15% memory cache, an explicit 64 MB LRU disk cache in <code>cacheDir/image_cache</code>, <code>allowRgb565(true)</code>, <code>crossfade(false)</code>, and <code>respectCacheHeaders(false)</code>.</div>
+</div>
+
+<div class="panel">
+<h3><span class="badge b-critical">Critical</span><span class="badge b-new">New</span> 1.7 R8 minification is disabled in the <code>release</code> build</h3>
+<p>File: <a href="file:///home/kingargyle/OpenSource/serenity-android/serenity-app/build.gradle.kts">serenity-app/build.gradle.kts:84-89</a></p>
+<p class="why"><code>isMinifyEnabled = false</code> leaves un-inlined Compose lambdas, compiler helper wrappers, and unoptimized coroutine state machines in release builds, inflating DEX size and per-frame CPU time on Cortex-A53 CPUs.</p>
+<div class="fix">Fix: enable <code>isMinifyEnabled = true</code> and <code>isShrinkResources = true</code> in <code>release</code> with ProGuard/R8 keep rules for Toothpick, Moshi, Retrofit, and remaining Moxy classes.</div>
+</div>
+
+<div class="panel">
+<h3><span class="badge b-critical">Critical</span><span class="badge b-new">New</span> 1.8 Baseline Profiles are disabled and the generator is a stub</h3>
+<p>Files: <a href="file:///home/kingargyle/OpenSource/serenity-android/serenity-app/build.gradle.kts">serenity-app/build.gradle.kts:130</a> and <a href="file:///home/kingargyle/OpenSource/serenity-android/baseline-profile/src/main/kotlin/us/nineworlds/serenity/baselineprofile/BaselineProfileGenerator.kt">BaselineProfileGenerator.kt:38-44</a></p>
+<p class="why"><code>androidx.profileinstaller</code> is commented out, and <code>BaselineProfileGenerator</code> only sleeps 2 seconds with a commented-out legacy XML resource ID. Zero Compose browse, lazy-scroll, or Coil decode paths are AOT-compiled.</p>
+<div class="fix">Fix: uncomment <code>profileinstaller</code>, wire the Baseline Profile plugin or commit <code>baseline-prof.txt</code>, and update <code>BaselineProfileGenerator</code> to exercise Compose cold start, browse row scrolling, details, and search.</div>
+</div>
+
+<h2>2. High findings (16)</h2>
+
+<div class="panel">
+<h3><span class="badge b-high">High</span> 2.1 Category rows fetch sequentially</h3>
+<p>File: <a href="file:///home/kingargyle/OpenSource/serenity-android/serenity-app/src/main/kotlin/us/nineworlds/serenity/activity/browse/BrowseViewModel.kt">BrowseViewModel.kt:123-146</a></p>
+<div class="fix">Fix: fetch categories with <code>async</code> bounded by <code>Semaphore(3)</code> while preserving incremental per-row publishing.</div>
+</div>
+
+<div class="panel">
+<h3><span class="badge b-high">High</span> 2.2 <code>focusItem</code> updates state on every D-pad tick without deduplication</h3>
+<p>File: <a href="file:///home/kingargyle/OpenSource/serenity-android/serenity-app/src/main/kotlin/us/nineworlds/serenity/activity/browse/BrowseViewModel.kt">BrowseViewModel.kt:235-241</a></p>
+<div class="fix">Fix: return early when <code>current.focusedItem?.id() == item.id()</code> and split focus state out of the root (section 2.7).</div>
+</div>
+
+<div class="panel">
+<h3><span class="badge b-high">High</span> 2.3 Episode focus changes recompose the full details content screen</h3>
+<p>File: <a href="file:///home/kingargyle/OpenSource/serenity-android/serenity-app/src/main/kotlin/us/nineworlds/serenity/activity/videodetails/VideoDetailsScreen.kt">VideoDetailsScreen.kt:241-271,372-400</a></p>
+<p class="why"><code>focusedEpisode</code> lives in root <code>VideoDetailsState.Content</code>, recomposing the details root and episode rows on every focus move.</p>
+<div class="fix">Fix: split <code>focusedEpisode</code> into a leaf-collected <code>StateFlow</code>, wrap formatted headers in <code>remember(focusedEp)</code>, and reuse identical <code>VideoContentInfo</code> instances across emissions so Strong Skipping skips unchanged cards via <code>===</code> (section 2.8). Do not add <code>@Immutable</code> or <code>@Stable</code>.</div>
+</div>
+
+<div class="panel">
+<h3><span class="badge b-high">High</span> 2.4 Search results capture positional indexes in click callbacks</h3>
+<p>File: <a href="file:///home/kingargyle/OpenSource/serenity-android/serenity-app/src/main/kotlin/us/nineworlds/serenity/activity/search/SearchScreen.kt">SearchScreen.kt:338-344</a></p>
+<div class="fix">Fix: key by stable item ID, add <code>contentType</code> (section 1.3), and pass the item or item ID instead of the index to <code>onSelect</code>.</div>
+</div>
+
+<div class="panel">
+<h3><span class="badge b-high">High</span> 2.5 Playback HUD recomposes <code>PlayingContent</code> on every position tick</h3>
+<p>File: <a href="file:///home/kingargyle/OpenSource/serenity-android/serenity-app/src/main/kotlin/us/nineworlds/serenity/activity/playback/PlaybackScreen.kt">PlaybackScreen.kt:133-379</a></p>
+<div class="fix">Fix: split <code>currentPosition</code> and <code>duration</code> into a separate <code>StateFlow</code> collected at the time readout and scrubber leaf. Dampen the time readout to 1 Hz with <code>computedStateOf</code> (section 5.1) and defer the scrubber bar to Draw (section 2.13).</div>
+</div>
+
+<div class="panel">
+<h3><span class="badge b-high">High</span> 2.6 <code>TvLoadingIndicator</code> runs a 60 Hz animation whenever composed</h3>
+<p>File: <a href="file:///home/kingargyle/OpenSource/serenity-android/serenity-app/src/main/kotlin/us/nineworlds/serenity/ui/androidtv/TvProgressIndicators.kt">TvProgressIndicators.kt:31-62</a></p>
+<div class="fix">Fix: ensure callers remove <code>TvLoadingIndicator</code> from composition via <code>when</code>, <code>if</code>, or <code>AnimatedVisibility</code> when hidden instead of covering it with opaque content.</div>
+</div>
+
+<div class="panel">
+<h3><span class="badge b-high">High</span> 2.7 <code>BrowseState.Content</code> bundles unrelated state at the composition root</h3>
+<p>Files: <a href="file:///home/kingargyle/OpenSource/serenity-android/serenity-app/src/main/kotlin/us/nineworlds/serenity/activity/browse/BrowseViewModel.kt">BrowseViewModel.kt</a> and <a href="file:///home/kingargyle/OpenSource/serenity-android/serenity-app/src/main/kotlin/us/nineworlds/serenity/MainActivity.kt">MainActivity.kt:98-115</a></p>
+<div class="fix">Fix: split <code>focusedItem</code> and per-row loading flags into separate <code>StateFlow</code>s collected inside the hero and row leaves. Keep <code>menuItems</code> and <code>rows</code> in the main state.</div>
+</div>
+
+<div class="panel">
+<h3><span class="badge b-high">High</span> 2.8 Repository fetches re-allocate <code>VideoContentInfo</code> instances and defeat <code>===</code> skipping</h3>
+<p>Files: <a href="file:///home/kingargyle/OpenSource/serenity-android/serenity-app/src/main/kotlin/us/nineworlds/serenity/activity/browse/BrowseViewModel.kt">BrowseViewModel.kt</a> and all screens consuming <code>VideoContentInfo</code></p>
+<p class="why">Under Strong Skipping Mode, Compose skips unstable parameters using O(1) instance equality (<code>===</code>) when the same object reference is reused. Fresh fetches allocate new objects and defeat skipping. Annotating with <code>@Stable</code> or <code>@Immutable</code> is prohibited because it forces O(N) structural <code>.equals()</code>.</p>
+<div class="fix">Fix: reuse identical <code>VideoContentInfo</code> instances by ID across fetches when fields are unchanged. Do not add stability annotations.</div>
+</div>
+
+<div class="panel">
+<h3><span class="badge b-high">High</span> 2.9 Unmemoized lambdas at the composition root across all 6 Compose Activities</h3>
+<p>Files: <a href="file:///home/kingargyle/OpenSource/serenity-android/serenity-app/src/main/kotlin/us/nineworlds/serenity/MainActivity.kt">MainActivity</a>, <a href="file:///home/kingargyle/OpenSource/serenity-android/serenity-app/src/main/kotlin/us/nineworlds/serenity/activity/serverselection/ServerSelectionComposeActivity.kt">ServerSelectionComposeActivity</a>, <a href="file:///home/kingargyle/OpenSource/serenity-android/serenity-app/src/main/kotlin/us/nineworlds/serenity/ui/activity/AuthenticationComposeActivity.kt">AuthenticationComposeActivity</a>, <a href="file:///home/kingargyle/OpenSource/serenity-android/serenity-app/src/main/kotlin/us/nineworlds/serenity/ui/activity/SearchComposeActivity.kt">SearchComposeActivity</a>, <a href="file:///home/kingargyle/OpenSource/serenity-android/serenity-app/src/main/kotlin/us/nineworlds/serenity/ui/activity/VideoDetailsComposeActivity.kt">VideoDetailsComposeActivity</a>, and <a href="file:///home/kingargyle/OpenSource/serenity-android/serenity-app/src/main/kotlin/us/nineworlds/serenity/ui/preferences/TvSettingsComposeActivity.kt">TvSettingsComposeActivity</a></p>
+<div class="fix">Fix: pass <code>viewModel::processIntent</code> (as in <code>PlaybackComposeActivity</code>) or wrap callbacks in <code>remember(viewModel)</code>.</div>
+</div>
+
+<div class="panel">
+<h3><span class="badge b-high">High</span><span class="badge b-new">New</span> 2.10 <code>HeroBackground</code> decodes full-screen raster WebP drawables synchronously on the main thread</h3>
+<p>File: <a href="file:///home/kingargyle/OpenSource/serenity-android/serenity-app/src/main/kotlin/us/nineworlds/serenity/activity/browse/ImmersiveBrowseScreen.kt">ImmersiveBrowseScreen.kt:298-305</a></p>
+<p class="why"><code>HeroBackground</code> decodes <code>movies.webp</code>, <code>tvshows.webp</code>, <code>music</code>, and <code>search</code> via <code>Image(painterResource(fallbackRes))</code> synchronously on the main thread at full resolution, stalling cold start and menu switches.</p>
+<div class="fix">Fix: replace with <code>AsyncImage(model = fallbackRes, ...)</code> so decoding runs off the main thread and downsamples to the viewport.</div>
+</div>
+
+<div class="panel">
+<h3><span class="badge b-high">High</span><span class="badge b-new">New</span> 2.11 Double crossfade and full-screen GPU overdraw in <code>HeroBackground</code></h3>
+<p>File: <a href="file:///home/kingargyle/OpenSource/serenity-android/serenity-app/src/main/kotlin/us/nineworlds/serenity/activity/browse/ImmersiveBrowseScreen.kt">ImmersiveBrowseScreen.kt:278-313</a></p>
+<p class="why">Compose <code>Crossfade(tween(500))</code> wraps Coil's <code>.crossfade(true)</code> and layers a separate 50% black scrim <code>Box</code>, compositing two 1080p textures plus an alpha scrim on every focus change and allocating a <code>Pair</code> per recomposition.</p>
+<div class="fix">Fix: remove the outer Compose <code>Crossfade</code> and draw the scrim in <code>Modifier.drawWithContent</code> instead of a decorative <code>Box</code>.</div>
+</div>
+
+<div class="panel">
+<h3><span class="badge b-high">High</span><span class="badge b-new">New</span> 2.12 <code>TvLinearProgressBar</code> defeats its own <code>progress: () -&gt; Float</code> phase deferral</h3>
+<p>File: <a href="file:///home/kingargyle/OpenSource/serenity-android/serenity-app/src/main/kotlin/us/nineworlds/serenity/ui/androidtv/TvProgressIndicators.kt">TvProgressIndicators.kt:65-91</a></p>
+<p class="why">Line 71 calls <code>val clamped = progress().coerceIn(0f, 1f)</code> during Composition, defeating the lambda-provider pattern. (An earlier draft listed this as a positive finding in error.)</p>
+<div class="fix">Fix: call <code>progress().coerceIn(0f, 1f)</code> inside the <code>Canvas</code> draw lambda and <code>semantics</code> lambda so progress updates skip Composition and Layout.</div>
+</div>
+
+<div class="panel">
+<h3><span class="badge b-high">High</span><span class="badge b-new">New</span> 2.13 <code>PlaybackScrubberBar</code> triggers Composition and Layout on every playback tick</h3>
+<p>File: <a href="file:///home/kingargyle/OpenSource/serenity-android/serenity-app/src/main/kotlin/us/nineworlds/serenity/activity/playback/PlaybackScreen.kt">PlaybackScreen.kt:567-619</a></p>
+<p class="why"><code>PlaybackScrubberBar</code> computes <code>progress</code> in Composition and sizes the filled bar with <code>Modifier.fillMaxWidth(fraction = progress)</code>, triggering Measure and Layout passes on every tick.</p>
+<div class="fix">Fix: accept <code>progressProvider: () -&gt; Float</code> and draw the track and fill in the Draw phase using <code>Modifier.drawBehind</code> or the fixed <code>TvLinearProgressBar</code>.</div>
+</div>
+
+<div class="panel">
+<h3><span class="badge b-high">High</span><span class="badge b-new">New</span> 2.14 Observable <code>actionOverlayEpisodeId</code> state is read in the outer <code>itemsIndexed</code> scope</h3>
+<p>File: <a href="file:///home/kingargyle/OpenSource/serenity-android/serenity-app/src/main/kotlin/us/nineworlds/serenity/activity/videodetails/VideoDetailsScreen.kt">VideoDetailsScreen.kt:143,381</a></p>
+<p class="why">Reading <code>actionOverlayEpisodeId</code> inside <code>itemsIndexed</code> invalidates every visible episode card when toggling one episode's overlay.</p>
+<div class="fix">Fix: pass <code>expandedEpisodeIdState: State&lt;String?&gt;</code> into <code>EpisodeCardItem</code> and derive <code>isActionsExpanded</code> at the leaf using <code>computedStateOf</code> (section 5.1).</div>
+</div>
+
+<div class="panel">
+<h3><span class="badge b-high">High</span><span class="badge b-new">New</span> 2.15 <code>TvSettingsComposeActivity</code> calls <code>setContent</code> again on every screen switch</h3>
+<p>File: <a href="file:///home/kingargyle/OpenSource/serenity-android/serenity-app/src/main/kotlin/us/nineworlds/serenity/ui/preferences/TvSettingsComposeActivity.kt">TvSettingsComposeActivity.kt:46-107</a></p>
+<p class="why">A plain <code>var showManualServer = false</code> field paired with <code>renderContent()</code> calling <code>setContent</code> destroys the entire composition and discards scroll state on every toggle.</p>
+<div class="fix">Fix: store <code>showManualServer</code> in <code>mutableStateOf(false)</code> (as in <code>ServerSelectionComposeActivity</code>) and call <code>setContent</code> once in <code>onCreate</code>.</div>
+</div>
+
+<div class="panel">
+<h3><span class="badge b-high">High</span><span class="badge b-new">New</span> 2.16 Per-item <code>CompositionLocal</code> reads inside lazy layouts</h3>
+<p>Files: <a href="file:///home/kingargyle/OpenSource/serenity-android/serenity-app/src/main/kotlin/us/nineworlds/serenity/activity/posterindicator/PosterIndicatorScreen.kt">PosterIndicatorScreen.kt:55-92</a>, <a href="file:///home/kingargyle/OpenSource/serenity-android/serenity-app/src/main/kotlin/us/nineworlds/serenity/activity/videodetails/VideoDetailsScreen.kt">VideoDetailsScreen.kt:502,584</a>, <a href="file:///home/kingargyle/OpenSource/serenity-android/serenity-app/src/main/kotlin/us/nineworlds/serenity/activity/search/SearchScreen.kt">SearchScreen.kt:411,420</a>, and <a href="file:///home/kingargyle/OpenSource/serenity-android/serenity-app/src/main/kotlin/us/nineworlds/serenity/activity/login/AuthenticationScreen.kt">AuthenticationScreen.kt:154</a></p>
+<div class="fix">Fix: read <code>LocalInspectionMode.current</code> and progress or theme colors once in the parent list container and pass them down as parameters. Remove <code>LocalContext.current</code> via <code>model = url</code> (section 1.5).</div>
+</div>
+
+<h2>3. Medium findings (12 active, 1 withdrawn)</h2>
+<div class="panel">
+<ul>
+  <li><strong>3.1.</strong> Incremental <code>publishLoadedRows</code> copies <code>rows.toList()</code> per row. This is cheap once section 1.3 keys and section 2.8 instance reuse land.</li>
+  <li><strong>3.2.</strong> <code>AndroidView(update = ...)</code> in <a href="file:///home/kingargyle/OpenSource/serenity-android/serenity-app/src/main/kotlin/us/nineworlds/serenity/activity/playback/PlaybackScreen.kt">PlaybackScreen.kt:182</a> runs on every recomposition. Drop the redundant <code>update</code> lambda.</li>
+  <li><strong>3.3.</strong> Hardcoded <code>colorResource(android.R.color.*)</code> bypasses <code>TvTheme</code> in 4 screens. Route colors through <code>MaterialTheme.colorScheme</code> or top-level <code>Color</code> constants.</li>
+  <li><strong>3.4.</strong> <a href="file:///home/kingargyle/OpenSource/serenity-android/serenity-app/src/main/kotlin/us/nineworlds/serenity/activity/login/AuthenticationScreen.kt">AuthenticationScreen.kt:140</a> uses an index-fallback key (<code>?: index</code>) and omits <code>contentType</code>.</li>
+  <li><strong>3.5.</strong> Dead <code>Modifier.let { mod -&gt; mod }</code> no-op in <a href="file:///home/kingargyle/OpenSource/serenity-android/serenity-app/src/main/kotlin/us/nineworlds/serenity/activity/tvsettings/TvSettingsScreen.kt">TvSettingsScreen.kt:151</a>.</li>
+  <li><strong>3.6.</strong> <span class="badge b-ok">Withdrawn</span> Keep <code>collectAsState()</code> for in-memory ViewModel <code>StateFlow</code>s because it is 3 to 4 times faster to subscribe and dispatch than <code>collectAsStateWithLifecycle</code>. Residual item: hoist conditional <code>playerProvider?.player?.collectAsState()</code> in <code>PlaybackComposeActivity.kt:55</code>.</li>
+  <li><strong>3.7.</strong> Dead <code>BrowseEffect.HeroMetadataSelected</code> coroutine and channel emission runs on every focus tick (<a href="file:///home/kingargyle/OpenSource/serenity-android/serenity-app/src/main/kotlin/us/nineworlds/serenity/activity/browse/BrowseViewModel.kt">BrowseViewModel.kt:238</a>), while <code>MainActivity.kt:93</code> maps it to <code>Unit</code>.</li>
+  <li><strong>3.8.</strong> <span class="badge b-new">New</span> <code>Stroke(...)</code> allocates a new object inside 60 Hz <code>TvLoadingIndicator</code> <code>Canvas</code> (<a href="file:///home/kingargyle/OpenSource/serenity-android/serenity-app/src/main/kotlin/us/nineworlds/serenity/ui/androidtv/TvProgressIndicators.kt">TvProgressIndicators.kt:59</a>). Cache it in <code>Modifier.drawWithCache</code>.</li>
+  <li><strong>3.9.</strong> <span class="badge b-new">New</span> Five non-suspending <code>LaunchedEffect</code>s (<code>PlaybackScreen.kt:142,395</code>, <code>SearchScreen.kt:95</code> which also duplicates line 98, and <code>ServerSelectionScreen.kt:104,142</code>) allocate coroutines for synchronous focus requests. Replace them with Compose 1.12+ keyed <code>SideEffect(keys)</code> or add <code>withFrameNanos {}</code> only where waiting a frame is needed.</li>
+  <li><strong>3.10.</strong> <span class="badge b-new">New</span> <code>PackageManager.getPackageInfo</code> runs blocking Binder IPC on the main thread during composition (<a href="file:///home/kingargyle/OpenSource/serenity-android/serenity-app/src/main/kotlin/us/nineworlds/serenity/ui/dialogs/AboutDialog.kt">AboutDialog.kt:27-29</a>). Replace it with <code>BuildConfig.VERSION_NAME</code>.</li>
+  <li><strong>3.11.</strong> <span class="badge b-new">New</span> <code>Brush.verticalGradient</code> (<code>ImmersiveBrowseScreen.kt:550</code>, <code>VideoDetailsScreen.kt:176</code>) and <code>KEYBOARD_KEYS.chunked(KEYBOARD_COLUMNS)</code> (<code>SearchScreen.kt:225</code>) re-allocate on every recomposition. Hoist all three to top-level <code>val</code>s.</li>
+  <li><strong>3.12.</strong> <span class="badge b-new">New</span> <code>CategoryRow</code> cancels and restarts its <code>LaunchedEffect</code> on every <code>row.items.size</code> or <code>isLoadingMore</code> change, omits <code>rememberUpdatedState</code>, and duplicates the prefetch check in <code>BrowseItemCard.onFocus</code> (<a href="file:///home/kingargyle/OpenSource/serenity-android/serenity-app/src/main/kotlin/us/nineworlds/serenity/activity/browse/ImmersiveBrowseScreen.kt">ImmersiveBrowseScreen.kt:435-443,470-474</a>). Replace with <code>computedStateOf</code> (section 5.1).</li>
+  <li><strong>3.13.</strong> <span class="badge b-new">New</span> <code>SearchViewModel.executeSearch</code> (<a href="file:///home/kingargyle/OpenSource/serenity-android/serenity-app/src/main/kotlin/us/nineworlds/serenity/activity/search/SearchViewModel.kt">SearchViewModel.kt:72-93</a>) does not cancel the prior in-flight search job.</li>
+</ul>
+</div>
+
+<h2>4. Practices already in good shape (7)</h2>
+<div class="panel">
+<ul>
+  <li><code>PosterIndicatorScreen</code> already sets <code>.crossfade(false)</code> on its image request.</li>
+  <li><code>PREFETCH_THRESHOLD = 3</code> in <code>ImmersiveBrowseScreen</code> is an appropriate lookahead distance.</li>
+  <li>TV screens use <code>focusRestorer(...)</code> consistently, avoiding full focus-tree walks.</li>
+  <li><code>TvClockScreen</code> composes nothing when hidden via <code>when (state)</code>.</li>
+  <li>No <code>onGloballyPositioned</code>, <code>BoxWithConstraints</code>, <code>SubcomposeLayout</code>, <code>IntrinsicSize</code>, <code>Modifier.composed</code>, <code>mutableStateListOf</code> selection tracking, in-composition <code>SimpleDateFormat</code>, or legacy <code>Handler</code>/<code>TimerTask</code> timers exist in any Compose screen.</li>
+  <li>No backwards writes exist. Focus writes run inside <code>onFocusChanged</code> callbacks, and no state is written from <code>onSizeChanged</code> or <code>onPlaced</code>.</li>
+  <li><code>TopMenuBar</code> wraps <code>indexOf</code> inside <code>remember(menuItems, selectedMenuItem)</code> on a small bounded list. <code>TvManualServerSettingsScreen</code>, <code>OverscanSetupScreen</code>, and <code>PasswordInputDialog</code> are small and state-driven.</li>
+</ul>
+<p class="sub">Corrections from earlier drafts: <code>TvLinearProgressBar</code> (section 2.12), <code>ServerSelectionScreen</code> lazy keys (section 1.3), and <code>EpisodeCardItem</code>'s index-fallback key (section 1.3) were removed from this list.</p>
+</div>
+
+<h2>5. Compose 1.13+ <code>computedStateOf</code>, <code>derivedStateOf</code>, and <code>remember</code> plan</h2>
+<div class="panel">
+<p>This repository uses Compose BOM <code>2026.12.00</code> (Compose 1.13.x), so <code>computedStateOf</code> and keyed <code>SideEffect(keys)</code> are available. <code>computedStateOf</code> skips <code>derivedStateOf</code>'s cache-invalidation and snapshot apply-listener overhead for lightweight conditions driven by fast-changing state. Never pass snapshot state values as <code>remember</code> keys around <code>computedStateOf</code> or <code>derivedStateOf</code>. Pass only the state-holder instance if that reference can change.</p>
+
+<h3>5.1 Specific <code>computedStateOf</code> targets</h3>
+<table>
+<tr><th>Target</th><th>Current behavior</th><th><code>computedStateOf</code> replacement</th></tr>
+<tr><td><code>CategoryRow</code> pagination<br><a href="file:///home/kingargyle/OpenSource/serenity-android/serenity-app/src/main/kotlin/us/nineworlds/serenity/activity/browse/ImmersiveBrowseScreen.kt">ImmersiveBrowseScreen.kt:433-443</a></td><td><code>LaunchedEffect</code> + <code>snapshotFlow</code> restarts on every page append and runs on every scroll frame.</td><td><code>val shouldPrefetch by remember(listState) { computedStateOf { ... } }</code> paired with <code>LaunchedEffect(shouldPrefetch, categoryId)</code>. Removes per-row flow allocation and triggers only on <code>false</code> to <code>true</code>.</td></tr>
+<tr><td>Playback HUD 1-second time readout<br><a href="file:///home/kingargyle/OpenSource/serenity-android/serenity-app/src/main/kotlin/us/nineworlds/serenity/activity/playback/PlaybackScreen.kt">PlaybackScreen.kt:286-290</a></td><td><code>formatTime(state.currentPosition)</code> runs at multi-Hz poll rate despite 1-second display precision.</td><td>Paired with section 2.5 (<code>positionMsState: State&lt;Long&gt;</code>), derive <code>val currentSeconds by remember(positionMsState) { computedStateOf { (positionMsState.value / 1000L).coerceAtLeast(0L) } }</code> to dampen recomposition to 1 Hz.</td></tr>
+<tr><td>Episode action overlay expansion<br><a href="file:///home/kingargyle/OpenSource/serenity-android/serenity-app/src/main/kotlin/us/nineworlds/serenity/activity/videodetails/VideoDetailsScreen.kt">VideoDetailsScreen.kt:143,381</a></td><td><code>actionOverlayEpisodeId == episode.id()</code> runs in outer <code>itemsIndexed</code>, invalidating all visible episodes.</td><td>Pass <code>expandedEpisodeIdState: State&lt;String?&gt;</code> into <code>EpisodeCardItem</code> and derive <code>val isActionsExpanded by remember(episodeId, expandedEpisodeIdState) { computedStateOf { episodeId != null &amp;&amp; expandedEpisodeIdState.value == episodeId } }</code>.</td></tr>
+<tr><td><code>TopMenuBar</code> selected chip (optional)<br><a href="file:///home/kingargyle/OpenSource/serenity-android/serenity-app/src/main/kotlin/us/nineworlds/serenity/activity/browse/ImmersiveBrowseScreen.kt">ImmersiveBrowseScreen.kt:355-366</a></td><td><code>item == selectedMenuItem</code> runs in the outer loop.</td><td><code>val isSelected by remember(item, selectedMenuItemState) { computedStateOf { selectedMenuItemState.value == item } }</code> so only the two affected chips recompose.</td></tr>
+</table>
+
+<h3>5.2 Where not to use <code>computedStateOf</code></h3>
+<ul>
+  <li><strong><code>PlaybackScrubberBar</code> (section 2.13).</strong> Read <code>positionMsState.value</code> inside the Draw phase (<code>Modifier.drawBehind</code> or the fixed <code>TvLinearProgressBar</code>) so scrubber ticks skip Composition and Layout.</li>
+  <li><strong><code>QueryDisplayBar</code> (<a href="file:///home/kingargyle/OpenSource/serenity-android/serenity-app/src/main/kotlin/us/nineworlds/serenity/activity/search/SearchScreen.kt">SearchScreen.kt:303</a>).</strong> It already reads <code>query</code> text on every keystroke, so wrapping <code>query.isEmpty()</code> adds overhead with zero skipping gain.</li>
+  <li><strong>Direct <code>.size</code> or <code>.isEmpty()</code> reads.</strong> Collection size properties are O(1) direct reads.</li>
+  <li><strong>Heavy multi-read calculations.</strong> Use <code>derivedStateOf</code> when caching across multiple reads in one composition pass outweighs invalidation cost.</li>
+</ul>
+
+<h3>5.3 <code>remember</code>, hoisting, and state granularity</h3>
+<ul>
+  <li>Hoist <code>SerenityDarkColorScheme</code> (1.1), <code>Brush.verticalGradient</code> scrims, and <code>KEYBOARD_ROWS</code> (3.11) to top-level <code>val</code>s.</li>
+  <li>Wrap <code>formatFocusedEpisodeHeader(focusedEp)</code> and <code>formatResumeTime(...)</code> in <code>remember(focusedEp)</code>, wrap <code>formatPlaybackTitle</code> and <code>formatTime(state.duration)</code> in <code>remember</code>, hoist <code>updateQuery</code> in <code>SearchScreen</code>, and cache <code>Stroke</code> in <code>Modifier.drawWithCache</code> (3.8).</li>
+  <li>Keep <code>collectAsState()</code> for in-memory ViewModel <code>StateFlow</code>s (3.6) and split high-frequency fields (<code>focusedItem</code>, <code>focusedEpisode</code>, <code>currentPosition</code>, per-row loading flags) into leaf-collected <code>StateFlow</code>s.</li>
+</ul>
+</div>
+
+<h2>6. Priority-ordered remediation backlog</h2>
+<table>
+<tr><th>#</th><th>Finding</th><th>Impact</th><th>Effort</th></tr>
+<tr><td>1</td><td>1.1 Hoist <code>TvTheme</code> <code>tvDarkColorScheme()</code></td><td>Whole-tree recomposition on all TV screens</td><td>1 line</td></tr>
+<tr><td>2</td><td>1.7 Enable R8 minification (<code>isMinifyEnabled = true</code>) in <code>release</code></td><td>Cold start, bytecode size, and coroutine dispatch</td><td>M</td></tr>
+<tr><td>3</td><td>1.8 Enable <code>profileinstaller</code> and update <code>BaselineProfileGenerator</code> for Compose journeys</td><td>Cold start and first-scroll JIT jank</td><td>M</td></tr>
+<tr><td>4</td><td>1.5 Implement <code>createImageURL</code> (Emby and Jellyfin), Coil <code>Interceptor</code>, and <code>model = url</code></td><td>Scroll jank and download size (largest impact)</td><td>M</td></tr>
+<tr><td>5</td><td>1.6 Implement tuned Coil <code>ImageLoaderFactory</code> (15% memory, 64 MB LRU disk, <code>RGB_565</code>, <code>crossfade(false)</code>)</td><td>Scroll jank, memory, and disk usage</td><td>S</td></tr>
+<tr><td>6</td><td>1.3 Add Bundle-safe <code>key</code> and <code>contentType</code> to all lazy lists; remove index keys; use <code>Row</code> in <code>TopMenuBar</code></td><td>First-scroll jank, load-more rebinds, slot reuse</td><td>S</td></tr>
+<tr><td>7</td><td>2.10 Replace <code>painterResource</code> WebP backdrops with <code>AsyncImage</code></td><td>Cold-start and menu-switch main-thread stalls</td><td>S</td></tr>
+<tr><td>8</td><td>2.11 Remove double crossfade and decorative scrim <code>Box</code> in <code>HeroBackground</code></td><td>Full-screen 1080p GPU overdraw</td><td>S</td></tr>
+<tr><td>9</td><td>2.12 Defer <code>progress()</code> inside <code>Canvas</code> and <code>semantics</code> in <code>TvLinearProgressBar</code></td><td>Composition reads on progress ticks</td><td>S</td></tr>
+<tr><td>10</td><td>2.13 Defer <code>PlaybackScrubberBar</code> progress to the Draw phase</td><td>Composition and Layout passes on playback ticks</td><td>S</td></tr>
+<tr><td>11</td><td>2.1 Parallelize category loads with <code>Semaphore(3)</code></td><td>Home screen load time</td><td>M</td></tr>
+<tr><td>12</td><td>1.4 Isolate clock state to a leaf and guard no-op <code>SetFormat</code> and <code>SetTimeZone</code></td><td>Root clock recompositions and 3x formatting</td><td>S</td></tr>
+<tr><td>13</td><td>2.7 Split <code>BrowseState.Content</code> granularity</td><td>Whole-tree recomposition on focus and pagination</td><td>M</td></tr>
+<tr><td>14</td><td>1.2 + 3.12 + 5.1 Stabilize <code>CategoryRow</code> lambdas and replace <code>snapshotFlow</code> prefetch with <code>computedStateOf</code></td><td>Focus-step recomposition and coroutine restart churn</td><td>M</td></tr>
+<tr><td>15</td><td>2.8 Reuse identical <code>VideoContentInfo</code> instances by ID (no annotations)</td><td>Enables <code>===</code> skipping across publishes</td><td>M</td></tr>
+<tr><td>16</td><td>2.9 Stabilize root lambdas across all 6 Compose Activities</td><td>Root lambda allocation</td><td>S</td></tr>
+<tr><td>17</td><td>2.16 Hoist <code>CompositionLocal</code> reads out of lazy items</td><td>Per-item lookup overhead during scroll</td><td>S</td></tr>
+<tr><td>18</td><td>2.5 + 5.1 Split playback <code>currentPosition</code>/<code>duration</code> out of <code>PlaybackState.Playing</code> and dampen time readout to 1 Hz with <code>computedStateOf</code></td><td>Full HUD recomposition on every tick</td><td>M</td></tr>
+<tr><td>19</td><td>2.14 + 5.1 Isolate <code>actionOverlayEpisodeId</code> inside <code>EpisodeCardItem</code> using <code>computedStateOf</code></td><td>Recomposing all visible episodes on toggle</td><td>S</td></tr>
+<tr><td>20</td><td>2.15 Replace repeated <code>setContent</code> in <code>TvSettingsComposeActivity</code> with <code>mutableStateOf</code></td><td>Full tree teardown on settings navigation</td><td>S</td></tr>
+<tr><td>21</td><td>2.4 Pass item or item ID instead of positional index in <code>SearchScreen</code> <code>onSelect</code></td><td>Stale index and rebind on new search</td><td>S</td></tr>
+<tr><td>22</td><td>2.2 + 3.7 Deduplicate <code>focusItem</code> and remove dead <code>HeroMetadataSelected</code> effect</td><td>CPU and coroutine work on every D-pad tick</td><td>S</td></tr>
+<tr><td>23</td><td>3.8 Cache <code>Stroke</code> in <code>Modifier.drawWithCache</code> in <code>TvLoadingIndicator</code> and gate visibility (2.6)</td><td>60 Hz draw-loop allocations and GPU cost</td><td>S</td></tr>
+<tr><td>24</td><td>3.9 Replace 5 non-suspending <code>LaunchedEffect</code>s with keyed <code>SideEffect</code> and remove duplicate</td><td>Unnecessary coroutine allocations</td><td>S</td></tr>
+<tr><td>25</td><td>3.10 Replace <code>PackageManager.getPackageInfo</code> in <code>AboutDialog</code> with <code>BuildConfig.VERSION_NAME</code></td><td>Main-thread Binder IPC during composition</td><td>S</td></tr>
+<tr><td>26</td><td>3.11 + 5.3 Hoist <code>Brush.verticalGradient</code> and <code>KEYBOARD_ROWS</code>; <code>remember</code> formatted strings</td><td>Per-recomposition allocations</td><td>S</td></tr>
+<tr><td>27</td><td>3.13 Cancel prior <code>searchJob</code> in <code>SearchViewModel.executeSearch</code></td><td>Race condition and wasted network work</td><td>S</td></tr>
+<tr><td>28</td><td>3.2 + 3.3 + 3.5 Drop no-op <code>AndroidView.update</code>, route colors via <code>TvTheme</code>, remove dead <code>.let</code></td><td>Code hygiene and theme consistency</td><td>S</td></tr>
+</table>
+<p class="sub">Effort key: S is 30 minutes or less, M is 2 hours or less.</p>
+
+<h2>7. Verification plan for low-end devices</h2>
+<div class="panel">
+<ol>
+  <li><strong>Release build and Macrobenchmark.</strong> Run <code>FrameTimingMetric</code> in <code>:baseline-profile</code> on a release, non-debuggable, R8-enabled build on a low-end TV profile. Record P50, P90, and P99 frame times for browse cold load, D-pad scroll across 3 rows, search-grid fling, and playback HUD ticks.</li>
+  <li><strong>Local frame deltas.</strong> Capture <code>adb shell dumpsys gfxinfo us.nineworlds.serenity framestats</code> before and after each change.</li>
+  <li><strong>Memory budget.</strong> Run <code>adb shell dumpsys meminfo us.nineworlds.serenity</code> and target under 80 MB Private Dirty on the browse screen after 1.5, 1.6, and 2.10.</li>
+  <li><strong>Image transfer size.</strong> After 1.5, verify via a debug <code>Interceptor</code> or <code>dumpsys netstats</code> that poster downloads drop from 100 to 400 KB down to 10 to 40 KB, and confirm distinct disk-cache entries per target size.</li>
+  <li><strong>Baseline profile installation.</strong> Confirm <code>BaselineProfileGenerator</code> exercises <code>ImmersiveBrowseScreen</code>, lazy rows, and Coil decode, and that <code>profileinstaller</code> installs the profile on cold start.</li>
+  <li><strong>Benchmarks over recomposition counts.</strong> Use Layout Inspector recomposition counts as a diagnostic aid only. Validate changes with Macrobenchmark frame timings and verify no <code>.equals()</code> regressions.</li>
+</ol>
+</div>
+
+<div class="foot">
+Reference compliance: all findings were checked against <code>state-and-stability</code>, <code>layouts</code>, <code>lazy-layouts</code>, <code>animation</code>, <code>effects-and-threading</code>, <code>graphics-performance</code>, and <code>custom-modifiers</code>. No <code>@Immutable</code> or <code>@Stable</code> annotations are recommended for collection models, no index-fallback keys are recommended, no snapshot state values appear in <code>remember</code> keys around <code>computedStateOf</code> or <code>derivedStateOf</code>, and <code>collectAsState()</code> is retained for in-memory StateFlows.<br><br>
+Source of truth: <a href="file:///home/kingargyle/OpenSource/serenity-android/todo/compose-performance-audit.md">todo/compose-performance-audit.md</a> (synchronized 1:1 with this HTML report).<br>
+Audit performed with the <code>jetpack-compose-performance</code> skill for <code>serenity-android</code> (<code>compose</code> branch).
+</div>
+
+</div>
+</body>
+</html>
