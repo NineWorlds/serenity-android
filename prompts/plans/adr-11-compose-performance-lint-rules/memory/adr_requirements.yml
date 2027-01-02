@@ -1,0 +1,174 @@
+# ADR Requirements Manifest
+# Source: prompts/plans/adr/ADR-20270101-11-compose-performance-lint-rules.md
+# Generated: 2027-01-01 by .agents/skills/adr-to-specs/scripts/extract_adr_requirements.py
+#
+# Each entry MUST have:
+#   id:          unique identifier (R-NNN)
+#   section:     ADR section reference
+#   description: human-readable requirement statement
+#   keywords:    list of specific token strings — at least ONE must appear verbatim
+#                in at least ONE spec file for the requirement to be considered covered.
+#
+# Run:  python3 .agents/skills/adr-to-specs/scripts/verify_adr_coverage.py \
+#         prompts/plans/adr-11-compose-performance-lint-rules/memory/adr_requirements.yml \
+#         prompts/plans/adr-11-compose-performance-lint-rules/SPEC-*.md
+
+plan:
+  name: "adr-11-compose-performance-lint-rules"
+  adr: "prompts/plans/adr/ADR-20270101-11-compose-performance-lint-rules.md"
+  extracted_by: .agents/skills/adr-to-specs/scripts/extract_adr_requirements.py
+  extraction_date: "2027-01-01"
+
+requirements:
+
+  # ── Context ──────────────────────────────────────────────────────────────────
+
+  - id: R-001
+    section: "Context"
+    category: "BEHAVIORAL_INVARIANT"
+    description: "During the Compose + MVI migration (SPEC-001 through SPEC-004), 36 Compose performance defects and several non-Compose main-thread blocking defects landed in :s"
+    keywords:
+      - "SPEC-001"
+      - "SPEC-004"
+      - ":serenity-app"
+      - ".agents/skills/jetpack-compose-performance/SKILL.md"
+      - ":lint-rules"
+      - "lintChecks(project(\":lint-rules\"))"
+    context: "behavior"
+
+  # ── Analysis findings ──────────────────────────────────────────────────────────────────
+
+  - id: R-002
+    section: "Analysis findings"
+    category: "BEHAVIORAL_INVARIANT"
+    description: "Static AST lint cannot replace runtime benchmarks for state-granularity decisions, === object-identity reuse, or P50/P90/P99 frame times."
+    keywords:
+      - "Static"
+    context: "behavior"
+
+  # ── §2 ──────────────────────────────────────────────────────────────────
+
+  - id: R-003
+    section: "§2"
+    category: "NAMING"
+    description: "SnapshotStateInRememberKey (Severity.ERROR): flags remember(key1, ...) { computedStateOf { ... } } and remember(key1, ...) { derivedStateOf { ... } } when a rem"
+    keywords:
+      - "SnapshotStateInRememberKey"
+      - "Severity.ERROR"
+      - "remember(key1, ...) { computedStateOf { ... } }"
+      - "remember(key1, ...) { derivedStateOf { ... } }"
+
+  # ── §3 ──────────────────────────────────────────────────────────────────
+
+  - id: R-004
+    section: "§3"
+    category: "DI_SCOPE"
+    description: "AllocationInDrawScope DI scope defined"
+    keywords:
+      - "AllocationInDrawScope"
+      - "annotation class AllocationInDrawScope"
+
+  # ── §4 ──────────────────────────────────────────────────────────────────
+
+  - id: R-005
+    section: "§4"
+    category: "BEHAVIORAL_INVARIANT"
+    description: "MediaContainerMappingInViewModel (Severity.ERROR): flags instantiating MediaContainer (MovieMediaContainer, EpisodeMediaContainer, SeriesMediaContainer, Seasons"
+    keywords:
+      - "MediaContainerMappingInViewModel"
+      - "Severity.ERROR"
+      - "*MediaContainer"
+      - "MovieMediaContainer"
+      - "EpisodeMediaContainer"
+      - "SeriesMediaContainer"
+    context: "behavior"
+
+  - id: R-006
+    section: "§4"
+    category: "BEHAVIORAL_INVARIANT"
+    description: "SimpleCacheRootCacheDir (Severity.ERROR): flags SimpleCache(cacheDir, ...) when passed cacheDir directly instead of a dedicated subdirectory (cacheDir.resolve(."
+    keywords:
+      - "SimpleCacheRootCacheDir"
+      - "Severity.ERROR"
+      - "SimpleCache(cacheDir, ...)"
+      - "cacheDir"
+      - "cacheDir.resolve(...)"
+      - "File(cacheDir, ...)"
+    context: "behavior"
+
+  # ── §5 ──────────────────────────────────────────────────────────────────
+
+  - id: R-007
+    section: "§5"
+    category: "BEHAVIORAL_INVARIANT"
+    description: "Register all new Issue definitions in PreferenceMigrationIssueRegistry (keeping the existing Vendor and CURRENT_API metadata). Audit each new issue against com."
+    keywords:
+      - "Issue"
+      - "PreferenceMigrationIssueRegistry"
+      - "Vendor"
+      - "CURRENT_API"
+      - "com.slack.lint.compose:compose-lint-checks:1.6.1"
+      - "020-lint-violations.py"
+    context: "behavior"
+
+  # ── Consequences ──────────────────────────────────────────────────────────────────
+
+  - id: R-008
+    section: "Consequences"
+    category: "BEHAVIORAL_INVARIANT"
+    description: "False positives on Severity.ERROR rules could block valid commits and tempt workarounds. Mitigation: keep heuristic rules at Severity.WARNING, require negative "
+    keywords:
+      - "Severity.ERROR"
+      - "Severity.WARNING"
+      - "TestLintTask"
+      - "Severity.ERROR"
+    context: "behavior"
+    require_all: true
+
+  - id: R-009
+    section: "Consequences"
+    category: "BEHAVIORAL_INVARIANT"
+    description: "UAST/Kotlin analysis changes across AGP or Kotlin upgrades can break custom detectors. Mitigation: keep detector logic on stable UastHandler and LintClient APIs"
+    keywords:
+      - "UastHandler"
+      - "LintClient"
+      - "CleanArchitectureDetector"
+      - "PackageArchitectureDetector"
+      - ":lint-rules:test"
+    context: "behavior"
+    require_all: true
+
+  # ── Alternatives considered ──────────────────────────────────────────────────────────────────
+
+  - id: R-010
+    section: "Alternatives considered"
+    category: "NAMING"
+    description: "Adopt Detekt with custom AST rules instead of Android Lint. Rejected: AGENTS.md explicitly retires Detekt in favor of Android Lint (:lint-rules plus com.android"
+    keywords:
+      - "Adopt"
+      - "Detekt"
+      - "Android"
+
+  - id: R-011
+    section: "Alternatives considered"
+    category: "NAMING"
+    description: "Enforce all rules (including heuristics like CompositionLocalInLazyItem and SequentialSuspendInLoop) as Severity.ERROR. Rejected: legitimate exceptions exist (s"
+    keywords:
+      - "Enforce"
+      - "CompositionLocalInLazyItem"
+      - "SequentialSuspendInLoop"
+      - "Severity.ERROR"
+
+  # ── Testing strategy ──────────────────────────────────────────────────────────────────
+
+  - id: R-012
+    section: "Testing strategy"
+    category: "BEHAVIORAL_INVARIANT"
+    description: "Write pure-JVM Android Lint TestLintTask suites in lint-rules/src/test/ covering every new issue ID with both failing fixtures (matching the real patterns from "
+    keywords:
+      - "TestLintTask"
+      - "lint-rules/src/test/"
+      - "compose-performance-audit.md"
+      - "Column"
+      - "drawWithCache"
+    context: "behavior"

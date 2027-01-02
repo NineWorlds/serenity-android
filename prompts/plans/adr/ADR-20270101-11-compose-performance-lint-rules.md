@@ -1,7 +1,7 @@
 # ADR-20270101-11-compose-performance-lint-rules
 
 > Source audit: `todo/compose-performance-audit.md`, `.agents/skills/jetpack-compose-performance/SKILL.md`, and `.git/hooks/pre-commit.d/020-lint-violations.py`.
-> Companion ADRs: ADR-20270101-08 (release optimization and Baseline Profiles), ADR-20270101-09 (image loading and graphics pipeline), ADR-20270101-10 (state, recomposition, and lazy layout architecture).
+> Companion ADRs: ADR-20270101-08 (release optimization and Baseline Profiles), ADR-20270101-09 (image loading and graphics pipeline), ADR-20270101-10 (state, recomposition, and lazy layout architecture), ADR-20270101-12 (async data loading and non-Compose performance).
 
 ## Status
 Proposed
@@ -28,7 +28,7 @@ During the Compose + MVI migration (`SPEC-001` through `SPEC-004`), 36 Compose p
 | 1 | `ComposeLazyPerformanceDetector` (lazy keys, index keys, contentType, lazy `CompositionLocal`s) | Lint / UAST | P1 | Stops the highest-frequency scroll-jank regressions across all TV lists and grids |
 | 2 | `ComposeRuntimePerformanceDetector` (`TvTheme` color scheme, `ImageRequest.Builder`, non-suspending `LaunchedEffect`, `computedStateOf` keys, prohibited APIs, multiple `setContent`) | Lint / UAST | P1 | Blocks whole-tree recomposition, main-thread IPC, and coroutine/slot misuse at commit time |
 | 3 | `ComposeDrawPerformanceDetector` (draw-scope allocations, composable-body allocations, nested crossfades, eager provider lambdas) | Lint / UAST | P1 | Enforces draw-phase deferral and prevents 60 Hz allocation loops |
-| 4 | `ConcurrencyAndBuildPerformanceDetector` (`runBlocking` in production, sequential `suspend` in ViewModel loops, `isMinifyEnabled = false` in release) | Lint / UAST + Gradle | P2 | Prevents non-Compose main-thread stalls, network waterfalls, and unminified release builds |
+| 4 | `ConcurrencyAndAppPerformanceDetector` (`runBlocking`, per-item DI in models, `MediaContainer` in ViewModels, root `cacheDir` `SimpleCache`, unguarded debug logging, sequential `suspend` loops, `OkHttpClient`, uncached codec IPC, `isMinifyEnabled = false`) | Lint / UAST + Gradle | P2 | Prevents non-Compose main-thread stalls, network waterfalls, cache collisions, and release logging |
 | 5 | Register all issues in `PreferenceMigrationIssueRegistry` and deduplicate against `libs.compose.lints` | Lint / Registry | P2 | Activates the full suite in pre-commit (`020-lint-violations.py`) and CI without duplicate warnings |
 
 ## Extraction details
@@ -58,11 +58,17 @@ Implement a UAST `Detector` scanning draw scopes and `@Composable` bodies:
 - `NestedCrossfadeWithAsyncImage` (`Severity.WARNING`): flags `Crossfade` wrapping `AsyncImage` to prevent double full-screen texture compositing.
 - `EagerProviderLambdaRead` (`Severity.WARNING`): flags invoking a `() -> Float` or `() -> T` parameter in a `@Composable` body that also contains a `Canvas` or `drawBehind` call, catching broken draw-phase deferral like `TvLinearProgressBar`.
 
-### 4. `ConcurrencyAndBuildPerformanceDetector` (P2)
-**Covers:** Audit Finding 1.7 and non-Compose audit findings (`SettingsRepository`, `DataStorePreferencesRepository`, `MovieMediaContainer`, `EpisodeMediaContainer`, `BrowseViewModel`, `VideoDetailsViewModel`).
-Implement a UAST + Gradle `Detector`:
-- `RunBlockingInProduction` (`Severity.ERROR`): flags `kotlinx.coroutines.runBlocking` in `src/main` production sources (test sources excluded).
-- `SequentialSuspendInLoop` (`Severity.WARNING`): flags calling a `suspend` repository method inside a `for` or `forEach` loop inside a `*ViewModel` class, surfacing potential sequential network waterfalls like `VideoDetailsViewModel`'s season loop.
+### 4. `ConcurrencyAndAppPerformanceDetector` (P2)
+**Covers:** Audit Finding 1.7 and ADR-20270101-12 non-Compose findings (`VideoDetailsViewModel`, `BrowseViewModel`, `TvSettingsViewModel`, `PlaybackViewModel`, `SettingsRepository`, `DataStorePreferencesRepository`, `MovieMediaContainer`, `EpisodeMediaContainer`, `MenuMediaContainer`, `AbstractVideoContentInfo`, `PlatformCodecCapabilities`, `SerenityApplication`, `TimberLogger`, `EmbyAPIClient`, `MediaCodecInfoUtil`).
+Implement a UAST + Gradle `Detector` that catches both existing violations and new regressions:
+- `RunBlockingInProduction` (`Severity.ERROR`): flags `kotlinx.coroutines.runBlocking` in `src/main` production sources (test sources excluded), catching `SettingsRepository`, `DataStorePreferencesRepository`, `MovieMediaContainer`, and `EpisodeMediaContainer`.
+- `ToothpickInjectInModelClass` (`Severity.ERROR`): flags `Toothpick.inject(...)` inside `core/model/**` or `domain/model/**` classes, catching per-item DI in `AbstractVideoContentInfo` and `AbstractMediaContainer`.
+- `MediaContainerMappingInViewModel` (`Severity.ERROR`): flags instantiating `*MediaContainer` (`MovieMediaContainer`, `EpisodeMediaContainer`, `SeriesMediaContainer`, `SeasonsMediaContainer`, `MenuMediaContainer`) inside `*ViewModel` classes so mapping always runs inside repositories off the main thread.
+- `SimpleCacheRootCacheDir` (`Severity.ERROR`): flags `SimpleCache(cacheDir, ...)` when passed `cacheDir` directly instead of a dedicated subdirectory (`cacheDir.resolve(...)` or `File(cacheDir, ...)`).
+- `UnconditionalDebugLogging` (`Severity.ERROR`): flags `Timber.plant(Timber.DebugTree())` or `HttpLoggingInterceptor.Level.BASIC`/`BODY`/`HEADERS` when not guarded by `BuildConfig.DEBUG`.
+- `SequentialSuspendInLoop` (`Severity.WARNING`): flags calling a `suspend` repository method inside a `for` or `forEach` loop inside a `*ViewModel` class, catching `VideoDetailsViewModel`'s season loop and `BrowseViewModel`'s category loop.
+- `DirectOkHttpClientConstruction` (`Severity.WARNING`): flags `OkHttpClient.Builder().build()` outside DI modules (`di/` or `injection/modules/`), preventing duplicate connection and thread pools.
+- `UncachedPlatformCodecLookup` (`Severity.WARNING`): flags `AudioCapabilities.getCapabilities(...)` or `MediaCodecList(...)` calls outside `Media3PlatformCodecCapabilities`, preventing repeated platform IPC.
 - `ReleaseMinifyDisabled` (`Severity.WARNING`, `GradleDetector`): flags `isMinifyEnabled = false` inside a `release` build type in `build.gradle.kts`.
 
 ### 5. Issue registry integration and deduplication (P2)
@@ -90,4 +96,4 @@ Register all new `Issue` definitions in `PreferenceMigrationIssueRegistry` (keep
 - **Enforce all rules (including heuristics like `CompositionLocalInLazyItem` and `SequentialSuspendInLoop`) as `Severity.ERROR`.** Rejected: legitimate exceptions exist (such as small bounded loops or intentional sequential dependencies); making heuristics blocking would create noisy `@Suppress` churn instead of signal.
 
 ## Testing strategy
-Write pure-JVM Android Lint `TestLintTask` suites in `lint-rules/src/test/` covering every new issue ID with both failing fixtures (matching the real patterns from `compose-performance-audit.md`) and clean compliant fixtures (verifying zero false positives on non-lazy `Column`/`Row`, `drawWithCache`, keyed `SideEffect`, `model = url`, and test-only `runBlocking`). Run `./gradlew :lint-rules:test` and `./gradlew :serenity-app:lintDebug` to confirm the new detectors flag existing audit findings accurately before ADR-08, ADR-09, and ADR-10 remediations clear them.
+Write pure-JVM Android Lint `TestLintTask` suites in `lint-rules/src/test/` covering every new issue ID with both failing fixtures (matching the real patterns from `compose-performance-audit.md` and ADR-20270101-12) and clean compliant fixtures (verifying zero false positives on non-lazy `Column`/`Row`, `drawWithCache`, keyed `SideEffect`, `model = url`, `BuildConfig.DEBUG`-guarded logging, `cacheDir.resolve("media_cache")`, and test-only `runBlocking`). Run `./gradlew :lint-rules:test` and `./gradlew :serenity-app:lintDebug` to confirm the new detectors flag existing audit findings accurately before ADR-08, ADR-09, ADR-10, and ADR-12 remediations clear them.
